@@ -101,7 +101,7 @@ const G = {
   hasSave: false, resumePhase: 'scene', trait: null, hp: 0, food: 0, faith: 0,
   ch: 0, scene: 0, phase: 'title', pending: null, pendingDelta: null, snap: null,
   tags: { kind: 0, bold: 0, faith: 0, wise: 0 }, picks: 0, flags: {}, ifs: [], helped: [], basket: {}, harv: {},
-  items: [], used: [], journal: [], found: {}, npcs: [], proBeat: 0, completed: false,
+  items: [], used: [], journal: [], found: {}, npcs: [], proBeat: 0, pickBack: null, completed: false,
   exploreCh: 0, exploreBack: 'title', tab: 'story', collapsed: false,
   prefs: { reduce: false, sound: true, landscape: false }
 };
@@ -1263,14 +1263,26 @@ function edenArrivalBeat() {
    서막 · 천지창조 — cinematic opening engine
    auto-advancing beats · dark-scrim subtitles · Canvas 2D particles (zero WebGL)
    ============================================================ */
-const PRO_BEAT_MS = [6200, 5000, 5200];
+const PRO_BEAT_MS = [8500, 8500, 8500, 8500, 2800];
 const PRO_DARK_SWITCH = 2600;
-let proAutoRaf = 0, proSwapT = 0, proPartBeat = -1, proPartRaf = 0, proParts = [];
-let proVidState = 0;
+const PRO_HARD_GRACE = 450;
+/* 4 acts of Creation — each clip plays ONCE (loop = false), 1-to-1 with its Scripture beat.
+   Beat 5 is the "사람을 지으시다" dawn card (no clip) → fades straight into Chapter 1 · Eden. */
+const PRO_CLIPS = [
+  { video: 'video/creation_opening.mp4', webp: 'bg/creation_opening.webp', still: 'bg/creation_opening_still.webp' },
+  { video: 'video/creation_day2_3.mp4', webp: 'bg/creation_day2_3.webp', still: 'bg/creation_day2_3_still.webp' },
+  { video: 'video/creation_day4_5.mp4', webp: 'bg/creation_day4_5.webp', still: 'bg/creation_day4_5_still.webp' },
+  { video: 'video/creation_day6_animals.mp4', webp: 'bg/creation_day6_animals.webp', still: 'bg/creation_day6_animals_still.webp' }
+];
+let proAutoRaf = 0, proSwapT = 0, proFallbackT = 0, proVidT = 0, proPartBeat = -1, proPartRaf = 0, proParts = [];
+let proVidState = 0, proVidBeat = -1;
+const proVidFailed = {};
 function proReduce() {
   if (G.prefs.reduce) return true;
   try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
 }
+function proIsCard(i) { const b = PROLOGUE_BEATS[clamp(i | 0, 0, PROLOGUE_BEATS.length - 1)]; return !!(b && b.card); }
+function proClip(i) { return PRO_CLIPS[clamp(i | 0, 0, PRO_CLIPS.length - 1)] || PRO_CLIPS[0]; }
 function proBeatMs(i) { return PRO_BEAT_MS[clamp(i | 0, 0, PROLOGUE_BEATS.length - 1)] || 5000; }
 function syncProBeatAttr() {
   app.dataset.probeat = G.phase === 'prologue' ? String(clamp(G.proBeat | 0, 0, PROLOGUE_BEATS.length - 1)) : '';
@@ -1279,9 +1291,17 @@ function renderProSub(showSecond) {
   const sub = $('#proSub'); if (!sub) return;
   const on = G.phase === 'prologue'; sub.hidden = !on; if (!on) return;
   const i = clamp(G.proBeat | 0, 0, PROLOGUE_BEATS.length - 1), b = PROLOGUE_BEATS[i] || {};
+  if (b.card) {
+    /* 사람을 지으시다 — 잠시 머무는 흑암→새벽 카드 (창 1:27 · 2:7) */
+    const card = $('#proCard');
+    if (card) card.innerHTML = '<div class="pc-inner"><div class="pc-kicker">' + esc(b.kicker || '') + '</div>' +
+      (b.lines || []).map(function (ln, k) { return '<p class="pc-text' + (k ? ' b' : '') + '">' + esc(ln) + '</p>'; }).join('') +
+      '<div class="pc-ref">' + esc(b.ref || '') + '</div></div>';
+    return;
+  }
   const segA = $('#proSegA'), segB = $('#proSegB'); if (!segA || !segB) return;
-  const dots = $('#proDots'); if (dots) { let d = ''; for (let k = 0; k < PROLOGUE_BEATS.length; k++) d += '<i class="' + (k === i ? 'on' : '') + '"></i>'; dots.innerHTML = d; }
-  const nb = $('#btnProNext'); if (nb) nb.textContent = i < PROLOGUE_BEATS.length - 1 ? '다음 →' : '피규어 고르기 →';
+  const dots = $('#proDots'); if (dots) { let d = ''; for (let k = 0; k < PRO_CLIPS.length; k++) d += '<i class="' + (k === i ? 'on' : '') + '"></i>'; dots.innerHTML = d; }
+  const nb = $('#btnProNext'); if (nb) nb.textContent = '다음 →';
   const bar = $('#proBar'); if (bar) bar.style.transform = 'scaleX(0)';
   if (i === 0 && b.open) {
     /* Beat 1 starts in pure darkness (창 1:1–2) and blooms into “빛이 있으라” (창 1:3) */
@@ -1295,43 +1315,93 @@ function renderProSub(showSecond) {
     segB.classList.remove('show'); void segB.offsetWidth; segB.classList.add('show');
   }
 }
-function proStopAuto() { if (proAutoRaf) { cancelAnimationFrame(proAutoRaf); proAutoRaf = 0; } clearTimeout(proSwapT); proSwapT = 0; }
+function proStopAuto() { if (proAutoRaf) { cancelAnimationFrame(proAutoRaf); proAutoRaf = 0; } clearTimeout(proSwapT); proSwapT = 0; clearTimeout(proFallbackT); proFallbackT = 0; }
 function proStartAuto() {
   proStopAuto();
   if (G.phase !== 'prologue') return;
-  const beat = G.proBeat | 0, dur = proBeatMs(beat), t0 = performance.now();
+  const beat = G.proBeat | 0, card = proIsCard(beat), dur = proBeatMs(beat), t0 = performance.now();
   const bar = $('#proBar');
   if (beat === 0) proSwapT = setTimeout(function () { if (G.phase === 'prologue' && (G.proBeat | 0) === 0) renderProSub(true); }, PRO_DARK_SWITCH);
   const step = function (t) {
     if (G.phase !== 'prologue' || (G.proBeat | 0) !== beat) { proAutoRaf = 0; return; }
-    const p = clamp((t - t0) / dur, 0, 1);
-    if (bar) bar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
-    if (p >= 1) { proAutoRaf = 0; proNext(); return; }
+    const el = t - t0;
+    const v = $('#proVideo');
+    const vidActive = !card && !!v && proVidBeat === beat && proVidState === 1 && !v.hidden && !v.paused && !v.ended && v.duration > 0.5 && v.currentTime > 0;
+    const p = vidActive ? clamp(v.currentTime / v.duration, 0, 1) : clamp(el / dur, 0, 1);
+    if (bar && !card) bar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+    /* a playing clip advances on its own `ended`; the beat timer below is the safe ~8.5s fallback (WebP / blocked / stalled) */
+    if (card || !vidActive) { if (el >= dur) { proAutoRaf = 0; proNext(); return; } }
+    else if (el >= dur + PRO_HARD_GRACE) { proAutoRaf = 0; proNext(); return; }
     proAutoRaf = requestAnimationFrame(step);
   };
   proAutoRaf = requestAnimationFrame(step);
+  proFallbackT = setTimeout(function () { if (G.phase === 'prologue' && (G.proBeat | 0) === beat) proNext(); }, dur + (card ? 60 : PRO_HARD_GRACE));
 }
-/* opening media: mini-app plays the animated WebP; the PC build plays video/creation_opening.mp4 and falls back to the WebP */
+/* opening media: the PC build plays each beat's own MP4 once (never looped); the mini-app plays a non-looping WebP; any video failure falls back to that WebP */
+function proFallbackToAnim(beat) {
+  const anim = $('#proAnim'), video = $('#proVideo'), clip = proClip(beat);
+  proVidState = 2; proVidBeat = -1; proVidFailed[beat] = 1; clearTimeout(proVidT);
+  if (video) { try { video.pause(); } catch (e) {} video.hidden = true; }
+  if (anim) {
+    const src = proReduce() ? clip.still : clip.webp;
+    if (anim.getAttribute('src') !== src) anim.src = src;
+    anim.hidden = !(G.phase === 'prologue' && (G.proBeat | 0) === beat);
+  }
+}
 function syncProMedia(on) {
   const anim = $('#proAnim'), video = $('#proVideo');
+  const i = clamp(G.proBeat | 0, 0, PROLOGUE_BEATS.length - 1);
+  const card = proIsCard(i), clip = proClip(Math.min(i, PRO_CLIPS.length - 1));
+  const reduce = proReduce();
   if (anim) {
-    if (on) { const src = 'bg/creation_opening.webp'; if (anim.getAttribute('src') !== src) anim.src = src; }
-    anim.hidden = !on;
+    if (on && !card) { const src = reduce ? clip.still : clip.webp; if (anim.getAttribute('src') !== src) anim.src = src; }
+    if (card || !on) anim.hidden = true;
   }
-  if (!video) return;
+  if (!video) {           /* mini-app build: no <video> — animated WebP only */
+    if (anim) anim.hidden = !on || card;
+    return;
+  }
   if (!video._bound) {
     video._bound = true;
-    const fail = function () { proVidState = 2; video.hidden = true; if (anim) anim.hidden = !(G.phase === 'prologue'); };
-    video.addEventListener('error', fail, true);
-    const srcEl = video.querySelector('source'); if (srcEl) srcEl.addEventListener('error', fail);
-    video.addEventListener('loadeddata', function () { proVidState = 1; });
+    video.addEventListener('ended', function () {
+      if (G.phase === 'prologue' && !video.hidden && video.dataset.beat === String(G.proBeat | 0) && !proIsCard(G.proBeat | 0)) proNext();
+    });
+    video.addEventListener('loadeddata', function () { if (video.dataset.beat === String(G.proBeat | 0)) proVidState = 1; });
+    video.addEventListener('playing', function () { if (video.dataset.beat === String(G.proBeat | 0)) proVidState = 1; });
+    video.addEventListener('error', function () { if (G.phase === 'prologue' && proVidBeat === (G.proBeat | 0)) proFallbackToAnim(G.proBeat | 0); });
   }
-  if (on) {
-    if (proVidState !== 2) {
-      video.hidden = false; if (anim) anim.hidden = true;
-      try { const pr = video.play(); if (pr && pr.catch) pr.catch(function () { if (proVidState !== 1) { proVidState = 2; video.hidden = true; if (anim) anim.hidden = !(G.phase === 'prologue'); } }); } catch (e) { proVidState = 2; video.hidden = true; if (anim) anim.hidden = false; }
-    }
-  } else { try { video.pause(); } catch (e) {} }
+  if (!on || card) {
+    try { video.pause(); } catch (e) {}
+    if (!video.hidden) video.hidden = true;
+    proVidBeat = -1; proVidState = 0; clearTimeout(proVidT);
+    return;
+  }
+  if (proVidFailed[i]) {
+    try { video.pause(); } catch (e) {}
+    if (!video.hidden) video.hidden = true;
+    if (anim) { const src = reduce ? clip.still : clip.webp; if (anim.getAttribute('src') !== src) anim.src = src; anim.hidden = false; }
+    return;
+  }
+  if (proVidBeat === i && video.getAttribute('data-clip') === clip.video && !video.hidden) {
+    if (video.paused && !video.ended) { try { const pr = video.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
+    return;
+  }
+  /* new beat → new clip, always from 0, played exactly once (no loop attribute) */
+  proVidBeat = i; proVidState = 0; clearTimeout(proVidT);
+  video.dataset.beat = String(i);
+  video.setAttribute('data-clip', clip.video);
+  video.loop = false;
+  video.poster = clip.still;
+  video.hidden = false; if (anim) anim.hidden = true;
+  video.src = clip.video;
+  try { video.load(); } catch (e) {}
+  try { video.currentTime = 0; } catch (e) {}
+  let pr = null;
+  try { pr = video.play(); } catch (e) { proFallbackToAnim(i); return; }
+  if (pr && pr.catch) pr.catch(function () { if (proVidBeat === i && proVidState !== 1) proFallbackToAnim(i); });
+  proVidT = setTimeout(function () {
+    if (G.phase === 'prologue' && (G.proBeat | 0) === i && proVidBeat === i && proVidState !== 1) proFallbackToAnim(i);
+  }, 1500);
 }
 function syncProStage() {
   const on = G.phase === 'prologue';
@@ -1415,6 +1485,7 @@ function proBeatFx() {
   if (G._proFx === G.proBeat) return; G._proFx = G.proBeat;
   hideDivine();               /* the bottom-scrim subtitle replaces the old #divine quote during the opening */
   syncProBeatAttr();
+  syncProMedia(true);         /* load THIS beat's own clip (played once, never looped) */
   const fx = $('#proFx'); if (fx) { fx.classList.remove('beat-in'); void fx.offsetWidth; if (!proReduce()) fx.classList.add('beat-in'); }
   renderProSub(false);
   proStartAuto();
@@ -1428,19 +1499,32 @@ function newRunFlow() {
   closeMenu(); closePinCard(); closeNpcCard(); hideDivine();
   G.phase = 'prologue'; G.proBeat = 0; G._proFx = -1; G.tab = 'story'; renderAll(); proBeatFx();
 }
-function startNewRun(trait) {
+function startNewRun(trait, opts) {
   if (!TRAITS[trait]) return;
   const t = TRAITS[trait], st = t.stats || { hp: 60, food: 60, faith: 60 };
   G.trait = trait; G.hp = st.hp; G.food = st.food; G.faith = st.faith;
   G.items = []; G.used = []; G.journal = []; G.flags = {}; G.ifs = []; G.helped = []; G.basket = {}; G.harv = {};
   G.found = {}; G.npcs = []; G.tags = { kind: 0, bold: 0, faith: 0, wise: 0 }; G.picks = 0;
   G.ch = 0; G.scene = 0; G.pending = null; G.pendingDelta = null; G.completed = false; G.hasSave = true; G.snap = null;
+  G.pickBack = null;
   if (t.start && ITEMS[t.start] && !G.items.includes(t.start)) G.items.push(t.start);
   enterChapter(0);
-  toast('새 여정을 시작합니다 · ' + t.name);
+  if (opts && opts.skipIntro) beginChapter();     /* 서막 → 사람 창조 카드 → 곧바로 제1장 에덴동산 · 아담 1인칭 기상 */
+  if (!(opts && opts.quiet)) toast('새 여정을 시작합니다 · ' + t.name);
   sfx('bell');
 }
-function pickTrait(k) { startNewRun(k); }
+function pickTrait(k) {
+  if (!TRAITS[k]) return;
+  if (G.pickBack) {
+    /* 메뉴 → 피규어/외형 변경: 겉모습(피규어)과 성향 선택지만 바뀌고 여정·능력치는 그대로 */
+    const back = G.pickBack; G.pickBack = null;
+    G.trait = k; G.phase = back; G.tab = 'story';
+    saveAll(); sfx('pluck'); renderAll(); if (G.phase === 'scene') sceneCues();
+    toast('피규어 외형을 바꿨습니다 · ' + TRAITS[k].name);
+    return;
+  }
+  startNewRun(k);
+}
 function enterChapter(ch) {
   G.ch = clamp(ch | 0, 0, CHAPTERS.length - 1); G.scene = 0; G.pending = null; G.pendingDelta = null; G.phase = 'intro'; G.tab = 'story';
   G.snap = { hp: G.hp, food: G.food, faith: G.faith, items: G.items.slice(), used: G.used.slice(), journalLen: G.journal.length, tags: Object.assign({}, G.tags), picks: G.picks, flags: Object.assign({}, G.flags) };
@@ -1502,13 +1586,25 @@ function warmTransition(fn) {
   sceneFade.classList.add('on');
   setTimeout(() => { fn(); requestAnimationFrame(() => sceneFade.classList.remove('on')); }, 340);
 }
+function proEnterEden() {
+  /* 서막 종료(또는 건너뛰기) → 끊김 없이 제1장 에덴동산 · 아담 1인칭 기상으로 (피규어 선택·장 인트로 없이) */
+  if (G.phase !== 'prologue') return;
+  proStopAuto(); hideDivine();
+  const go = function () {
+    const t = TRAITS.maker ? 'maker' : TRAIT_KEYS[0];
+    G._proFx = -1;
+    startNewRun(t, { skipIntro: true, quiet: true });
+  };
+  if (proReduce()) { go(); return; }
+  warmTransition(go);
+}
 function proNext() {
   if (G.phase !== 'prologue') return;
   proStopAuto();
   if ((G.proBeat | 0) < PROLOGUE_BEATS.length - 1) { G.proBeat = (G.proBeat | 0) + 1; G._proFx = -1; renderPanel(); proBeatFx(); }
-  else { hideDivine(); warmTransition(function () { G.phase = 'pick'; G._proFx = -1; renderAll(); }); }
+  else proEnterEden();
 }
-function proSkip() { if (G.phase !== 'prologue') return; proStopAuto(); hideDivine(); G.phase = 'pick'; G._proFx = -1; renderAll(); }
+function proSkip() { if (G.phase !== 'prologue') return; proEnterEden(); }
 function resumeSaved() {
   if (!G.hasSave) { G.phase = 'title'; renderAll(); return; }
   let ph = G.resumePhase || 'scene';
@@ -1594,18 +1690,24 @@ function titleHTML() {
   return h;
 }
 function pickHTML() {
+  const edit = !!G.pickBack;
   let h = '';
-  if (G.hasSave) h += '<button class="btn-ghost" type="button" data-act="resume" id="btnPickResume" style="margin-bottom:10px">▶ ' + esc(resumeLabel()) + '</button>';
-  h += '<div class="p-kicker">새 여정 · 피규어 선택</div><div class="p-title">어떤 클레이 피규어로 걸을까요?</div>' +
-    '<div class="p-sub">피규어마다 시작 능력치와 열리는 선택지가 달라요. 5종 피규어는 무대 위를 걷는 클레이 인형으로 그대로 등장합니다.</div><div class="trait-list">';
+  if (edit) {
+    h += '<div class="p-kicker">피규어 · 외형 변경</div><div class="p-title">어떤 피규어로 걸을까요?</div>' +
+      '<div class="p-sub">피규어를 고르면 겉모습과 성향 선택지가 바뀝니다. 지금까지의 여정과 능력치는 그대로 이어집니다.</div><div class="trait-list">';
+  } else {
+    if (G.hasSave) h += '<button class="btn-ghost" type="button" data-act="resume" id="btnPickResume" style="margin-bottom:10px">▶ ' + esc(resumeLabel()) + '</button>';
+    h += '<div class="p-kicker">새 여정 · 피규어 선택</div><div class="p-title">어떤 클레이 피규어로 걸을까요?</div>' +
+      '<div class="p-sub">피규어마다 시작 능력치와 열리는 선택지가 달라요. 5종 피규어는 무대 위를 걷는 클레이 인형으로 그대로 등장합니다.</div><div class="trait-list">';
+  }
   TRAIT_KEYS.forEach((k, i) => {
     const t = TRAITS[k];
-    h += '<button class="trait-card" type="button" data-act="pick-trait" data-trait="' + k + '"><img src="chars/char_' + k + '.webp" alt="">' +
+    h += '<button class="trait-card' + (edit && G.trait === k ? ' on' : '') + '" type="button" data-act="pick-trait" data-trait="' + k + '"><img src="chars/char_' + k + '.webp" alt="">' +
       '<span class="tc-body"><span class="tc-name">' + esc(t.name) + '<span class="tc-tag">' + esc(t.tag || '') + '</span></span>' +
       '<span class="tc-desc">' + esc(t.desc || '') + '</span>' +
       '<span class="tc-stats"><span>생명 <b>' + t.stats.hp + '</b></span><span>식량 <b>' + t.stats.food + '</b></span><span>믿음 <b>' + t.stats.faith + '</b></span></span></span></button>';
   });
-  h += '</div><div style="height:10px"></div><button class="btn-ghost" type="button" data-act="to-title">← 돌아가기</button>';
+  h += '</div><div style="height:10px"></div><button class="btn-ghost" type="button" data-act="' + (edit ? 'pick-back' : 'to-title') + '" id="btnPickBack">← 돌아가기</button>';
   return h;
 }
 function prologueHTML() {
@@ -1616,7 +1718,7 @@ function prologueHTML() {
     '<p class="pro-text">' + esc(b.text).replace(/\n/g, '<br>') + '</p>' +
     (b.say ? '<p class="pro-say">“' + esc(b.say) + '”<small>' + esc(b.ref || '') + '</small></p>' : '') +
     '<div class="pro-dots" aria-hidden="true">' + dots + '</div>' +
-    '<button class="btn-primary pro-next" type="button" data-act="pro-next">' + (i < PROLOGUE_BEATS.length - 1 ? '다음 →' : '피규어 고르기 →') + '</button></div></div>';
+    '<button class="btn-primary pro-next" type="button" data-act="pro-next">' + (i < PROLOGUE_BEATS.length - 1 ? '다음 →' : '에덴으로 →') + '</button></div></div>';
 }
 function introHTML() {
   const ch = curChapter();
@@ -2068,7 +2170,7 @@ function openIfBook() {
 function closeIf() { ifModal.hidden = true; ifModal.innerHTML = ''; }
 
 let wipeArmed = false, wipeArmT = 0;
-function openMenu() { menuPop.hidden = false; btnMenu.setAttribute('aria-expanded', 'true'); updateSoundUI(); updateBadges(); updateQuestUI(); }
+function openMenu() { menuPop.hidden = false; btnMenu.setAttribute('aria-expanded', 'true'); updateSoundUI(); updateBadges(); updateQuestUI(); const ml = $('#miPickFigLbl'); if (ml) ml.textContent = (G.trait && TRAITS[G.trait]) ? TRAITS[G.trait].name : '피규어 선택'; }
 function closeMenu() { menuPop.hidden = true; btnMenu.setAttribute('aria-expanded', 'false'); wipeArmed = false; $('#miWipe').textContent = '저장된 여정 지우기'; }
 function onMenuAction(act) {
   if (act === 'explore') { closeMenu(); const back = G.phase === 'explore' ? G.exploreBack : (G.phase === 'title' || G.phase === 'pick' || G.phase === 'prologue' ? 'title' : G.phase); enterExplore(G.phase === 'explore' ? G.exploreCh : (['intro', 'scene', 'result', 'crisis'].includes(G.phase) ? displayViewIdx() : 0), back); return; }
@@ -2077,6 +2179,13 @@ function onMenuAction(act) {
   if (act === 'sound') { toggleSound(); return; }
   if (act === 'reduce') { G.prefs.reduce = !G.prefs.reduce; savePrefs(); updateSoundUI(); return; }
   if (act === 'rotate') { toggleRotate(); return; }
+  if (act === 'pickfig') {
+    closeMenu();
+    const inRun = G.hasSave && G.trait && ['intro', 'scene', 'result', 'crisis', 'checkpoint', 'explore'].includes(G.phase);
+    G.pickBack = inRun ? G.phase : null;
+    if (G.phase !== 'prologue') { G.phase = 'pick'; G.tab = 'story'; renderAll(); }
+    return;
+  }
   if (act === 'wipe') {
     if (!wipeArmed) { wipeArmed = true; $('#miWipe').textContent = '한 번 더 누르면 지워집니다'; clearTimeout(wipeArmT); wipeArmT = setTimeout(() => { wipeArmed = false; $('#miWipe').textContent = '저장된 여정 지우기'; }, 3000); return; }
     wipeArmed = false; wipeSave(); return;
@@ -2338,6 +2447,11 @@ function onPanelClick(e) {
     case 'ifbook': openIfBook(); break;
     case 'pick-trait': pickTrait(actEl.dataset.trait); break;
     case 'to-title': G.phase = 'title'; G.tab = 'story'; renderAll(); break;
+    case 'pick-back': {
+      const back = G.pickBack; G.pickBack = null;
+      G.phase = back || 'title'; G.tab = 'story'; renderAll(); if (G.phase === 'scene') sceneCues();
+      break;
+    }
     case 'pro-skip': proSkip(); break;
     case 'pro-next': proNext(); break;
     case 'begin': beginChapter(); break;
@@ -2488,7 +2602,7 @@ window.__clay = {
   rotate: function () { toggleRotate(); return app.dataset.rotate === '1'; },
   walkInfo: function (id) { const g = walkGraph(id), wc = walkComp(id); let mx = -1; for (let i = 0; i < wc.comp.length; i++) if (wc.comp[i] > mx) mx = wc.comp[i]; return { nodes: g.nodes.length, lines: g.lines.length, comps: mx + 1 }; },
   local: function (cx, cy) { return localPoint(cx, cy); },
-  pro: function () { const A = $('#proSegA'), B = $('#proSegB'), P = $('#proBar'); return { beat: G.proBeat, subHidden: !$('#proSub') || $('#proSub').hidden, a: A ? A.innerText.replace(/\s+/g, ' ').trim() : '', b: B ? B.innerText.replace(/\s+/g, ' ').trim() : '', showA: !!(A && A.classList.contains('show')), showB: !!(B && B.classList.contains('show')), bar: P ? P.style.transform : '', fxHidden: !$('#proFx') || $('#proFx').hidden, animVisible: !!$('#proAnim') && !$('#proAnim').hidden, videoVisible: !!$('#proVideo') && !$('#proVideo').hidden && app.dataset.screen === 'prologue' }; },
+  pro: function () { const A = $('#proSegA'), B = $('#proSegB'), P = $('#proBar'), v = $('#proVideo'), an = $('#proAnim'), pc = $('#proCard'); return { beat: G.proBeat, beats: PROLOGUE_BEATS.length, clips: PRO_CLIPS.length, card: proIsCard(G.proBeat | 0), cardShown: !!(pc && getComputedStyle(pc).display !== 'none'), cardText: (pc && getComputedStyle(pc).display !== 'none') ? pc.innerText.replace(/\s+/g, ' ').trim() : '', subHidden: !$('#proSub') || $('#proSub').hidden, a: A ? A.innerText.replace(/\s+/g, ' ').trim() : '', b: B ? B.innerText.replace(/\s+/g, ' ').trim() : '', showA: !!(A && A.classList.contains('show')), showB: !!(B && B.classList.contains('show')), bar: P ? P.style.transform : '', fxHidden: !$('#proFx') || $('#proFx').hidden, animVisible: !!an && !an.hidden, animSrc: an ? (an.getAttribute('src') || '') : '', videoVisible: !!v && !v.hidden && app.dataset.screen === 'prologue', videoLoop: v ? v.loop : null, videoSrc: v ? String(v.currentSrc || v.src || '').split('/').pop() : '', videoTime: v ? Math.round(v.currentTime * 100) / 100 : null, videoDuration: v ? (isFinite(v.duration) ? Math.round(v.duration * 100) / 100 : null) : null, videoEnded: v ? v.ended : null, videoPaused: v ? v.paused : null, videoReady: v ? v.readyState : null, dots: $('#proDots') ? $('#proDots').children.length : 0, nextLabel: $('#btnProNext') ? $('#btnProNext').textContent : '' }; },
   pins: function () { return Array.from(document.querySelectorAll('#pins .pin')).map(function (el) { return { i: +el.dataset.i, gone: el.classList.contains('gone'), opacity: getComputedStyle(el).opacity }; }); },
   title: function () { const ts = $('#titleScreen'); return { visible: !!(ts && !ts.hidden), buttons: Array.from(document.querySelectorAll('#titleScreen button')).filter(function (b) { return !b.hidden && getComputedStyle(b).display !== 'none'; }).map(function (b) { const r = b.getBoundingClientRect(); return { id: b.id, text: b.innerText.replace(/\s+/g, ' ').trim(), w: Math.round(Math.min(r.width, r.height)), visible: !!(b.getClientRects().length) }; }).filter(function (b) { return b.visible; }) }; },
   occ: function () { return Array.from(document.querySelectorAll('#world > .fgocc')).map(function (e) { return { z: e.style.zIndex, clip: e.style.clipPath.slice(0, 48) }; }); },

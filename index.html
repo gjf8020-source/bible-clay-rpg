@@ -46,7 +46,7 @@
       <img id="sceneAnim" alt="" draggable="false" decoding="async" hidden>
       <video id="sceneVideo" muted loop playsinline preload="auto" poster="bg/eden_loop.webp" aria-hidden="true" hidden><source src="video/eden_loop.mp4" type="video/mp4"></video>
       <img id="proAnim" alt="" draggable="false" decoding="async" hidden>
-      <video id="proVideo" muted loop playsinline preload="auto" poster="bg/creation_opening.webp" aria-hidden="true" hidden><source src="video/creation_opening.mp4" type="video/mp4"></video>
+      <video id="proVideo" muted playsinline preload="auto" poster="bg/creation_opening_still.webp" aria-hidden="true" hidden></video>
       <div id="proFx" aria-hidden="true" hidden>
         <div class="pro-rays"></div>
         <div class="pro-mist m1"></div><div class="pro-mist m2"></div><div class="pro-mist m3"></div>
@@ -87,6 +87,7 @@
 
     <div id="proSub" hidden aria-live="polite">
       <div class="pro-scrim" aria-hidden="true"></div>
+      <div id="proCard" aria-hidden="true"></div>
       <button class="pro-skip" type="button" data-act="pro-skip" id="btnProSkip" aria-label="서막 건너뛰기">건너뛰기 <span>›</span></button>
       <div class="pro-ui">
         <div class="pro-kicker">서막 · 천지창조</div>
@@ -156,6 +157,7 @@
     <button class="menu-item" type="button" data-menu="explore"><span>장면 자유 탐험</span><small>서막 + 11장</small></button>
     <button class="menu-item" type="button" data-menu="ifbook"><span>만약의 선택 도감</span><small id="miIfCount">0/0</small></button>
     <button class="menu-item" type="button" data-menu="quest"><span>🎯 퀘스트</span><small id="miQuestCount">0개 남음</small></button>
+    <button class="menu-item" type="button" data-menu="pickfig" id="miPickFig"><span>피규어/외형 변경</span><small id="miPickFigLbl">피규어 선택</small></button>
     <button class="menu-item" type="button" data-menu="sound" id="miSound" aria-pressed="true"><span>소리</span><span class="switch"></span></button>
     <button class="menu-item" type="button" data-menu="reduce" id="miReduce" aria-pressed="false"><span>모션 줄이기</span><span class="switch"></span></button>
     <button class="menu-item" type="button" data-menu="rotate" id="miRotate" aria-pressed="false" hidden><span id="miRotateTxt">↻ 가로 화면</span><small id="miRotateLbl">90° 회전</small></button>
