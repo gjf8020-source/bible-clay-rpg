@@ -983,3 +983,5 @@ img{-webkit-user-drag:none}
 #app[data-layout="portrait"] #povBeat img.pov-hands{left:0; top:auto; bottom:7%; width:100%; height:auto; margin-left:0; object-fit:contain; object-position:50% 100%}
 /* 폰 가로·회전(compact)에서 카드가 열려 있으면 상단 버튼줄은 카드 뒤로 숨긴다 (카드의 '무대 보기 ✕'로 닫으면 다시 보임) */
 #app[data-compact="1"][data-card="1"] #hudBtns{display:none !important}
+/* 시작 화면·서막(시네마 모드)에서는 '이야기 카드' 버튼을 띄우지 않는다 */
+#app[data-screen="title"] #btnExpand,#app[data-screen="prologue"] #btnExpand{display:none !important}
