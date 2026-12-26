@@ -37,6 +37,7 @@
     <button id="btnBag" class="icon-btn" type="button" aria-label="가방 열기" title="가방 (B)"></button>
     <button id="btnIf" class="icon-btn" type="button" aria-label="만약의 선택 도감" title="만약의 선택 도감"></button>
     <button id="btnMenu" class="icon-btn" type="button" aria-label="메뉴" aria-haspopup="true" aria-expanded="false"></button>
+    <button id="btnView" class="icon-btn view-btn" type="button" aria-label="시점 전환" aria-pressed="false" title="시점 전환"><span class="vw-ic" aria-hidden="true">👁</span><span class="vw-lbl">시점 전환</span></button>
     <button id="btnRotate" class="icon-btn rot-btn" type="button" aria-label="가로 화면으로 회전" title="↻ 가로 화면" aria-pressed="false" hidden><span class="rot-ic" aria-hidden="true">↻</span><span class="rot-lbl">가로 화면</span></button>
   </div>
 
@@ -59,6 +60,8 @@
         <div class="sf-sun"></div>
         <div class="sf-mist m1"></div><div class="sf-mist m2"></div><div class="sf-mist m3"></div>
       </div>
+      <div id="bgCueFx" aria-hidden="true" hidden></div>
+      <div id="shotFx" aria-hidden="true" hidden></div>
       <div id="puffs" aria-hidden="true"></div>
       <div id="questHalo" aria-hidden="true" hidden></div>
       <div id="pins"></div>
@@ -73,7 +76,7 @@
       </div>
     </div>
 
-    <button id="btnExpand" type="button" aria-label="이야기 패널 펼치기"><span class="lbl-wide">⟨ 이야기</span><span class="lbl-tall">이야기 펼치기</span></button>
+    <button id="btnExpand" type="button" aria-label="이야기 카드 열기"><span class="lbl-wide">📖 이야기 카드</span><span class="lbl-tall">📖 이야기 카드</span></button>
 
     <div id="floats" aria-hidden="true"></div>
 
@@ -109,18 +112,23 @@
 
     <div id="sceneFade" aria-hidden="true"></div>
     <div id="povBeat" hidden aria-hidden="true">
-      <div class="pov-hands"><span class="pov-hand l"></span><span class="pov-hand r"></span><span class="pov-breath"></span></div>
+      <img class="pov-ground" src="bg/eden_pov_ground.webp" alt="" draggable="false" decoding="async">
+      <div class="pov-glow"></div>
+      <img class="pov-hands" src="bg/pov_hands_clay.webp" alt="" draggable="false" decoding="async">
       <div class="pov-mist m1"></div><div class="pov-mist m2"></div>
       <div class="pov-lid top"></div><div class="pov-lid bot"></div>
       <div class="pov-vig"></div>
     </div>
     <div id="objBanner" role="status" hidden><span class="ob-k">목표</span><span class="ob-t">에덴의 길을 걸으며 오늘의 선택을 이어 가세요</span></div>
+    <div id="monologue" role="status" hidden></div>
+    <div id="actionCue" aria-hidden="true" hidden><span class="ac-k">연출</span><span class="ac-t"></span></div>
     <div id="toast" role="status" hidden></div>
   </div>
 
-  <aside id="panel" aria-label="이야기 패널">
+  <div id="cardScrim" hidden aria-hidden="true"></div>
+  <aside id="panel" role="dialog" aria-label="이야기 카드">
     <div id="panelTop">
-      <button id="btnCollapse" type="button" aria-label="이야기 패널 접기"><span class="lbl-wide">이야기 접기 ›</span><span class="lbl-tall">이야기 접기 ⌄</span></button>
+      <button id="btnCollapse" type="button" aria-label="카드 접고 무대 보기"><span class="lbl-wide">무대 보기 ✕</span><span class="lbl-tall">무대 보기 ✕</span></button>
       <button id="btnQuest" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="퀘스트">🎯 퀘스트 <b id="questCount"></b></button>
     </div>
     <div id="panelScroll" aria-live="polite"></div>
@@ -145,7 +153,7 @@
       <div class="ts-actions">
         <button class="clay-btn clay-gold ts-btn" type="button" id="btnStart" data-sfx="start">시작하기</button>
         <button class="clay-btn clay-sage ts-btn" type="button" id="btnResume" hidden>▶ 이어하기</button>
-        <button class="clay-btn clay-clay ts-btn" type="button" id="btnIfStore">IF 저장소<span class="ts-badge" id="tsIfCount">0/0</span></button>
+        <button class="clay-btn clay-clay ts-btn" type="button" id="btnIfStore">IF 저장소<span class="ts-badge" id="tsIfCount">100갈래</span></button>
       </div>
       <div class="ts-note" id="tsResumeNote" hidden></div>
     </div>
@@ -156,6 +164,7 @@
   <div id="menuPop" role="menu" hidden>
     <button class="menu-item" type="button" data-menu="explore"><span>장면 자유 탐험</span><small>서막 + 11장</small></button>
     <button class="menu-item" type="button" data-menu="ifbook"><span>만약의 선택 도감</span><small id="miIfCount">0/0</small></button>
+    <button class="menu-item" type="button" data-menu="ifstore"><span>IF 저장소 · 100갈래</span><small>창세기 1~50장</small></button>
     <button class="menu-item" type="button" data-menu="quest"><span>🎯 퀘스트</span><small id="miQuestCount">0개 남음</small></button>
     <button class="menu-item" type="button" data-menu="pickfig" id="miPickFig"><span>피규어/외형 변경</span><small id="miPickFigLbl">피규어 선택</small></button>
     <button class="menu-item" type="button" data-menu="sound" id="miSound" aria-pressed="true"><span>소리</span><span class="switch"></span></button>
@@ -174,6 +183,8 @@
 <script src="data/genesis.js"></script>
 <!-- future books: <script src="data/exodus.js"></script> -->
 <script src="data/if_catalog.js"></script>
+<script src="data/if_store.js"></script>
+<script src="data/stage_cues.js"></script>
 <script src="data/endings.js"></script>
 <script src="js/app.js"></script>
 </body>

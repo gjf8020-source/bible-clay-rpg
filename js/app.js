@@ -75,6 +75,14 @@ const PROLOGUE_BEATS = CORE.PROLOGUE_BEATS || [];
 const TRAIT_KEYS = Object.keys(TRAITS);
 const IFS = IFD.branches || {};
 const IF_ORDER = IFD.order || [];
+/* GPT '창세기 1~50장 IF 저장소' 100갈래 (data/if_store.js) */
+const IFSTORE = window.CLAY_IFSTORE || { title: '', notes: [], total: 0, chapters: [] };
+const IFSTORE_CH = IFSTORE.chapters || [];
+const IFSTORE_TOTAL = IFSTORE.total || IFSTORE_CH.reduce((a, c) => a + ((c.if_choices || []).length), 0);
+/* 클로드 '57장면 연출 큐' (data/stage_cues.js): pov/third/wide 구도 · bg_cue · actor_action · one_time_monologue · objective_banner */
+const CUED = window.CLAY_CUES || { cues: [], map: {} };
+const CUES = CUED.cues || [];
+const CUE_MAP = CUED.map || {};
 const BOOKLIST = (window.CLAY_BOOKS || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
 const REG_BOOKS = ((window.CLAY && window.CLAY.books) || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
 const CHAPTERS = [];
@@ -102,17 +110,17 @@ const G = {
   ch: 0, scene: 0, phase: 'title', pending: null, pendingDelta: null, snap: null,
   tags: { kind: 0, bold: 0, faith: 0, wise: 0 }, picks: 0, flags: {}, ifs: [], helped: [], basket: {}, harv: {},
   items: [], used: [], journal: [], found: {}, npcs: [], proBeat: 0, pickBack: null, completed: false,
-  exploreCh: 0, exploreBack: 'title', tab: 'story', collapsed: false,
-  prefs: { reduce: false, sound: true, landscape: false }
+  exploreCh: 0, exploreBack: 'title', tab: 'story', collapsed: false, cardOpen: true,
+  prefs: { reduce: false, sound: true, landscape: false, view: 'third' }
 };
 let pickedNothing = null;
 const _seenDivine = {}, _seenCue = {};
 
 function loadPrefs() {
   const p = readLS(LSK.prefs, null);
-  if (p && typeof p === 'object') { G.prefs.reduce = !!p.reduce; G.prefs.sound = p.sound !== false; G.prefs.landscape = !!p.landscape; }
+  if (p && typeof p === 'object') { G.prefs.reduce = !!p.reduce; G.prefs.sound = p.sound !== false; G.prefs.landscape = !!p.landscape; G.prefs.view = p.view === 'pov' ? 'pov' : 'third'; }
 }
-function savePrefs() { writeLS(LSK.prefs, { reduce: !!G.prefs.reduce, sound: !!G.prefs.sound, landscape: !!G.prefs.landscape }); }
+function savePrefs() { writeLS(LSK.prefs, { reduce: !!G.prefs.reduce, sound: !!G.prefs.sound, landscape: !!G.prefs.landscape, view: G.prefs.view === 'pov' ? 'pov' : 'third' }); }
 function saveAll() {
   if (!G.hasSave) return;
   if (['intro', 'scene', 'result', 'crisis', 'checkpoint'].includes(G.phase)) G.resumePhase = G.phase;
@@ -153,14 +161,33 @@ const panelScroll = $('#panelScroll'), tabsEl = $('#tabs'), badgeBag = $('#badge
 const ifModal = $('#ifModal'), menuPop = $('#menuPop'), toastEl = $('#toast'), floatsEl = $('#floats'), sceneFade = $('#sceneFade');
 const titleScreen = $('#titleScreen'), btnStart = $('#btnStart'), btnResume = $('#btnResume'), btnIfStore = $('#btnIfStore'), tsIfCount = $('#tsIfCount'), tsResumeNote = $('#tsResumeNote');
 const sceneFxEl = $('#sceneFx'), povBeatEl = $('#povBeat'), questPill = $('#questPill'), questPillText = $('#questPillText'), questHalo = $('#questHalo');
+const btnView = $('#btnView'), cardScrim = $('#cardScrim'), monologueEl = $('#monologue'), actionCueEl = $('#actionCue'), bgCueFxEl = $('#bgCueFx'), shotFxEl = $('#shotFx'), objBannerEl = $('#objBanner');
 
 /* ============================================================
    layout — 16:9 world fits the stage area; cover camera on phones
    (phone portrait / phone landscape fill the stage edge-to-edge and pan
     smoothly toward the player or the active pin — no letterbox bars)
    ============================================================ */
-const cam = { x: 0, y: 0, sw: 0, sh: 0, ww: 0, wh: 0, init: false };
+const cam = { x: 0, y: 0, s: 1, sw: 0, sh: 0, ww: 0, wh: 0, init: false };
 let viewK = 1;
+/* 장면 연출 큐의 카메라 샷 (pov 클로즈업 / wide 원경) + 시점 전환(1인칭) 줌 */
+let shotCine = null;
+let cueDeferred = null;
+function easeOutCubic(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
+function shotZoom() {
+  let s = 1;
+  if (G.prefs.view === 'pov' && ['intro', 'scene', 'result', 'crisis', 'explore'].includes(G.phase)) s *= 1.16;
+  if (shotCine) {
+    const t = performance.now() - shotCine.t0;
+    if (t >= shotCine.dur) shotCine = null;
+    else if (shotCine.mode === 'pov') {
+      const p = t / shotCine.dur;
+      const k = p < 0.18 ? easeOutCubic(p / 0.18) : (p < 0.62 ? 1 : 1 - easeInOut((p - 0.62) / 0.38));
+      s *= 1 + (shotCine.zoom - 1) * k;
+    }
+  }
+  return s;
+}
 /* ↻ force landscape: the whole #app shell is rotated 90° (CSS). Pointer + layout math must work in the
    app's own (pre-transform) coordinates: localPoint / localRect map client coordinates into it. */
 function rotOn() { return app.dataset.rotate === '1'; }
@@ -215,27 +242,31 @@ function camFocus() {
   return { x: 50, y: 50 };
 }
 function camTarget() {
-  const sw = cam.sw, sh = cam.sh, ww = cam.ww, wh = cam.wh;
-  if (!world.classList.contains('cover') || !ww || !wh) return { x: 0, y: 0 };
-  const f = camFocus();
-  const tx = ww <= sw ? 0 : clamp(sw / 2 - f.x / 100 * ww, sw - ww, 0);
-  const ty = wh <= sh ? 0 : clamp(sh / 2 - f.y / 100 * wh, sh - wh, 0);
-  return { x: tx, y: ty };
+  const sw = cam.sw, sh = cam.sh, ww = cam.ww, wh = cam.wh, s = shotZoom();
+  if (!world.classList.contains('cover') || !ww || !wh) return { x: 0, y: 0, s: s };
+  let f = camFocus();
+  if (shotCine && shotCine.mode === 'wide' && !pinOpen && npcOpenIdx < 0 && !actor.moving) f = { x: 50, y: 48 };
+  const tx = ww * s <= sw ? (sw - ww * s) / 2 : clamp(sw / 2 - f.x / 100 * ww * s, sw - ww * s, 0);
+  const ty = wh * s <= sh ? (sh - wh * s) / 2 : clamp(sh / 2 - f.y / 100 * wh * s, sh - wh * s, 0);
+  return { x: tx, y: ty, s: s };
 }
 function updateCamera(dt, snap) {
   if (!world.classList.contains('cover')) {
     if (world.style.transform) world.style.transform = '';
-    cam.x = 0; cam.y = 0; cam.init = false; return;
+    cam.x = 0; cam.y = 0; cam.s = 1; cam.init = false; return;
   }
   const t = camTarget();
-  if (snap || !cam.init || G.prefs.reduce) { cam.x = t.x; cam.y = t.y; cam.init = true; }
+  if (snap || !cam.init) { cam.x = t.x; cam.y = t.y; cam.s = t.s; cam.init = true; }
+  else if (G.prefs.reduce) { cam.x = t.x; cam.y = t.y; cam.s = t.s; }
   else {
     const k = Math.min(1, dt * 6.5);
     cam.x += (t.x - cam.x) * k; cam.y += (t.y - cam.y) * k;
+    cam.s += (t.s - cam.s) * Math.min(1, dt * 5.2);
     if (Math.abs(t.x - cam.x) < 0.05) cam.x = t.x;
     if (Math.abs(t.y - cam.y) < 0.05) cam.y = t.y;
+    if (Math.abs(t.s - cam.s) < 0.0004) cam.s = t.s;
   }
-  world.style.transform = 'translate3d(' + cam.x.toFixed(2) + 'px,' + cam.y.toFixed(2) + 'px,0)';
+  world.style.transform = 'translate3d(' + cam.x.toFixed(2) + 'px,' + cam.y.toFixed(2) + 'px,0) scale(' + cam.s.toFixed(4) + ')';
 }
 /* depth sorting + soft separation helpers (foot y → z, percent offsets for overlaps) */
 function charZ(y, tier) { return (tier || 100) + Math.round(clamp(y, 0, 100) * 100); }
@@ -879,9 +910,9 @@ function openPinCard(i) {
     '<h3>' + esc(hs.title) + '</h3><p>' + esc(hs.note) + '</p>' +
     (hs.verse ? '<blockquote>' + esc(hs.verse) + '</blockquote>' : '') +
     '<button class="btn-primary" type="button" data-act="pin-claim"' + (got ? ' disabled' : '') + '>' + (got ? '✓ 발견한 지점' : '✦ 선물 받기') + '</button>';
-  pinCard.hidden = false; positionPinCard(hs);
+  pinCard.hidden = false; positionPinCard(hs); syncScrim();
 }
-function closePinCard() { if (pinCard.hidden) return; pinCard.hidden = true; pinCard.innerHTML = ''; pinOpen = null; }
+function closePinCard() { if (pinCard.hidden) return; pinCard.hidden = true; pinCard.innerHTML = ''; pinOpen = null; syncScrim(); }
 /* collects a discovery pin without opening the card (shared by claimPin + 자동 탐험) */
 function collectPin(i) {
   const view = curView(); const hs = (view.hotspots || [])[i]; if (!hs) return false;
@@ -1054,6 +1085,8 @@ function renderQuestCard() {
   const view = curView(); const qs = questItems();
   let h = '<button class="fc-x" type="button" data-act="quest-close" aria-label="닫기">×</button>' +
     '<div class="fc-kicker">퀘스트 · ' + esc((view.num || '') + ' ' + (view.name || '')) + '</div>';
+  const obj = currentObjective();
+  if (obj) h += '<div class="quest-obj"><span class="qo-k">🎯 지금의 목표</span><b>' + esc(obj) + '</b></div>';
   if (!qs.length) h += '<p>이 장에는 아직 퀘스트가 없어요.</p>';
   else {
     h += '<div class="quest-list">';
@@ -1075,11 +1108,11 @@ function positionQuestCard() {
 function openQuestCard() {
   closePinCard(); closeNpcCard();
   renderQuestCard(); questCard.hidden = false; positionQuestCard();
-  btnQuest.setAttribute('aria-expanded', 'true'); sfx('page');
+  btnQuest.setAttribute('aria-expanded', 'true'); sfx('page'); syncScrim();
 }
 function closeQuestCard() {
   if (questCard.hidden) return;
-  questCard.hidden = true; questCard.innerHTML = ''; btnQuest.setAttribute('aria-expanded', 'false');
+  questCard.hidden = true; questCard.innerHTML = ''; btnQuest.setAttribute('aria-expanded', 'false'); syncScrim();
 }
 function questGo(kind, i) {
   closeQuestCard();
@@ -1120,9 +1153,9 @@ function positionNpcCard(st) {
 function openNpc(i) {
   const st = npcState[i]; if (!st) return; closePinCard(); npcOpenIdx = i;
   if (auto.on) stopAuto('자동 탐험을 멈췄어요');
-  renderNpcCard(st); npcCard.hidden = false; positionNpcCard(st); sfx('pluck');
+  renderNpcCard(st); npcCard.hidden = false; positionNpcCard(st); sfx('pluck'); syncScrim();
 }
-function closeNpcCard() { if (npcCard.hidden) return; npcCard.hidden = true; npcCard.innerHTML = ''; npcOpenIdx = -1; }
+function closeNpcCard() { if (npcCard.hidden) return; npcCard.hidden = true; npcCard.innerHTML = ''; npcOpenIdx = -1; syncScrim(); }
 function renderNpcCard(st, replyIdx) {
   const view = curView(); const key = view.id + ':' + st.def.id; const done = G.helped.includes(key);
   let h = '<button class="fc-x" type="button" data-act="npc-close" aria-label="닫기">×</button>' +
@@ -1194,12 +1227,133 @@ function sceneCues() {
   if (sc.divine && !_seenDivine[k]) { _seenDivine[k] = 1; setTimeout(() => { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === k) showDivine(sc.divine, 'c' + k); }, 520); }
   if (sc.thud && !_seenCue['t' + k]) { _seenCue['t' + k] = 1; setTimeout(() => { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === k) sfx('thud'); }, 420); }
   if (sc.langChaos && !_seenCue['l' + k]) { _seenCue['l' + k] = 1; setTimeout(() => { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === k) startLangChaos(); }, 560); }
+  /* 57장면 연출 큐: 구도(pov/third/wide) · bg_cue · actor_action · one_time_monologue · objective_banner */
+  const cq = cueForScene(G.ch, G.scene);
+  const edenWake = (G.ch === 0 && G.scene === 0);
+  applySceneCue(cq, k, edenWake && !proReduce());
   /* 장면 연출: 인물이 먼저 서 있지 않아도, 지문 속 동작을 배경·인물이 함께 연기 */
-  if (G.ch === 0 && G.scene === 0) {
-    if (!_seenCue['pov0']) { _seenCue['pov0'] = 1; setTimeout(function () { if (G.phase === 'scene' && G.ch === 0 && G.scene === 0) startPovBeat(); }, 140); }
+  if (edenWake) {
+    if (!_seenCue['pov0']) { _seenCue['pov0'] = 1; startPovBeat(); }
     if (!_seenCue['cue0']) { _seenCue['cue0'] = 1; setTimeout(function () { if (G.phase === 'scene' && G.ch === 0 && G.scene === 0) sceneCue('eden_morning'); }, 140); }
   }
   if (sc.cue && !_seenCue['cue:' + k]) { _seenCue['cue:' + k] = 1; setTimeout(function () { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === k) sceneCue(sc.cue); }, 160); }
+}
+/* ============================================================
+   57장면 연출 큐 — 구도(pov/third/wide) · 배경 조명(bg_cue) · 동작 · 1회 독백 · 목표 배너
+   ============================================================ */
+let objT = 0, bgCueT = 0, monoT = 0, actionT = 0;
+const _cueTimeouts = [];
+function cueLater(fn, ms) { const id = setTimeout(fn, ms); _cueTimeouts.push(id); return id; }
+function cueClearTimers() { while (_cueTimeouts.length) clearTimeout(_cueTimeouts.pop()); }
+function cueForScene(ch, sc) {
+  const m = CUE_MAP[String((ch | 0) + 1)]; if (!m) return null;
+  const ix = m[String((sc | 0) + 1)]; if (ix == null || !CUES[ix]) return null;
+  return CUES[ix];
+}
+function curCue() { return (G.phase === 'scene' || G.phase === 'result' || G.phase === 'crisis' || G.phase === 'intro') ? cueForScene(G.ch, G.scene) : null; }
+function cueAnimFor(action) {
+  const s = String(action || '');
+  if (/씨름|붙들|버티|기도|무릎|엎드|절하|굽히|절한다|고개를 숙/.test(s)) return 'pray';
+  if (/건네|나눠|안고|끌어안|손을 내밀|받아 들|대접|입혀|덮|고르고|맞춘|굽고|옮기|메고|내려놓|가리키|붙잡/.test(s)) return 'share';
+  if (/달려|환호|웃|기뻐|노래/.test(s)) return 'cheer';
+  if (/걷|올라|떠나|달아나|몰며|향해|나아|도망|흩어|오른|나선/.test(s)) return 'step';
+  return 'hop';
+}
+function showObjective(text, ms) {
+  if (!objBannerEl || !text) return;
+  objBannerEl.innerHTML = '<span class="ob-k">🎯 목표</span><span class="ob-t">' + esc(text) + '</span>';
+  objBannerEl.hidden = false; objBannerEl.classList.remove('on'); void objBannerEl.offsetWidth; objBannerEl.classList.add('on');
+  clearTimeout(objT); objT = setTimeout(function () { objBannerEl.classList.remove('on'); objBannerEl.hidden = true; }, ms || 3800);
+}
+function showMonologue(text, who, ms) {
+  if (!monologueEl || !text) return;
+  monologueEl.innerHTML = '<span class="mn-k">💭 ' + esc(who || '독백') + '</span><span class="mn-t">“' + esc(text) + '”</span>';
+  monologueEl.hidden = false; monologueEl.classList.remove('on'); void monologueEl.offsetWidth; monologueEl.classList.add('on');
+  clearTimeout(monoT); monoT = setTimeout(function () { monologueEl.classList.remove('on'); monologueEl.hidden = true; }, ms || 5400);
+}
+function showActionCue(text) {
+  if (!actionCueEl || !text) return;
+  const t = actionCueEl.querySelector('.ac-t'); if (t) t.textContent = text;
+  actionCueEl.hidden = false; actionCueEl.classList.remove('on'); void actionCueEl.offsetWidth; actionCueEl.classList.add('on');
+  clearTimeout(actionT); actionT = setTimeout(function () { actionCueEl.classList.remove('on'); actionCueEl.hidden = true; }, 4800);
+}
+function bgCueStart(name) {
+  if (!bgCueFxEl) return;
+  clearTimeout(bgCueT); bgCueFxEl.className = ''; bgCueFxEl.hidden = true;
+  if (!name || name === 'day' || proReduce()) return;
+  bgCueFxEl.className = 'cue-' + name; bgCueFxEl.hidden = false; void bgCueFxEl.offsetWidth; bgCueFxEl.classList.add('on');
+  bgCueT = setTimeout(function () { bgCueFxEl.classList.remove('on'); }, 6400);
+}
+function cueStop() {
+  clearTimeout(objT); clearTimeout(monoT); clearTimeout(actionT); clearTimeout(bgCueT); cueClearTimers();
+  if (objBannerEl) { objBannerEl.hidden = true; objBannerEl.classList.remove('on'); }
+  if (monologueEl) { monologueEl.hidden = true; monologueEl.classList.remove('on'); }
+  if (actionCueEl) { actionCueEl.hidden = true; actionCueEl.classList.remove('on'); }
+  if (bgCueFxEl) { bgCueFxEl.className = ''; bgCueFxEl.hidden = true; }
+  cueDeferred = null;
+}
+function revealCueText(cue, key, opts) {
+  if (!cue) return;
+  opts = opts || {};
+  const ck = 'q' + (cue.no || cue.scene);
+  _seenCue[ck + ':stage'] = 1;              /* 무대에서 직접 보여 준 큐 — 장면 카드 안 블록은 생략 */
+  const mDelay = opts.monoDelay != null ? opts.monoDelay : 1700, mMs = opts.monoMs || 5400;
+  if (cue.objective_banner && !_seenCue[ck + ':obj']) { _seenCue[ck + ':obj'] = 1; showObjective(cue.objective_banner, 3800); }
+  if (cue.actor_action && !_seenCue[ck + ':act']) {
+    _seenCue[ck + ':act'] = 1; showActionCue(cue.actor_action);
+    cueLater(function () { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === key && actorVisible()) playActorAction(cueAnimFor(cue.actor_action), null, 1400); }, 500);
+  }
+  if (cue.one_time_monologue && !_seenCue[ck + ':mono']) {
+    _seenCue[ck + ':mono'] = 1;
+    cueLater(function () {
+      if (!(G.phase === 'scene' && (G.ch + '-' + G.scene) === key)) return;
+      showMonologue(cue.one_time_monologue, cue.protagonist, mMs);
+      if (actorVisible()) playActorAction(cueAnimFor(cue.one_time_monologue), null, 1400);
+    }, mDelay);
+  }
+  if (opts.thenCard) {
+    cueLater(function () {
+      _seenCue['wake:done'] = 1;
+      if (G.phase === 'scene' && G.ch === 0 && G.scene === 0 && !G.cardOpen && !anyModalOpen()) setCard(true);
+    }, mDelay + mMs + 300);
+  }
+}
+function applySceneCue(cue, key, deferText) {
+  const shot = (cue && cue.camera_mode) || 'third';
+  app.dataset.shot = shot;
+  app.dataset.bgcue = (cue && cue.bg_cue) || '';
+  if (shotFxEl) { shotFxEl.dataset.shot = shot; shotFxEl.hidden = !(cue && (shot === 'wide' || shot === 'pov')); }
+  shotCine = (cue && !proReduce() && (shot === 'pov' || shot === 'wide')) ? { mode: shot, zoom: shot === 'pov' ? 1.26 : 1, t0: performance.now(), dur: 5200 } : null;
+  bgCueStart(cue && cue.bg_cue);
+  if (!cue) return;
+  if (deferText) { cueDeferred = { cue: cue, key: key }; return; }
+  /* 카드가 열리는 보통 장면: 목표·독백·연출 지시는 장면 카드 안(cueBlockHTML)에 싣고, 무대 위 인물은 지문 동작을 먼저 연기한다 */
+  const ck = 'q' + (cue.no || cue.scene);
+  if (cue.actor_action && !_seenCue[ck + ':anim']) {
+    _seenCue[ck + ':anim'] = 1;
+    cueLater(function () { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === key && actorVisible()) playActorAction(cueAnimFor(cue.actor_action), null, 1500); }, 700);
+  }
+}
+/* 장면 카드 안의 연출 큐 블록 — 목표 · 1회 독백 · 인물 동작 */
+function cueBlockHTML() {
+  const cue = curCue(); if (!cue) return '';
+  if (wakePending() || app.dataset.pov === '1') return '';   /* 에덴 1인칭 기상 중에는 무대에서 직접 보여 준다 */
+  const ck = 'q' + (cue.no || cue.scene);
+  if (_seenCue[ck + ':stage']) return '';   /* 무대에서 이미 보여 준 큐 */
+  const rows = [];
+  if (cue.objective_banner) rows.push('<div class="cq-row cq-obj"><span class="cq-k">🎯 목표</span><span class="cq-t">' + esc(cue.objective_banner) + '</span></div>');
+  if (cue.actor_action) rows.push('<div class="cq-row cq-act"><span class="cq-k">🎬 연출</span><span class="cq-t">' + esc(cue.actor_action) + '</span></div>');
+  if (cue.one_time_monologue && !_seenCue[ck + ':mono']) {
+    _seenCue[ck + ':mono'] = 1;
+    rows.push('<div class="cq-row cq-mono"><span class="cq-k">💭 ' + esc(cue.protagonist || '독백') + '</span><span class="cq-t">“' + esc(cue.one_time_monologue) + '”</span></div>');
+  }
+  if (!rows.length) return '';
+  return '<div class="cue-block" data-cueno="' + esc(cue.no || '') + '">' + rows.join('') + '</div>';
+}
+function resetSceneCue() {
+  shotCine = null; cueStop();
+  app.dataset.shot = 'third'; app.dataset.bgcue = '';
+  if (shotFxEl) { shotFxEl.hidden = true; shotFxEl.dataset.shot = ''; }
 }
 /* ============================================================
    지문 연출 — 배경 대기(아침 안개·햇살) + 인물 동작 + 1인칭 기상 POV 비트
@@ -1234,43 +1388,45 @@ function startPovBeat() {
   if (!povBeatEl || proReduce() || G.phase !== 'scene' || G.ch !== 0 || G.scene !== 0) return;
   clearTimeout(povT); clearTimeout(povT2);
   povBeatEl.hidden = false; povBeatEl.classList.remove('open', 'out');
+  world.classList.add('pov-reveal'); app.dataset.pov = '1';
   void povBeatEl.offsetWidth; povBeatEl.classList.add('open');
-  povT = setTimeout(function () { finishPov(false); }, 3100);
+  povT = setTimeout(function () { finishPov(false); }, 4300);
 }
 function finishPov(silent) {
-  if (!povBeatEl || povBeatEl.hidden) return;
+  if (!povBeatEl || povBeatEl.hidden) { if (world) world.classList.remove('pov-reveal'); app.dataset.pov = '0'; return; }
   clearTimeout(povT); clearTimeout(povT2);
-  if (silent) { povBeatEl.hidden = true; povBeatEl.classList.remove('open', 'out'); return; }
+  if (silent) { povBeatEl.hidden = true; povBeatEl.classList.remove('open', 'out'); world.classList.remove('pov-reveal'); app.dataset.pov = '0'; return; }
   if (povBeatEl.classList.contains('out')) return;
-  povBeatEl.classList.add('out');
-  povT2 = setTimeout(function () { povBeatEl.hidden = true; povBeatEl.classList.remove('open', 'out'); }, 950);
+  povBeatEl.classList.add('out'); app.dataset.pov = '0';
+  povT2 = setTimeout(function () { povBeatEl.hidden = true; povBeatEl.classList.remove('open', 'out'); world.classList.remove('pov-reveal'); }, 950);
   setTimeout(edenArrivalBeat, 780);
 }
-/* 1인칭 기상 → 3인칭 디오라마에 따디딛는 순간, 단 한 번의 독백 + 2.5초 목표 배너 */
-let objT = 0;
+/* 1인칭 기상 → 3인칭 디오라마에 다다닷는 순간, 연출 큐의 목표 배너 + 1회 독백 → 그 뒤 중앙 클레이 카드 */
 function edenArrivalBeat() {
   if (_seenCue['arrive:eden:0'] || proReduce()) return; _seenCue['arrive:eden:0'] = 1;
-  const bn = $('#objBanner');
-  if (bn) {
-    bn.hidden = false; bn.classList.remove('on'); void bn.offsetWidth; bn.classList.add('on');
-    clearTimeout(objT); objT = setTimeout(function () { bn.classList.remove('on'); bn.hidden = true; }, 3000);
+  if (cueDeferred && cueDeferred.key === '0-0') {
+    const d = cueDeferred; cueDeferred = null;
+    revealCueText(d.cue, d.key, { monoDelay: 600, monoMs: 3900, thenCard: true });
+    return;
   }
+  showObjective('에덴의 길을 걸으며 오늘의 선택을 이어 가세요', 3400);
   setTimeout(function () {
     if (actorVisible() && G.phase === 'scene' && G.ch === 0 && G.scene === 0) showActorBubble('…숨이 느껴진다. 저 앞 길을 따라 둘러볼까.', 3400);
   }, 450);
+  cueLater(function () { _seenCue['wake:done'] = 1; if (G.phase === 'scene' && G.ch === 0 && G.scene === 0 && !G.cardOpen && !anyModalOpen()) setCard(true); }, 3600);
 }
 /* ============================================================
    서막 · 천지창조 — cinematic opening engine
    auto-advancing beats · dark-scrim subtitles · Canvas 2D particles (zero WebGL)
    ============================================================ */
-const PRO_BEAT_MS = [8500, 8500, 8500, 8500, 2800];
+const PRO_BEAT_MS = [8500, 10250, 8500, 8500, 2800];   /* beat 2 = 새 10초 클립(바다 → 궁창 → 뭍 → 어린 풀) */
 const PRO_DARK_SWITCH = 2600;
 const PRO_HARD_GRACE = 450;
 /* 4 acts of Creation — each clip plays ONCE (loop = false), 1-to-1 with its Scripture beat.
    Beat 5 is the "사람을 지으시다" dawn card (no clip) → fades straight into Chapter 1 · Eden. */
 const PRO_CLIPS = [
   { video: 'video/creation_opening.mp4', webp: 'bg/creation_opening.webp', still: 'bg/creation_opening_still.webp' },
-  { video: 'video/creation_day2_3.mp4', webp: 'bg/creation_day2_3.webp', still: 'bg/creation_day2_3_still.webp' },
+  { video: 'video/creation_day2_3.mp4', webp: 'bg/creation_day2_3.webp', still: 'bg/creation_day2_3_still.webp', poster: 'bg/creation_day2_3_poster.webp' },
   { video: 'video/creation_day4_5.mp4', webp: 'bg/creation_day4_5.webp', still: 'bg/creation_day4_5_still.webp' },
   { video: 'video/creation_day6_animals.mp4', webp: 'bg/creation_day6_animals.webp', still: 'bg/creation_day6_animals_still.webp' }
 ];
@@ -1391,7 +1547,7 @@ function syncProMedia(on) {
   video.dataset.beat = String(i);
   video.setAttribute('data-clip', clip.video);
   video.loop = false;
-  video.poster = clip.still;
+  video.poster = clip.poster || clip.still;
   video.hidden = false; if (anim) anim.hidden = true;
   video.src = clip.video;
   try { video.load(); } catch (e) {}
@@ -1732,6 +1888,7 @@ function introHTML() {
 function sceneHTML() {
   const ch = curChapter(), sc = ch.scenes[G.scene]; if (!sc) return '';
   let h = '<div class="p-kicker">' + esc(ch.num) + ' · ' + esc(ch.name) + ' <span style="color:var(--ink-mute);font-weight:500">— 장면 ' + (G.scene + 1) + '/' + ch.scenes.length + '</span></div>';
+  h += cueBlockHTML();
   h += '<div class="p-title">' + esc(sc.title) + '</div>';
   if (sc.divine) h += '<div class="mini-pill" style="margin-bottom:8px">🕊 “' + esc(sc.divine.say) + '” <b>' + esc(sc.divine.ref || '') + '</b></div>';
   (sc.echoes || []).forEach(e => { if (G.flags[e.flag]) h += '<div class="echo-box"><b>앞선 선택이 떠올라요</b>' + esc(e.text) + '</div>'; });
@@ -1892,7 +2049,8 @@ function renderStage() {
   if (curViewId !== view.id) { curViewId = view.id; actor._placedFor = null; closePinCard(); closeNpcCard(); closeQuestCard(); npcBuiltFor = ''; cam.init = false; if (auto.on) stopAuto(); }
   if (G.phase !== 'scene' && G.phase !== 'prologue') hideDivine();
   const sk = G.ch + '-' + G.scene;
-  if (sceneKeyCur !== sk) { sceneKeyCur = sk; if (G.phase === 'scene') { hideDivine(); } }
+  if (sceneKeyCur !== sk) { sceneKeyCur = sk; if (G.phase === 'scene') { hideDivine(); } resetSceneCue(); }
+  if (G.phase !== 'scene') resetSceneCue();
   if (!(G.phase === 'scene' && G.ch === 0 && G.scene === 0)) stopSceneFx(true);
   syncProStage();
   syncSceneMedia();
@@ -1961,11 +2119,20 @@ function renderPanel(keepScroll) {
   updateBadges();
 }
 function renderAll() {
-  app.dataset.collapsed = G.collapsed ? '1' : '0';
+  const ck = cardKey();
+  if (ck !== _cardKey) {
+    _cardKey = ck;
+    /* 선택·대화·목표 안내가 필요한 순간에만 중앙 클레이 카드를 연다 (평소엔 100% 풀스크린 무대) */
+    G.cardOpen = !isCinemaPhase() && (cardPhases().includes(G.phase) || G.tab !== 'story');
+    /* 에덴 1인칭 기상(첫 장면)은 카드 없이 손+풀밭 → 시점 상승 → 독백까지 보여 준 뒤 카드를 연다 */
+    if (wakePending()) G.cardOpen = false;
+  }
+  syncCardChrome();
   renderStage(); renderHUD(); renderPanel(); updateSoundUI(); updateBadges(); syncBgm();
   renderTitleScreen(); syncHudSpace(); syncSceneMedia();
   if (G.phase === 'scene') sceneCues();
   if (G.phase === 'prologue') proBeatFx();
+  syncScrim();
 }
 function showFloats(d, item) {
   if (d) {
@@ -1984,8 +2151,11 @@ function toast(msg) {
 }
 function toggleTab(tab) {
   if (!['story', 'bag', 'journal'].includes(tab)) return;
+  if (isCinemaPhase()) return;                     /* 시작 화면·서막에서는 카드 없음 */
   G.tab = (G.tab === tab) ? 'story' : tab;
-  sfx('page'); renderPanel();
+  if (!G.cardOpen) { G.cardOpen = true; }          /* 가방·일지·이야기는 중앙 카드로 보여 준다 */
+  _cardKey = cardKey();
+  sfx('page'); renderAll();
 }
 function useItem(id) {
   if (!G.items.includes(id) || !ITEMS[id]) return;
@@ -1993,12 +2163,69 @@ function useItem(id) {
   G.items = G.items.filter(x => x !== id); G.used.push(id);
   const d = applyFx(ITEMS[id].use || {}); sfx('harvest'); saveAll(); renderHUD(); showFloats(d); toast(ITEMS[id].name + ' 사용 · ' + (ITEMS[id].useText || '')); updateBadges(); renderPanel(true);
 }
-function toggleCollapse(force) {
-  G.collapsed = force === undefined ? !G.collapsed : !!force;
-  app.dataset.collapsed = G.collapsed ? '1' : '0';
-  requestAnimationFrame(() => { layout(); syncHudSpace(); });
+/* ---------- 풀스크린 무대 + 중앙 클레이 카드 UI ---------- */
+let _cardKey = '';
+function isCinemaPhase() { return G.phase === 'title' || G.phase === 'prologue'; }
+function cardPhases() { return ['intro', 'scene', 'result', 'crisis', 'checkpoint', 'explore', 'pick']; }
+function wakePending() {
+  return G.phase === 'scene' && G.ch === 0 && G.scene === 0 && !proReduce() && !_seenCue['wake:done'] && !_seenCue['arrive:eden:0'];
+}
+function cardKey() { return G.phase + '|' + G.ch + '|' + G.scene + '|' + G.tab + '|' + (G.pending || '') + '|' + (G.phase === 'explore' ? G.exploreCh : '') + '|' + (G.phase === 'pick' ? (G.pickBack ? 'b' : 'n') : ''); }
+function syncCardChrome() {
+  const open = !!G.cardOpen && !isCinemaPhase();
+  if (app.dataset.card !== (open ? '1' : '0')) app.dataset.card = open ? '1' : '0';
+  const col = (!open) ? '1' : '0';
+  if (app.dataset.collapsed !== col) app.dataset.collapsed = col;
+  G.collapsed = col === '1';
+  syncScrim();
   renderQuestPill();
-  if (!G.collapsed) renderPanel(true);
+}
+function syncScrim() {
+  if (!cardScrim) return;
+  const anyFloat = !pinCard.hidden || !npcCard.hidden || !questCard.hidden;
+  const mainOpen = app.dataset.card === '1';
+  const show = !isCinemaPhase() && (anyFloat || mainOpen);
+  if (cardScrim.hidden === show) cardScrim.hidden = !show;
+  app.dataset.scrim = show ? '1' : '0';
+}
+function setCard(open) {
+  if (isCinemaPhase()) { G.cardOpen = false; syncCardChrome(); return; }
+  G.cardOpen = !!open;
+  syncCardChrome();
+  if (G.cardOpen) renderPanel(true);
+  else { const obj = currentObjective(); if (obj) showObjective(obj, 3200); }   /* 무대 보기로 닫으면 지금 목표를 잠시 띄운다 */
+  renderHUD();
+  requestAnimationFrame(() => { layout(); syncHudSpace(); });
+}
+function currentObjective() {
+  let ch = -1, sc = 0;
+  if (G.phase === 'explore') { ch = (G.exploreCh | 0) - 1; sc = 0; }
+  else if (G.phase === 'scene' || G.phase === 'result' || G.phase === 'crisis') { ch = G.ch; sc = G.scene; }
+  if (ch < 0) return '';
+  const cue = cueForScene(ch, sc);
+  return (cue && cue.objective_banner) ? cue.objective_banner : '';
+}
+/* ---------- 👁 시점 전환 (1인칭 ↔ 3인칭) ---------- */
+function syncViewUI() {
+  const pov = G.prefs.view === 'pov';
+  app.dataset.view = pov ? 'pov' : 'third';
+  const bv = $('#btnView');
+  if (bv) {
+    bv.setAttribute('aria-pressed', pov ? 'true' : 'false');
+    bv.setAttribute('aria-label', pov ? '3인칭 시점으로 전환' : '1인칭 시점으로 전환');
+    bv.title = pov ? '👁 1인칭 시점 · 누르면 3인칭' : '👁 시점 전환 · 1인칭으로 보기';
+    const l = bv.querySelector('.vw-lbl'); if (l) l.textContent = pov ? '1인칭' : '시점 전환';
+  }
+}
+function toggleView() {
+  if (isCinemaPhase()) { toast('여정을 시작하면 시점을 바꿀 수 있어요'); return; }
+  G.prefs.view = G.prefs.view === 'pov' ? 'third' : 'pov';
+  savePrefs(); syncViewUI(); layout(); sfx('page');
+  toast(G.prefs.view === 'pov' ? '👁 1인칭 시점 — 내 피규어를 숨기고 눈으로 걷습니다' : '👁 3인칭 시점 — 피규어와 함께 걷습니다');
+}
+function toggleCollapse(force) {
+  /* force=true → 카드 닫고 풀스크린 무대 / force=false → 카드 열기 / undefined → 토글 */
+  setCard(force === undefined ? !G.cardOpen : !force);
 }
 
 /* ============================================================
@@ -2044,8 +2271,8 @@ function renderTitleScreen() {
   if (!on) return;
   if (btnResume) btnResume.hidden = !G.hasSave;
   if (tsResumeNote) { tsResumeNote.hidden = !G.hasSave; tsResumeNote.textContent = G.hasSave ? ('저장된 여정 · ' + resumeLabel().replace(/^이어하기 · /, '')) : ''; }
-  if (tsIfCount) tsIfCount.textContent = ifCount() + '/' + IF_ORDER.length;
-  if (btnIfStore) btnIfStore.setAttribute('aria-label', 'IF 저장소 · 발견한 갈래 ' + ifCount() + ' / ' + IF_ORDER.length);
+  if (tsIfCount) tsIfCount.textContent = IFSTORE_TOTAL ? (IFSTORE_TOTAL + '갈래') : (ifCount() + '/' + IF_ORDER.length);
+  if (btnIfStore) btnIfStore.setAttribute('aria-label', 'IF 저장소 · 창세기 1~50장 ' + IFSTORE_TOTAL + '갈래 탐색');
 }
 function startFromTitle() {
   if (G.phase !== 'title') return;
@@ -2069,10 +2296,13 @@ function activeQuestTarget() {
 function questPillOn() { return !!G.collapsed && ['intro', 'scene', 'result', 'crisis', 'explore'].includes(G.phase) && actorVisible(); }
 function renderQuestPill() {
   if (!questPill) return;
-  const tg = questPillOn() ? activeQuestTarget() : null;
-  const wantHidden = !tg;
+  const on = questPillOn();
+  const obj = on ? currentObjective() : '';
+  const tg = (on && !obj) ? activeQuestTarget() : null;
+  const txt = obj || (tg ? (tg.q.title + (tg.q.sub ? ' · ' + tg.q.sub : '')) : '');
+  const wantHidden = !txt;
   if (questPill.hidden !== wantHidden) questPill.hidden = wantHidden;
-  if (tg) questPillText.textContent = tg.q.title + (tg.q.sub ? ' · ' + tg.q.sub : '');
+  if (txt) questPillText.textContent = txt;
 }
 function tickQuestHalo(t) {
   if (!questHalo) return;
@@ -2125,6 +2355,7 @@ function toggleRotate() {
    ============================================================ */
 function openIf(id) {
   const b = IFS[id]; if (!b) return;
+  ifStoreOpen = false;
   if (!G.ifs.includes(id)) { G.ifs.push(id); saveAll(); updateBadges(); }
   ifModal.innerHTML = '<div class="if-sheet"><div class="if-head"><span class="if-kicker">만약의 선택 · IF (' + ifCount() + '/' + IF_ORDER.length + ')</span>' +
     '<button class="if-x" type="button" data-if-close aria-label="닫기">×</button></div>' +
@@ -2137,6 +2368,7 @@ function openIf(id) {
   if (G.phase === 'scene' || G.phase === 'result') playActorAction('hop', '이런 길도 있었구나…');
 }
 function openIfBook() {
+  ifStoreOpen = false;
   const found = ifCount(), total = IF_ORDER.length;
   let h = '<div class="if-sheet"><div class="if-head"><span class="if-kicker">IF 저장소</span><button class="if-x" type="button" data-if-close aria-label="닫기">×</button></div>' +
     '<h3 class="if-title">이런 선택을 했을 때 마주한 결말</h3>' +
@@ -2167,7 +2399,63 @@ function openIfBook() {
   h += '<button class="btn-primary" type="button" data-if-close>닫기</button></div>';
   ifModal.innerHTML = h; ifModal.hidden = false; ifModal.scrollTop = 0;
 }
-function closeIf() { ifModal.hidden = true; ifModal.innerHTML = ''; }
+let ifStoreOpen = false, ifStoreCh = 1;
+function statHintHTML(sh) {
+  if (!sh) return '';
+  const arrow = { '증가': '▲', '감소': '▼', '유지': '−' };
+  const cls = { '증가': 'up', '감소': 'down', '유지': 'zero' };
+  let out = '<div class="ifs-stats"><span class="ifs-stats-k">이 선택이 남기는 변화</span>';
+  ['생명', '식량', '믿음'].forEach(function (k) {
+    if (sh[k] == null) return;
+    out += '<span class="ifs-stat ' + (cls[sh[k]] || 'zero') + '"><b>' + esc(k) + '</b>' + (arrow[sh[k]] || '') + ' ' + esc(sh[k]) + '</span>';
+  });
+  return out + '</div>';
+}
+function renderIfStore() {
+  const chs = IFSTORE_CH; if (!chs.length) { ifModal.innerHTML = '<div class="if-sheet"><div class="if-head"><span class="if-kicker">IF 저장소</span><button class="if-x" type="button" data-if-close aria-label="닫기">×</button></div><p class="if-count">IF 저장소 데이터를 불러오지 못했어요.</p></div>'; ifModal.hidden = false; return; }
+  ifStoreCh = clamp(ifStoreCh, chs[0].chapter, chs[chs.length - 1].chapter);
+  const cur = chs.find(function (c) { return c.chapter === ifStoreCh; }) || chs[0];
+  const first = chs[0].chapter, last = chs[chs.length - 1].chapter;
+  let h = '<div class="if-sheet ifs-sheet"><div class="if-head"><span class="if-kicker">IF 저장소 · 창세기 1~50장</span><button class="if-x" type="button" data-if-close aria-label="닫기">×</button></div>' +
+    '<h3 class="if-title">' + esc(IFSTORE.title || '내가 이런 상황이면 나는 어땠을까?') + '</h3>' +
+    '<p class="if-count">장별 선택지와 IF <b>' + IFSTORE_TOTAL + '갈래</b> · ' + chs.length + '개 장 — 실제 성경 본문과 만약의 결말을 나란히 비교해 보세요.</p>' +
+    (IFSTORE.notes && IFSTORE.notes.length ? '<p class="ifs-note">' + esc(IFSTORE.notes[0]) + '</p>' : '') +
+    '<div class="ifs-nav" role="tablist" aria-label="창세기 장 선택">' +
+    '<button class="ifs-step" type="button" data-ifnav="-1" aria-label="이전 장"' + (ifStoreCh <= first ? ' disabled' : '') + '>‹</button>' +
+    '<div class="ifs-chips">' + chs.map(function (c) { return '<button class="ifs-chip" type="button" role="tab" data-ifch="' + c.chapter + '" aria-selected="' + (c.chapter === ifStoreCh ? 'true' : 'false') + '">' + c.chapter + '장</button>'; }).join('') + '</div>' +
+    '<button class="ifs-step" type="button" data-ifnav="1" aria-label="다음 장"' + (ifStoreCh >= last ? ' disabled' : '') + '>›</button></div>' +
+    '<div class="ifs-chap-head"><span class="ifs-chap-num">창세기 ' + cur.chapter + '장</span><span class="ifs-ref">' + esc(cur.reference) + '</span></div>' +
+    '<div class="ifs-bible"><div class="ifs-col-head">📖 실제 성경 본문</div><p>' + esc(cur.bible_choice) + '</p></div>' +
+    '<div class="ifs-cards">';
+  (cur.if_choices || []).forEach(function (it, k) {
+    h += '<article class="ifs-card" data-ifid="' + esc(it.id) + '">' +
+      '<div class="ifs-tag">만약 ' + (k + 1) + ' · ' + esc(it.id) + '</div>' +
+      '<div class="ifs-q">' + esc(it.question) + '</div>' +
+      '<div class="ifs-out"><div class="ifs-col-head">✨ 만약의 결말</div><p>' + esc(it.outcome).replace(/\n/g, '<br>') + '</p></div>' +
+      statHintHTML(it.stat_hint) +
+      '<div class="ifs-compare-box"><div class="ifs-col-head">⚖ 실제 성경은 이렇게 흘렀습니다</div><p>' + esc(it.bible_contrast).replace(/\n/g, '<br>') + '</p></div></article>';
+  });
+  h += '</div>';
+  h += '<div class="ifs-foot"><button class="btn-ghost ifs-prev" type="button" data-ifnav="-1"' + (ifStoreCh <= first ? ' disabled' : '') + '>‹ ' + (ifStoreCh - 1) + '장</button>' +
+    '<button class="btn-primary ifs-next" type="button" data-ifnav="1"' + (ifStoreCh >= last ? ' disabled' : '') + '>' + (ifStoreCh + 1) + '장 ›</button></div>' +
+    '<button class="btn-primary" type="button" data-if-close>닫기</button></div>';
+  ifModal.innerHTML = h; ifModal.hidden = false; ifModal.scrollTop = 0; ifStoreOpen = true;
+  try {
+    const act = ifModal.querySelector('.ifs-chip[aria-selected="true"]'), wrap = ifModal.querySelector('.ifs-chips');
+    if (act && wrap) {
+      const aw = wrap.getBoundingClientRect(), ac2 = act.getBoundingClientRect();
+      if (ac2.left < aw.left || ac2.right > aw.right) wrap.scrollLeft += (ac2.left - aw.left) - (aw.width - ac2.width) / 2;
+    }
+  } catch (e) {}
+}
+function openIfStore(chapter) {
+  ifStoreOpen = true;
+  if (chapter) ifStoreCh = chapter | 0;
+  else if (G.phase === 'scene' || G.phase === 'result' || G.phase === 'crisis' || G.phase === 'explore') ifStoreCh = (G.ch | 0) + 1;
+  else if (G.phase === 'checkpoint') ifStoreCh = CHAPTERS.length;
+  renderIfStore(); sfx('bell');
+}
+function closeIf() { ifModal.hidden = true; ifModal.innerHTML = ''; ifStoreOpen = false; }
 
 let wipeArmed = false, wipeArmT = 0;
 function openMenu() { menuPop.hidden = false; btnMenu.setAttribute('aria-expanded', 'true'); updateSoundUI(); updateBadges(); updateQuestUI(); const ml = $('#miPickFigLbl'); if (ml) ml.textContent = (G.trait && TRAITS[G.trait]) ? TRAITS[G.trait].name : '피규어 선택'; }
@@ -2175,6 +2463,7 @@ function closeMenu() { menuPop.hidden = true; btnMenu.setAttribute('aria-expande
 function onMenuAction(act) {
   if (act === 'explore') { closeMenu(); const back = G.phase === 'explore' ? G.exploreBack : (G.phase === 'title' || G.phase === 'pick' || G.phase === 'prologue' ? 'title' : G.phase); enterExplore(G.phase === 'explore' ? G.exploreCh : (['intro', 'scene', 'result', 'crisis'].includes(G.phase) ? displayViewIdx() : 0), back); return; }
   if (act === 'ifbook') { closeMenu(); openIfBook(); return; }
+  if (act === 'ifstore') { closeMenu(); openIfStore(); return; }
   if (act === 'quest') { closeMenu(); openQuestCard(); return; }
   if (act === 'sound') { toggleSound(); return; }
   if (act === 'reduce') { G.prefs.reduce = !G.prefs.reduce; savePrefs(); updateSoundUI(); return; }
@@ -2507,10 +2796,12 @@ function onKeyDown(e) {
     if (!pinCard.hidden) { closePinCard(); return; }
     if (!npcCard.hidden) { closeNpcCard(); return; }
     if (!questCard.hidden) { closeQuestCard(); return; }
+    if (G.cardOpen && !isCinemaPhase() && cardPhases().includes(G.phase)) { setCard(false); return; }
     return;
   }
   if (!ifModal.hidden) { if (code === 'Enter' || code === 'Space' || code === 'NumpadEnter') { e.preventDefault(); closeIf(); } return; }
   if (!menuPop.hidden) return;
+  if (k === 'v' || k === 'V') { e.preventDefault(); toggleView(); return; }
   if (k === 'j' || k === 'J') { e.preventDefault(); toggleTab('journal'); return; }
   if (k === 'b' || k === 'B') { e.preventDefault(); toggleTab('bag'); return; }
   if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) { if (auto.on) stopAuto('자동 탐험을 멈췄어요'); keys.add(code); return; }
@@ -2530,7 +2821,12 @@ function bind() {
   initLife(actorEl);
   if (btnStart) btnStart.addEventListener('click', startFromTitle);
   if (btnResume) btnResume.addEventListener('click', resumeSaved);
-  if (btnIfStore) btnIfStore.addEventListener('click', openIfBook);
+  if (btnIfStore) btnIfStore.addEventListener('click', function () { openIfStore(); });
+  if (btnView) btnView.addEventListener('click', toggleView);
+  if (cardScrim) cardScrim.addEventListener('click', function () {
+    if (!pinCard.hidden || !npcCard.hidden || !questCard.hidden) { closePinCard(); closeNpcCard(); closeQuestCard(); return; }
+    if (G.cardOpen && cardPhases().includes(G.phase)) setCard(false);
+  });
   if (povBeatEl) povBeatEl.addEventListener('click', function () { finishPov(false); });
   if (questPill) questPill.addEventListener('click', function () { closeMenu(); openQuestCard(); });
   /* 손맛 있는 UI 클릭음: 모든 버튼에 부드러운 클레이 ‘톡’ (시작하기는 두 음 차임) */
@@ -2554,7 +2850,13 @@ function bind() {
   btnNextSpot.addEventListener('click', nextSpot);
   if (btnAuto) btnAuto.addEventListener('click', toggleAuto);
   if (btnQuest) btnQuest.addEventListener('click', () => { if (questCard.hidden) openQuestCard(); else closeQuestCard(); });
-  ifModal.addEventListener('click', e => { if (e.target === ifModal || e.target.closest('[data-if-close]')) closeIf(); });
+  ifModal.addEventListener('click', e => {
+    if (e.target === ifModal || e.target.closest('[data-if-close]')) { closeIf(); return; }
+    const chBtn = e.target.closest('[data-ifch]');
+    if (chBtn) { ifStoreCh = +chBtn.dataset.ifch; renderIfStore(); sfx('page'); return; }
+    const nav = e.target.closest('[data-ifnav]');
+    if (nav && !nav.disabled) { const i = IFSTORE_CH.findIndex(c => c.chapter === ifStoreCh); const nx = IFSTORE_CH[clamp(i + (+nav.dataset.ifnav), 0, IFSTORE_CH.length - 1)]; if (nx) { ifStoreCh = nx.chapter; renderIfStore(); sfx('page'); } }
+  });
   menuPop.addEventListener('click', e => { const b = e.target.closest('[data-menu]'); if (b) onMenuAction(b.dataset.menu); });
   document.addEventListener('keydown', onKeyDown);
   document.addEventListener('keyup', onKeyUp);
@@ -2595,7 +2897,10 @@ window.__clay = {
   sfx: function (k) { sfx(k); return String(k); },
   audioCtx: function () { const c = ac(); return c ? c.state : 'none'; },
   goto: function (ch, scene, phase) { if (typeof ch === 'number') { G.ch = clamp(ch, 0, CHAPTERS.length - 1); G.scene = clamp(scene | 0, 0, curChapter().scenes.length - 1); } G.phase = phase || 'scene'; G.tab = 'story'; renderAll(); if (G.phase === 'scene') sceneCues(); },
-  openIf: function (id) { openIf(id); }, openIfBook: function () { openIfBook(); },
+  openIf: function (id) { openIf(id); }, openIfBook: function () { openIfBook(); }, openIfStore: function (ch) { openIfStore(ch); return { open: !ifModal.hidden && ifStoreOpen, chapter: ifStoreCh }; },
+  ifStore: function () { const cards = ifModal.querySelectorAll('.ifs-card'); return { open: !ifModal.hidden && ifStoreOpen, chapter: ifStoreCh, chapters: IFSTORE_CH.length, total: IFSTORE_TOTAL, cards: cards.length, sheetTitle: (ifModal.querySelector('.if-title') ? ifModal.querySelector('.if-title').textContent : ''), firstQuestion: cards.length ? cards[0].querySelector('.ifs-q').textContent : '', hasBible: !!ifModal.querySelector('.ifs-bible'), hasCompare: !!ifModal.querySelector('.ifs-compare-box') }; },
+  card: function () { const p = $('#panel'), sc = $('#cardScrim'), ex = $('#btnExpand'); return { open: G.cardOpen, shown: app.dataset.card === '1', collapsed: app.dataset.collapsed === '1', scrim: !!sc && !sc.hidden, panelVisible: !!(p && p.getClientRects().length), expandVisible: !!(ex && ex.getClientRects().length), width: p ? Math.round(p.getBoundingClientRect().width) : 0, height: p ? Math.round(p.getBoundingClientRect().height) : 0, hasChoice: !!document.querySelector('#panelScroll [data-choice]'), hasAdvance: !!document.querySelector('#panelScroll #btnAdvance'), tab: G.tab }; },
+  viewMode: function () { return { mode: app.dataset.view || 'third', pov: G.prefs.view === 'pov', btn: !!btnView && !!btnView.getClientRects().length, btnText: btnView ? btnView.innerText.replace(/\s+/g, ' ').trim() : '', actorOpacity: actorEl ? +getComputedStyle(actorEl).opacity : null, zoom: cam.s }; },
   explore: function (i, back) { enterExplore(i | 0, back || 'title'); },
   checkpoint: function () { finishGenesis(); },
   future: function () { return { enabled: !!(FUTURE_ENDINGS && FUTURE_ENDINGS.enabled), scenes: Object.keys((FUTURE_ENDINGS && FUTURE_ENDINGS.scenes) || {}), bg: ['heaven.webp', 'hell.webp'] }; },
@@ -2606,7 +2911,7 @@ window.__clay = {
   pins: function () { return Array.from(document.querySelectorAll('#pins .pin')).map(function (el) { return { i: +el.dataset.i, gone: el.classList.contains('gone'), opacity: getComputedStyle(el).opacity }; }); },
   title: function () { const ts = $('#titleScreen'); return { visible: !!(ts && !ts.hidden), buttons: Array.from(document.querySelectorAll('#titleScreen button')).filter(function (b) { return !b.hidden && getComputedStyle(b).display !== 'none'; }).map(function (b) { const r = b.getBoundingClientRect(); return { id: b.id, text: b.innerText.replace(/\s+/g, ' ').trim(), w: Math.round(Math.min(r.width, r.height)), visible: !!(b.getClientRects().length) }; }).filter(function (b) { return b.visible; }) }; },
   occ: function () { return Array.from(document.querySelectorAll('#world > .fgocc')).map(function (e) { return { z: e.style.zIndex, clip: e.style.clipPath.slice(0, 48) }; }); },
-  cue: function () { const fx = $('#sceneFx'); const pb = $('#povBeat'); const ob = $('#objBanner'); return { fxOn: !!(fx && !fx.hidden && fx.classList.contains('on')), fxHidden: !fx || fx.hidden, actorCue: actorEl.classList.contains('cue-hands'), povOn: !!(pb && !pb.hidden), povOpen: !!(pb && pb.classList.contains('open')), banner: ob && !ob.hidden ? ob.innerText.replace(/\s+/g, ' ').trim() : null, bubble: !actorBubble.hidden ? actorBubble.textContent : null, questPill: questPill ? (!questPill.hidden ? questPill.innerText.trim() : null) : null, qhalo: questHalo && !questHalo.hidden ? { x: questHalo.style.left, y: questHalo.style.top } : null, sceneAnim: (function () { const a = $('#sceneAnim'); return a ? { hidden: a.hidden, src: (a.getAttribute('src') || '') } : null; })() }; },
+  cue: function () { const fx = $('#sceneFx'); const pb = $('#povBeat'); const ob = $('#objBanner'); const mo = $('#monologue'); const ac = $('#actionCue'); const bc = $('#bgCueFx'); const pg = document.querySelector('#povBeat .pov-ground'); const ph = document.querySelector('#povBeat .pov-hands'); const cq = curCue(); return { fxOn: !!(fx && !fx.hidden && fx.classList.contains('on')), fxHidden: !fx || fx.hidden, actorCue: actorEl.classList.contains('cue-hands'), povOn: !!(pb && !pb.hidden), povOpen: !!(pb && pb.classList.contains('open')), povOut: !!(pb && pb.classList.contains('out')), povGroundSrc: pg ? (pg.getAttribute('src') || '') : '', povHandsSrc: ph ? (ph.getAttribute('src') || '') : '', povGroundOpacity: pg ? Math.round((+getComputedStyle(pg).opacity) * 100) / 100 : null, povHandsOpacity: ph ? Math.round((+getComputedStyle(ph).opacity) * 100) / 100 : null, banner: ob && !ob.hidden ? ob.innerText.replace(/\s+/g, ' ').trim() : null, mono: mo && !mo.hidden ? mo.innerText.replace(/\s+/g, ' ').trim() : null, actionCue: ac && !ac.hidden ? ac.innerText.replace(/\s+/g, ' ').trim() : null, shot: app.dataset.shot || '', bgcue: app.dataset.bgcue || '', bgcueFxOn: !!(bc && !bc.hidden), shotFxOn: !!(shotFxEl && !shotFxEl.hidden), cueNo: cq ? cq.no : null, cueMode: cq ? cq.camera_mode : null, zoom: Math.round(cam.s * 1000) / 1000, bubble: !actorBubble.hidden ? actorBubble.textContent : null, questPill: questPill ? (!questPill.hidden ? questPill.innerText.trim() : null) : null, qhalo: questHalo && !questHalo.hidden ? { x: questHalo.style.left, y: questHalo.style.top } : null, sceneAnim: (function () { const a = $('#sceneAnim'); return a ? { hidden: a.hidden, src: (a.getAttribute('src') || '') } : null; })() }; },
   figs: function () { const vis = el => !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && +getComputedStyle(el).opacity > 0.01); return { npcs: $$('#npcs .npc').length, npcsVisible: $$('#npcs .npc').filter(vis).length, actorVisible: vis(actorEl), actorFigVisible: vis(actorFig), pins: $$('#pins .pin').length, bubbles: $$('.actor-bubble, .npc-bubble').filter(function (b) { return !b.hidden && b.getClientRects().length; }).length }; }
 };
 
@@ -2619,6 +2924,7 @@ bind();
 try { if (window.matchMedia && (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(hover: none)').matches)) app.dataset.touch = '1'; } catch (e) {}
 layout();
 syncRotate();
+syncViewUI();
 G.phase = 'title'; G.tab = 'story';
 renderAll();
 requestAnimationFrame(loop);
