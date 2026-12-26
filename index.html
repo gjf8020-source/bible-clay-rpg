@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0806">
+<meta name="description" content="성경 3D 생존 RPG — 클레이 완결판. 창세기 1–50장을 16:9 둥글둥글 클레이 디오라마로 걷는 선택형 생존 스토리 RPG (PC·가로형).">
+<title>성경 3D 생존 RPG — 클레이 완결판</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app" data-layout="wide" data-screen="title" data-mood="hero" data-collapsed="0">
+
+  <header id="hud">
+    <div class="hud-row">
+      <div class="chap-badge"><span id="hudChapNum">서막</span><span id="hudChapName">천지창조</span></div>
+      <span id="hudStep" class="step-pill">장면 1/7</span>
+    </div>
+    <div id="hudStats">
+      <div class="stat" data-k="hp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.2S4.6 15.6 4.6 9.7A3.9 3.9 0 0 1 12 7.4a3.9 3.9 0 0 1 7.4 2.3c0 5.9-7.4 10.5-7.4 10.5z"/></svg><span class="sn">생명</span><span class="bar"><i id="bHp"></i></span><b id="tHp">0</b></div>
+      <div class="stat" data-k="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5c0-3.8 15-3.8 15 0v5.8h-15zM8 9v8.3M12 8.7v8.6M16 9v8.3"/></svg><span class="sn">식량</span><span class="bar"><i id="bFood"></i></span><b id="tFood">0</b></div>
+      <div class="stat" data-k="faith"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c1.4 2.4 4.6 4 4.6 8a4.6 4.6 0 0 1-9.2 0c0-4 3.2-5.6 4.6-8z"/><path d="M12 8.5v9M12 21v-2"/></svg><span class="sn">믿음</span><span class="bar"><i id="bFaith"></i></span><b id="tFaith">0</b></div>
+    </div>
+  </header>
+
+  <div id="hudBtns">
+    <button id="btnSound" class="icon-btn" type="button" aria-label="소리 켜기 또는 끄기" aria-pressed="true"></button>
+    <button id="btnJournal" class="icon-btn" type="button" aria-label="일지 열기" title="일지 (J)"></button>
+    <button id="btnBag" class="icon-btn" type="button" aria-label="가방 열기" title="가방 (B)"></button>
+    <button id="btnIf" class="icon-btn" type="button" aria-label="만약의 선택 도감" title="만약의 선택 도감"></button>
+    <button id="btnMenu" class="icon-btn" type="button" aria-label="메뉴" aria-haspopup="true" aria-expanded="false"></button>
+    <button id="btnRotate" class="icon-btn rot-btn" type="button" aria-label="가로 화면으로 회전" title="↻ 가로 화면" aria-pressed="false" hidden><span class="rot-ic" aria-hidden="true">↻</span><span class="rot-lbl">가로 화면</span></button>
+  </div>
+
+  <div id="stageWrap" aria-label="클레이 디오라마 무대">
+    <div id="world">
+      <img id="diorama" alt="" draggable="false" decoding="async">
+      <video id="proVideo" muted loop playsinline preload="auto" poster="bg/creation_opening.webp" aria-hidden="true" hidden><source src="video/creation_opening.mp4" type="video/mp4"></video>
+      <img id="proAnim" alt="" draggable="false" decoding="async" hidden>
+      <div id="proFx" aria-hidden="true" hidden>
+        <div class="pro-rays"></div>
+        <div class="pro-mist m1"></div><div class="pro-mist m2"></div><div class="pro-mist m3"></div>
+        <div class="pro-halo"></div>
+        <canvas id="proCanvas"></canvas>
+        <div class="pro-veil"></div>
+        <div class="pro-flash"></div>
+      </div>
+      <div id="puffs" aria-hidden="true"></div>
+      <div id="pins"></div>
+      <div id="harv" aria-hidden="true"></div>
+      <div id="npcs"></div>
+      <div id="actor" hidden data-anim="idle" data-face="1">
+        <div class="actor-bubble" id="actorBubble" hidden></div>
+        <div class="actor-inner">
+          <div class="actor-shadow" aria-hidden="true"></div>
+          <div class="actor-imgwrap"><img class="actor-img" id="actorFig" alt="" draggable="false" decoding="async"></div>
+        </div>
+      </div>
+    </div>
+
+    <button id="btnExpand" type="button" aria-label="이야기 패널 펼치기"><span class="lbl-wide">⟨ 이야기</span><span class="lbl-tall">이야기 펼치기</span></button>
+
+    <div id="floats" aria-hidden="true"></div>
+
+    <div id="spotPill" hidden>
+      <span id="spotPillText">숨은 지점 0/4</span>
+      <button id="btnAuto" type="button" aria-pressed="false">자동 탐험 ▶</button>
+      <button id="btnNextSpot" type="button">다음 지점 →</button>
+    </div>
+
+    <div id="divine" aria-hidden="true" hidden><div class="beam"></div><div class="dwrap"><div class="dsay" id="divSay"></div><div class="dref" id="divRef"></div></div></div>
+
+    <div id="proSub" hidden aria-live="polite">
+      <div class="pro-scrim" aria-hidden="true"></div>
+      <button class="pro-skip" type="button" data-act="pro-skip" id="btnProSkip" aria-label="서막 건너뛰기">건너뛰기 <span>›</span></button>
+      <div class="pro-ui">
+        <div class="pro-kicker">서막 · 천지창조</div>
+        <div class="pro-lines">
+          <div class="pro-seg pro-seg-a" id="proSegA"></div>
+          <div class="pro-seg pro-seg-b" id="proSegB"></div>
+        </div>
+        <div class="pro-bar" aria-hidden="true"><i id="proBar"></i></div>
+        <div class="pro-ctrl">
+          <span class="pro-dots" id="proDots" aria-hidden="true"></span>
+          <button class="pro-btn" type="button" data-act="pro-next" id="btnProNext">다음 →</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="pinCard" class="float-card" role="dialog" aria-label="발견 지점" hidden></div>
+    <div id="npcCard" class="float-card" role="dialog" aria-label="동행과의 대화" hidden></div>
+    <div id="questCard" class="float-card" role="dialog" aria-label="퀘스트" hidden></div>
+
+    <div id="sceneFade" aria-hidden="true"></div>
+    <div id="toast" role="status" hidden></div>
+  </div>
+
+  <aside id="panel" aria-label="이야기 패널">
+    <div id="panelTop">
+      <button id="btnCollapse" type="button" aria-label="이야기 패널 접기"><span class="lbl-wide">이야기 접기 ›</span><span class="lbl-tall">이야기 접기 ⌄</span></button>
+      <button id="btnQuest" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="퀘스트">🎯 퀘스트 <b id="questCount"></b></button>
+    </div>
+    <div id="panelScroll" aria-live="polite"></div>
+    <nav id="tabs" aria-label="메뉴">
+      <button class="tab" type="button" data-tab="story" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.5h12v15H6zM9 9h6M9 12.5h6M9 16h3.5"/></svg>이야기
+      </button>
+      <button class="tab" type="button" data-tab="bag" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5h12l1.2 11H4.8zM9 8.5a3 3 0 0 1 6 0"/></svg>가방<span class="tab-badge" id="badgeBag"></span>
+      </button>
+      <button class="tab" type="button" data-tab="journal" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h9.5A2.5 2.5 0 0 1 17 7v12.5H7.5A2.5 2.5 0 0 1 5 17zM5 17a2.5 2.5 0 0 1 2.5-2.5H17M9 8.5h4.5M9 12h3"/></svg>일지<span class="tab-badge" id="badgeJournal"></span>
+      </button>
+    </nav>
+  </aside>
+
+  <div id="ifModal" role="dialog" aria-modal="true" aria-label="만약의 선택" hidden></div>
+
+  <div id="menuPop" role="menu" hidden>
+    <button class="menu-item" type="button" data-menu="explore"><span>장면 자유 탐험</span><small>서막 + 11장</small></button>
+    <button class="menu-item" type="button" data-menu="ifbook"><span>만약의 선택 도감</span><small id="miIfCount">0/0</small></button>
+    <button class="menu-item" type="button" data-menu="quest"><span>🎯 퀘스트</span><small id="miQuestCount">0개 남음</small></button>
+    <button class="menu-item" type="button" data-menu="sound" id="miSound" aria-pressed="true"><span>소리</span><span class="switch"></span></button>
+    <button class="menu-item" type="button" data-menu="reduce" id="miReduce" aria-pressed="false"><span>모션 줄이기</span><span class="switch"></span></button>
+    <button class="menu-item" type="button" data-menu="rotate" id="miRotate" aria-pressed="false" hidden><span id="miRotateTxt">↻ 가로 화면</span><small id="miRotateLbl">90° 회전</small></button>
+    <button class="menu-item danger" type="button" data-menu="wipe" id="miWipe"><span>저장된 여정 지우기</span></button>
+  </div>
+</div>
+
+<!-- ============================================================
+     데이터 레이어 — 새 성경 권을 붙일 때는 아래 스크립트 목록에 한 줄만 추가!
+     ============================================================ -->
+<script src="data/registry.js"></script>
+<script src="data/books.js"></script>
+<script src="data/core.js"></script>
+<script src="data/genesis.js"></script>
+<!-- future books: <script src="data/exodus.js"></script> -->
+<script src="data/if_catalog.js"></script>
+<script src="data/endings.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

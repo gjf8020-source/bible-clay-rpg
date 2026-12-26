@@ -1,0 +1,2149 @@
+/* ============================================================
+   성경 3D 생존 RPG — 클레이 완결판 (16:9) · app.js
+   데이터는 data/*.js (CLAY 레지스트리) 에서 읽어옵니다. 이 파일은 엔진만 담습니다.
+   16:9 무대(1344×756 기준 %) · 오른쪽 접이식 이야기 패널 · WASD/방향키 길 위 산책 ·
+   Web Audio SFX · 11곡 BGM 크로스페이드 · 핀/열매/동행 · IF 도감 · 제1권 완주 체크포인트.
+   ============================================================ */
+(function () {
+'use strict';
+
+/* ---------------- helpers ---------------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rnd = (a, b) => a + Math.random() * (b - a);
+function josaRo(word) {
+  const s = String(word == null ? '' : word).trim(); if (!s) return '로';
+  const c = s.charCodeAt(s.length - 1) - 0xAC00; if (c < 0 || c > 11171) return '로';
+  const j = c % 28; return (j === 0 || j === 8) ? '로' : '으로';
+}
+
+/* ---------------- icons ---------------- */
+const ICON = {
+  star: '<path d="M12 3.5l1.9 5.4 5.6 1.9-5.6 1.9L12 18.1l-1.9-5.4L4.5 10.8l5.6-1.9z"/>',
+  check: '<path d="M5 12.6l4.4 4.4L19 7.6"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  soundOn: '<path d="M4 9.4h3.3L12 5.3v13.4L7.3 14.6H4z"/><path d="M15.4 9a4.2 4.2 0 0 1 0 6M17.8 6.6a7.8 7.8 0 0 1 0 10.8"/>',
+  soundOff: '<path d="M4 9.4h3.3L12 5.3v13.4L7.3 14.6H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+  bag: '<path d="M6 8.5h12l1.2 11H4.8zM9 8.5a3 3 0 0 1 6 0"/>',
+  journal: '<path d="M5 4.5h9.5A2.5 2.5 0 0 1 17 7v12.5H7.5A2.5 2.5 0 0 1 5 17zM5 17a2.5 2.5 0 0 1 2.5-2.5H17"/>',
+  ifbook: '<path d="M4 5.5c2.8-1 5.3-1 8 .8 2.7-1.8 5.2-1.8 8-.8v12.6c-2.8-1-5.3-1-8 .8-2.7-1.8-5.2-1.8-8-.8zM12 6.3v12.6"/>',
+  maker: '<path d="M12.4 4.2l7.4 7.4-3.1 3.1-7.4-7.4zM11 9.6L4 16.6M5.4 18.2l2 2"/>',
+  giver: '<path d="M4.5 10h15l-1.8 8.6H6.3zM8.2 10a3.8 3.8 0 0 1 7.6 0"/>',
+  watcher: '<path d="M8 14a4 4 0 0 1 8 0c0 3-1.9 5.2-4 5.2s-4-2.2-4-5.2zM12 11.2c-.9.9-1.5 1.6-1.5 2.6a1.5 1.5 0 0 0 3 0c0-1-.6-1.7-1.5-2.6z"/>',
+  note: '<path d="M9 17.6V6.4l8.6-2v10.9"/><circle cx="6.6" cy="17.8" r="2.4"/><circle cx="15.2" cy="15.6" r="2.4"/>',
+  lyre: '<path d="M9 17.6V6.4l8.6-2v10.9"/><circle cx="6.6" cy="17.8" r="2.4"/><circle cx="15.2" cy="15.6" r="2.4"/>',
+  pitch: '<path d="M4 5.5h11v5H4zM4 13.5h16v5H4zM7.5 5.5v5M11.5 5.5v5M8 13.5v5M12.5 13.5v5M16.5 13.5v5"/>',
+  leaf: '<path d="M5 19c0-8.2 4.8-13 14-14-1 9.2-5.8 14-14 14zM5 19l8.5-8.5"/>',
+  rope: '<path d="M7.5 7.5a4.5 4.5 0 0 1 9 0c0 4-2.2 6.2-3.2 9.5M7.5 7.5c0 4 2.2 6.2 3.2 9.5M5.5 19.5h13M9 19.5c0-2 6-2 6 0"/>',
+  bread: '<path d="M4 12c0-4.2 16-4.2 16 0v6H4zM8 9.5V18M12 9V18M16 9.5V18"/>',
+  lamp: '<path d="M9.5 3.5h5l1 3h-7zM12 6.5v2.2M8 14a4 4 0 0 1 8 0c0 3-1.9 5.2-4 5.2s-4-2.2-4-5.2zM10 21h4"/>',
+  cloak: '<path d="M8 4.5c2.2 1 5.8 1 8 0l2.8 4.6-2.3 1.6V20H7.5v-9.3L5.2 9.1zM12 6v14"/>',
+  staff: '<path d="M7.5 21c0-9 2-15 5.8-17a3 3 0 0 1 3.2 4.8"/>',
+  needle: '<path d="M4 20L16.5 7.5M13.5 4.5l6 6M16 7l5 5"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M14.8 9.2l-1.9 4.7-4.7 1.9 1.9-4.7z"/>',
+  sprout: '<path d="M12 21v-8.5M12 12.5c0-3.6-2.3-5.6-5.6-5.6 0 3.5 2 5.6 5.6 5.6zM12 12.5c0-4 2.6-6.5 6.6-6.5 0 4.1-2.4 6.5-6.6 6.5zM7.5 21h9"/>',
+  fruit: '<path d="M12 8c-2.3-1.5-6.4-.6-6.4 3.5 0 3.5 2.9 8.2 5.3 8.2.7 0 1-.4 1.1-.4s.4.4 1.1.4c2.4 0 5.3-4.7 5.3-8.2C18.4 7.4 14.3 6.5 12 8zM12 8c0-2 .8-3.4 2.7-4.1"/>',
+  wool: '<path d="M6.4 14.2a3 3 0 0 1-.2-5.9 4.2 4.2 0 0 1 7.8-1.6 3.6 3.6 0 0 1 4.8 3.2 2.8 2.8 0 0 1-.9 4.3zM8.5 17c1 .6 2.1.9 3.5.9s2.5-.3 3.5-.9"/>',
+  wheat: '<path d="M12 21V6M12 8.5c-2.1 0-3.4-1.6-3.4-3.5 2 0 3.4 1.4 3.4 3.5zM12 8.5c2.1 0 3.4-1.6 3.4-3.5-2 0-3.4 1.4-3.4 3.5zM12 13c-2.1 0-3.4-1.6-3.4-3.5 2 0 3.4 1.4 3.4 3.5zM12 13c2.1 0 3.4-1.6 3.4-3.5-2 0-3.4 1.4-3.4 3.5zM12 17.5c-2.1 0-3.4-1.6-3.4-3.5 2 0 3.4 1.4 3.4 3.5zM12 17.5c2.1 0 3.4-1.6 3.4-3.5-2 0-3.4 1.4-3.4 3.5z"/>',
+  brick: '<path d="M3.5 8.5h17v7h-17zM3.5 12h17M9 8.5V12M15 12v3.5"/>',
+  oil: '<path d="M10 3.5h4v2.2c1.6.8 2.8 2.4 2.8 4.4v7.4a2.5 2.5 0 0 1-2.5 2.5H9.7a2.5 2.5 0 0 1-2.5-2.5v-7.4c0-2 1.2-3.6 2.8-4.4zM8.2 12.5h7.6"/>',
+  fig: '<path d="M12 7.4c-2.2-1.3-5.6-.4-5.6 3.2 0 3 2.5 7 4.6 7 .6 0 .7-.3 1-.3s.4.3 1 .3c2.1 0 4.6-4 4.6-7C17.6 7 14.2 6.1 12 7.4zM12 7.4c0-1.8.7-3 2.5-3.6"/>',
+  date: '<path d="M12 7.5c-2.1-1.2-5.4-.4-5.4 3 0 2.9 2.4 6.8 4.4 6.8.6 0 .7-.3 1-.3s.4.3 1 .3c2 0 4.4-3.9 4.4-6.8 0-3.4-3.3-4.2-5.4-3zM12 7.5c.4-2.6 2.2-4.4 5-4.8"/>',
+  herb: '<path d="M12 21v-7.5M12 13.5c0-3.6-2.3-5.6-5.6-5.6 0 3.5 2 5.6 5.6 5.6zM12 13.5c0-4 2.6-6.5 6.6-6.5 0 4.1-2.4 6.5-6.6 6.5z"/>',
+  fish: '<path d="M3.5 12c2.4-3.4 6.3-5 9.6-4.2 1.8.4 3.4 1.4 4.6 2.7l2.8-1.8v6.6l-2.8-1.8c-1.2 1.3-2.8 2.3-4.6 2.7-3.3.8-7.2-.8-9.6-4.2z"/>',
+  grape: '<circle cx="9" cy="10.5" r="1.7"/><circle cx="12.4" cy="9.4" r="1.7"/><circle cx="15.4" cy="11" r="1.7"/><circle cx="9.6" cy="14.2" r="1.7"/><circle cx="13.2" cy="13.6" r="1.7"/><circle cx="15.8" cy="15" r="1.7"/><circle cx="12" cy="17.4" r="1.7"/>',
+  grain: '<path d="M5 18.5h14v2H5zM7.5 18.5c0-4 1.6-7.4 4.5-10 2.9 2.6 4.5 6 4.5 10"/>'
+};
+function svg(name) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICON[name] || '') + '</svg>';
+}
+
+/* ============================================================
+   data (registry) — 새 권은 data/books.js + data/<book>.js 만으로 합쳐집니다
+   ============================================================ */
+const W = 1344, H = 756;
+const CORE = window.CLAY_CORE || {};
+const IFD = window.CLAY_IF || { branches: {}, order: [] };
+const FUTURE_ENDINGS = window.CLAY_ENDINGS || { enabled: false, scenes: {} };   /* 미래 모듈 · 현재 비활성 */
+const TRAITS = CORE.TRAITS || {};
+const ITEMS = CORE.ITEMS || {};
+const FLAGS = CORE.FLAGS || {};
+const MAT_NAMES = CORE.MAT_NAMES || {};
+const PROLOGUE_BEATS = CORE.PROLOGUE_BEATS || [];
+const TRAIT_KEYS = Object.keys(TRAITS);
+const IFS = IFD.branches || {};
+const IF_ORDER = IFD.order || [];
+const BOOKLIST = (window.CLAY_BOOKS || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+const REG_BOOKS = ((window.CLAY && window.CLAY.books) || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+const CHAPTERS = [];
+REG_BOOKS.forEach(b => (b.chapters || []).forEach(c => { c._book = b.id; CHAPTERS.push(c); }));
+const PROLOGUE = (window.CLAY && window.CLAY.prologue) || (REG_BOOKS[0] && REG_BOOKS[0].prologue) || CHAPTERS[0];
+const VIEWS = [PROLOGUE].concat(CHAPTERS);
+const BOOK_OF_CHAPTER = {};
+CHAPTERS.forEach((c, i) => { BOOK_OF_CHAPTER[c.id] = c._book; });
+const TOTAL_SCENES = CHAPTERS.reduce((a, c) => a + (c.scenes || []).length, 0);
+const WALKS = {};
+VIEWS.forEach(v => { WALKS[v.id] = v.walks || []; });
+const VIEW_BY_ID = {}; VIEWS.forEach(v => { VIEW_BY_ID[v.id] = v; });
+const LANG_SYMS = ['◇?!', '◉…', '△…', '▣?', '◈~', '▽!', '◇…', '◉?!', '△?', '◈…'];
+
+/* ============================================================
+   state & storage
+   ============================================================ */
+const LSK = { save: 'claypc.v1.save', prefs: 'claypc.v1.prefs' };
+const SAVE_VER = 1;
+function readLS(k, fb) { try { const v = localStorage.getItem(k); return v == null ? fb : JSON.parse(v); } catch (e) { return fb; } }
+function writeLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+const G = {
+  hasSave: false, resumePhase: 'scene', trait: null, hp: 0, food: 0, faith: 0,
+  ch: 0, scene: 0, phase: 'title', pending: null, pendingDelta: null, snap: null,
+  tags: { kind: 0, bold: 0, faith: 0, wise: 0 }, picks: 0, flags: {}, ifs: [], helped: [], basket: {}, harv: {},
+  items: [], used: [], journal: [], found: {}, npcs: [], proBeat: 0, completed: false,
+  exploreCh: 0, exploreBack: 'title', tab: 'story', collapsed: false,
+  prefs: { reduce: false, sound: true, landscape: false }
+};
+let pickedNothing = null;
+const _seenDivine = {}, _seenCue = {};
+
+function loadPrefs() {
+  const p = readLS(LSK.prefs, null);
+  if (p && typeof p === 'object') { G.prefs.reduce = !!p.reduce; G.prefs.sound = p.sound !== false; G.prefs.landscape = !!p.landscape; }
+}
+function savePrefs() { writeLS(LSK.prefs, { reduce: !!G.prefs.reduce, sound: !!G.prefs.sound, landscape: !!G.prefs.landscape }); }
+function saveAll() {
+  if (!G.hasSave) return;
+  if (['intro', 'scene', 'result', 'crisis', 'checkpoint'].includes(G.phase)) G.resumePhase = G.phase;
+  writeLS(LSK.save, {
+    ver: SAVE_VER, trait: G.trait, hp: G.hp, food: G.food, faith: G.faith, ch: G.ch, scene: G.scene,
+    resumePhase: G.resumePhase, pending: G.pending, pendingDelta: G.pendingDelta, snap: G.snap,
+    tags: G.tags, picks: G.picks, flags: G.flags, ifs: G.ifs, helped: G.helped, basket: G.basket, harv: G.harv,
+    items: G.items, used: G.used, journal: G.journal.slice(-240), found: G.found, completed: !!G.completed, savedAt: Date.now()
+  });
+}
+function loadSave() {
+  const d = readLS(LSK.save, null);
+  if (!d || d.ver !== SAVE_VER || !d.trait || !TRAITS[d.trait]) return;
+  G.hasSave = true; G.trait = d.trait; G.hp = d.hp; G.food = d.food; G.faith = d.faith;
+  G.ch = clamp(d.ch | 0, 0, CHAPTERS.length - 1); G.scene = clamp(d.scene | 0, 0, CHAPTERS[G.ch].scenes.length - 1);
+  G.resumePhase = ['intro', 'scene', 'result', 'crisis', 'checkpoint'].includes(d.resumePhase) ? d.resumePhase : 'scene';
+  G.pending = d.pending || null; G.pendingDelta = d.pendingDelta || null; G.snap = d.snap || null;
+  G.tags = Object.assign({ kind: 0, bold: 0, faith: 0, wise: 0 }, d.tags || {});
+  G.picks = d.picks | 0; G.flags = d.flags || {}; G.ifs = d.ifs || []; G.helped = d.helped || []; G.basket = d.basket || {}; G.harv = d.harv || {};
+  G.items = d.items || []; G.used = d.used || []; G.journal = d.journal || []; G.found = d.found || {}; G.npcs = d.npcs || []; G.completed = !!d.completed;
+  if (G.resumePhase === 'result' && !G.pending) G.resumePhase = 'scene';
+}
+
+/* ============================================================
+   DOM refs
+   ============================================================ */
+const app = $('#app'), stageWrap = $('#stageWrap'), world = $('#world'), diorama = $('#diorama');
+const pinsEl = $('#pins'), harvEl = $('#harv'), npcsEl = $('#npcs'), puffsEl = $('#puffs');
+const actorEl = $('#actor'), actorFig = $('#actorFig'), actorBubble = $('#actorBubble');
+const hudChapNum = $('#hudChapNum'), hudChapName = $('#hudChapName'), hudStep = $('#hudStep');
+const bHp = $('#bHp'), bFood = $('#bFood'), bFaith = $('#bFaith'), tHp = $('#tHp'), tFood = $('#tFood'), tFaith = $('#tFaith');
+const btnSound = $('#btnSound'), btnJournal = $('#btnJournal'), btnBag = $('#btnBag'), btnIf = $('#btnIf'), btnMenu = $('#btnMenu'), btnExpand = $('#btnExpand'), btnCollapse = $('#btnCollapse');
+const btnQuest = $('#btnQuest'), questCount = $('#questCount'), questCard = $('#questCard'), btnAuto = $('#btnAuto');
+const spotPill = $('#spotPill'), spotPillText = $('#spotPillText'), btnNextSpot = $('#btnNextSpot');
+const divine = $('#divine'), divSay = $('#divSay'), divRef = $('#divRef');
+const pinCard = $('#pinCard'), npcCard = $('#npcCard');
+const panelScroll = $('#panelScroll'), tabsEl = $('#tabs'), badgeBag = $('#badgeBag'), badgeJournal = $('#badgeJournal');
+const ifModal = $('#ifModal'), menuPop = $('#menuPop'), toastEl = $('#toast'), floatsEl = $('#floats'), sceneFade = $('#sceneFade');
+
+/* ============================================================
+   layout — 16:9 world fits the stage area; cover camera on phones
+   (phone portrait / phone landscape fill the stage edge-to-edge and pan
+    smoothly toward the player or the active pin — no letterbox bars)
+   ============================================================ */
+const cam = { x: 0, y: 0, sw: 0, sh: 0, ww: 0, wh: 0, init: false };
+let viewK = 1;
+/* ↻ force landscape: the whole #app shell is rotated 90° (CSS). Pointer + layout math must work in the
+   app's own (pre-transform) coordinates: localPoint / localRect map client coordinates into it. */
+function rotOn() { return app.dataset.rotate === '1'; }
+function localPoint(cx, cy) {
+  if (!rotOn()) return { x: cx, y: cy };
+  const a = app.getBoundingClientRect(), Hh = app.clientHeight;
+  return { x: cy - a.top, y: Hh - (cx - a.left) };
+}
+function localRect(el) {
+  const r = el.getBoundingClientRect();
+  if (!rotOn()) return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+  const a = app.getBoundingClientRect(), Hh = app.clientHeight;
+  const left = r.top - a.top, top = Hh - (r.right - a.left), width = r.height, height = r.width;
+  return { left: left, top: top, right: left + width, bottom: top + height, width: width, height: height };
+}
+function layout() {
+  /* use the shell's own box: when rotated, the real viewport is portrait but the shell is wide */
+  const aw = app.clientWidth || window.innerWidth, ah = app.clientHeight || window.innerHeight;
+  const portrait = ah > aw;
+  const want = portrait ? 'portrait' : 'wide';
+  if (app.dataset.layout !== want) { app.dataset.layout = want; cam.init = false; }
+  app.dataset.compact = (!portrait && ah <= 470) ? '1' : '0';
+  const r = localRect(stageWrap);
+  const sw = Math.max(1, r.width), sh = Math.max(1, r.height);
+  /* cover: the 16:9 diorama always fills the stage edge-to-edge (zero letterbox); the camera pans inside it */
+  let wh = Math.max(sh, Math.ceil(sw * 9 / 16)), ww = Math.ceil(wh * 16 / 9);
+  if (ww < sw) { ww = sw; wh = Math.ceil(ww * 9 / 16); }
+  world.classList.add('cover');
+  world.style.width = ww + 'px'; world.style.height = wh + 'px';
+  world.style.setProperty('--k', (wh / H).toFixed(4));
+  viewK = wh / H;
+  cam.sw = sw; cam.sh = sh; cam.ww = ww; cam.wh = wh;
+  updateCamera(0, true);
+  if (pinOpen) positionPinCard(VIEW_BY_ID[pinOpen.viewId] && VIEW_BY_ID[pinOpen.viewId].hotspots[pinOpen.i]);
+  if (npcOpenIdx >= 0 && npcState[npcOpenIdx]) positionNpcCard(npcState[npcOpenIdx]);
+  if (questCard && !questCard.hidden) positionQuestCard();
+  if (G.phase === 'prologue') proCanvasSize();
+}
+function camFocus() {
+  if (pinOpen) { const v = VIEW_BY_ID[pinOpen.viewId]; const h = v && (v.hotspots || [])[pinOpen.i]; if (h) return { x: h.x, y: h.y }; }
+  if (npcOpenIdx >= 0 && npcState[npcOpenIdx]) return { x: npcState[npcOpenIdx].x, y: npcState[npcOpenIdx].y };
+  if (actorVisible()) return { x: actor.x, y: actor.y };
+  return { x: 50, y: 50 };
+}
+function camTarget() {
+  const sw = cam.sw, sh = cam.sh, ww = cam.ww, wh = cam.wh;
+  if (!world.classList.contains('cover') || !ww || !wh) return { x: 0, y: 0 };
+  const f = camFocus();
+  const tx = ww <= sw ? 0 : clamp(sw / 2 - f.x / 100 * ww, sw - ww, 0);
+  const ty = wh <= sh ? 0 : clamp(sh / 2 - f.y / 100 * wh, sh - wh, 0);
+  return { x: tx, y: ty };
+}
+function updateCamera(dt, snap) {
+  if (!world.classList.contains('cover')) {
+    if (world.style.transform) world.style.transform = '';
+    cam.x = 0; cam.y = 0; cam.init = false; return;
+  }
+  const t = camTarget();
+  if (snap || !cam.init || G.prefs.reduce) { cam.x = t.x; cam.y = t.y; cam.init = true; }
+  else {
+    const k = Math.min(1, dt * 6.5);
+    cam.x += (t.x - cam.x) * k; cam.y += (t.y - cam.y) * k;
+    if (Math.abs(t.x - cam.x) < 0.05) cam.x = t.x;
+    if (Math.abs(t.y - cam.y) < 0.05) cam.y = t.y;
+  }
+  world.style.transform = 'translate3d(' + cam.x.toFixed(2) + 'px,' + cam.y.toFixed(2) + 'px,0)';
+}
+/* depth sorting + soft separation helpers (foot y → z, percent offsets for overlaps) */
+function charZ(y, tier) { return (tier || 100) + Math.round(clamp(y, 0, 100) * 100); }
+
+/* ============================================================
+   walk network (percent coordinates on 1344×756)
+   ============================================================ */
+function projectWalk(id, x, y) {
+  const lines = WALKS[id] || []; const X = x / 100 * W, Y = y / 100 * H;
+  let best = null, bd = 1e18;
+  for (let li = 0; li < lines.length; li++) {
+    const ln = lines[li];
+    for (let i = 0; i < ln.length - 1; i++) {
+      const ax = ln[i][0] / 100 * W, ay = ln[i][1] / 100 * H, bx = ln[i + 1][0] / 100 * W, by = ln[i + 1][1] / 100 * H;
+      const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1;
+      const u = clamp(((X - ax) * dx + (Y - ay) * dy) / L, 0, 1);
+      const qx = ax + dx * u, qy = ay + dy * u, d = Math.hypot(qx - X, qy - Y);
+      if (d < bd) { bd = d; best = { x: qx / W * 100, y: qy / H * 100, li: li, si: i, u: u, a: ln[i], b: ln[i + 1], dpx: d }; }
+    }
+  }
+  return best;
+}
+function nearestOnWalk(id, x, y) { const p = projectWalk(id, x, y); return p ? { x: p.x, y: p.y } : { x: x, y: y }; }
+const WALK_GRAPH = {};
+function walkGraph(id) {
+  if (WALK_GRAPH[id]) return WALK_GRAPH[id];
+  const lines = WALKS[id] || []; const nodes = [], adj = [];
+  const px = p => [p[0] / 100 * W, p[1] / 100 * H];
+  const findNode = (x, y) => { for (let i = 0; i < nodes.length; i++) if (Math.hypot(nodes[i].x - x, nodes[i].y - y) < 0.02) return i; return -1; };
+  for (const ln of lines) for (const p of ln) { if (findNode(p[0], p[1]) < 0) { nodes.push({ x: p[0], y: p[1] }); adj.push([]); } }
+  const link = (a, b) => {
+    if (a === b || a < 0 || b < 0) return;
+    const d = Math.hypot((nodes[a].x - nodes[b].x) / 100 * W, (nodes[a].y - nodes[b].y) / 100 * H);
+    if (!adj[a].some(e => e[0] === b)) adj[a].push([b, d]);
+    if (!adj[b].some(e => e[0] === a)) adj[b].push([a, d]);
+  };
+  for (const ln of lines) for (let i = 0; i < ln.length - 1; i++) link(findNode(ln[i][0], ln[i][1]), findNode(ln[i + 1][0], ln[i + 1][1]));
+  for (let ni = 0; ni < nodes.length; ni++) {
+    for (const ln of lines) for (let i = 0; i < ln.length - 1; i++) {
+      const a = findNode(ln[i][0], ln[i][1]), b = findNode(ln[i + 1][0], ln[i + 1][1]);
+      if (ni === a || ni === b) continue;
+      const A = px([nodes[a].x, nodes[a].y]), B = px([nodes[b].x, nodes[b].y]), Q = px([nodes[ni].x, nodes[ni].y]);
+      const dx = B[0] - A[0], dy = B[1] - A[1], L = dx * dx + dy * dy || 1;
+      const u = clamp(((Q[0] - A[0]) * dx + (Q[1] - A[1]) * dy) / L, 0, 1);
+      if (u > 0.04 && u < 0.96 && Math.hypot(Q[0] - (A[0] + dx * u), Q[1] - (A[1] + dy * u)) < 12) { link(ni, a); link(ni, b); }
+    }
+  }
+  const g = { nodes: nodes, adj: adj, lines: lines }; WALK_GRAPH[id] = g; return g;
+}
+/* connected trail components: used by 자동 탐험 to finish the current trail before bridging to another */
+const WALK_COMP = {};
+function walkComp(id) {
+  if (WALK_COMP[id]) return WALK_COMP[id];
+  const g = walkGraph(id); const comp = new Array(g.nodes.length).fill(-1); let c = 0;
+  for (let i = 0; i < g.nodes.length; i++) {
+    if (comp[i] >= 0) continue;
+    const st = [i]; comp[i] = c;
+    while (st.length) { const u = st.pop(); for (const e of g.adj[u]) if (comp[e[0]] < 0) { comp[e[0]] = c; st.push(e[0]); } }
+    c++;
+  }
+  const lineComp = g.lines.map(ln => { const ni = g.nodes.findIndex(nd => Math.abs(nd.x - ln[0][0]) < 1e-6 && Math.abs(nd.y - ln[0][1]) < 1e-6); return ni >= 0 ? comp[ni] : -1; });
+  return (WALK_COMP[id] = { comp: comp, lineComp: lineComp });
+}
+function pointComp(id, x, y) { const p = projectWalk(id, x, y); return p ? walkComp(id).lineComp[p.li] : -1; }
+/* Every chapter's dirt trails are one connected graph; a target off the network is never reached by
+   cutting a straight line across the scenery (no bridge jumps over trees / ponds). */
+function walkPath(id, from, to) {
+  const lines = WALKS[id] || [];
+  if (!lines.length) return [{ x: to.x, y: to.y }];
+  const p0 = projectWalk(id, from.x, from.y), p1 = projectWalk(id, to.x, to.y);
+  if (!p0 || !p1) return [{ x: to.x, y: to.y }];
+  if (p0.li === p1.li && p0.si === p1.si && p1.u >= p0.u) return [{ x: p1.x, y: p1.y }];
+  if (p0.li === p1.li && p0.si === p1.si && p1.u < p0.u) return [{ x: p0.a[0], y: p0.a[1] }, { x: p1.x, y: p1.y }];
+  const g = walkGraph(id), n = g.nodes.length, S = n, T = n + 1;
+  const dist = new Array(n + 2).fill(Infinity), prev = new Array(n + 2).fill(-1), done = new Array(n + 2).fill(false);
+  const dpx = (p, q) => Math.hypot((p[0] - q[0]) / 100 * W, (p[1] - q[1]) / 100 * H);
+  const nodeOf = (p) => g.nodes.findIndex(nd => Math.abs(nd.x - p[0]) < 1e-6 && Math.abs(nd.y - p[1]) < 1e-6);
+  dist[S] = 0; let bestT = Infinity, bestFrom = -1;
+  for (let it = 0; it < n + 2; it++) {
+    let u = -1, best = Infinity;
+    for (let k = 0; k < n + 2; k++) if (!done[k] && dist[k] < best) { best = dist[k]; u = k; }
+    if (u < 0) break;
+    done[u] = true;
+    if (u === S) {
+      const na = nodeOf(p0.a), nb = nodeOf(p0.b);
+      if (na >= 0 && dist[na] > dpx([g.nodes[na].x, g.nodes[na].y], [p0.x, p0.y])) { dist[na] = dpx([g.nodes[na].x, g.nodes[na].y], [p0.x, p0.y]); prev[na] = S; }
+      if (nb >= 0 && dist[nb] > dpx([g.nodes[nb].x, g.nodes[nb].y], [p0.x, p0.y])) { dist[nb] = dpx([g.nodes[nb].x, g.nodes[nb].y], [p0.x, p0.y]); prev[nb] = S; }
+      continue;
+    }
+    if (u < n) {
+      const na1 = nodeOf(p1.a), nb1 = nodeOf(p1.b);
+      if (u === na1 || u === nb1) {
+        const cand = dist[u] + dpx([g.nodes[u].x, g.nodes[u].y], [p1.x, p1.y]);
+        if (cand < bestT) { bestT = cand; bestFrom = u; }
+      }
+      for (const e of g.adj[u]) { if (!done[e[0]] && dist[e[0]] > dist[u] + e[1]) { dist[e[0]] = dist[u] + e[1]; prev[e[0]] = u; } }
+    }
+  }
+  if (bestFrom < 0 || !isFinite(bestT)) return [];      /* unreachable on the trail graph → do not walk */
+  const chain = []; let k = bestFrom;
+  while (k >= 0 && k !== S) { chain.push({ x: g.nodes[k].x, y: g.nodes[k].y }); k = prev[k]; }
+  chain.reverse(); chain.push({ x: p1.x, y: p1.y });
+  return chain;
+}
+function routeFrom(from, pts) {
+  const all = [from].concat(pts); const segs = []; let total = 0;
+  for (let i = 0; i < all.length - 1; i++) {
+    const a = all[i], b = all[i + 1];
+    const l = Math.hypot((b.x - a.x) / 100 * W, (b.y - a.y) / 100 * H);
+    if (l < 0.01) continue;
+    segs.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, l: l, c0: total }); total += l;
+  }
+  return { segs: segs, total: total };
+}
+function routePos(rt, s) {
+  for (const sg of rt.segs) { if (s <= sg.c0 + sg.l) { const u = (s - sg.c0) / sg.l; return { x: sg.ax + (sg.bx - sg.ax) * u, y: sg.ay + (sg.by - sg.ay) * u, seg: sg }; } }
+  const sg = rt.segs[rt.segs.length - 1]; return { x: sg.bx, y: sg.by, seg: sg };
+}
+function segClimb(sg) {
+  const dx = (sg.bx - sg.ax) / 100 * W, dy = (sg.by - sg.ay) / 100 * H;
+  return Math.abs(dy) > Math.abs(dx) * 0.6 && Math.abs(dy) > 14;
+}
+
+/* ============================================================
+   audio — BGM (11 mp3) + Web Audio SFX
+   ============================================================ */
+const STRIDE = 34, ACTOR_V = 250;
+const snd = { cur: null, key: '', vol: 0.6, duck: false, duckT: 0, blocked: false };
+let actx = null, noiseBuf = null;
+function ac() {
+  if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { try { actx = new AC(); } catch (e) { actx = null; } } }
+  return actx;
+}
+function tone(freq, t0, dur, type, gain, freqEnd) {
+  const c = ac(); if (!c) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+  if (freqEnd) o.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t0 + Math.min(0.02, dur * 0.25));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.03);
+}
+function noise(t0, dur, freq, type, gain) {
+  const c = ac(); if (!c) return;
+  if (!noiseBuf) {
+    noiseBuf = c.createBuffer(1, Math.floor(c.sampleRate * 0.6), c.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const s = c.createBufferSource(); s.buffer = noiseBuf;
+  const f = c.createBiquadFilter(); f.type = type || 'lowpass'; f.frequency.setValueAtTime(freq, t0); f.Q.value = 0.8;
+  const g = c.createGain(); g.gain.setValueAtTime(gain, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  s.connect(f); f.connect(g); g.connect(c.destination); s.start(t0); s.stop(t0 + dur + 0.02);
+}
+function sfx(kind) {
+  if (!G.prefs.sound) return;
+  const c = ac(); if (!c) return;
+  if (c.state === 'suspended') { try { c.resume().catch(() => {}); } catch (e) {} }
+  try {
+    const t = c.currentTime + 0.005;
+    switch (kind) {
+      case 'pluck': tone(660, t, 0.16, 'triangle', 0.07, 520); break;
+      case 'bell': tone(880, t, 0.5, 'sine', 0.07); tone(1320, t, 0.42, 'sine', 0.035); break;
+      case 'harvest': [660, 830, 990].forEach((f, i) => tone(f, t + i * 0.07, 0.22, 'triangle', 0.065)); break;
+      case 'harp': [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * 0.085, 0.55, 'sine', 0.065)); break;
+      case 'thud': tone(74, t, 0.55, 'sine', 0.34, 36); noise(t, 0.2, 190, 'lowpass', 0.17); break;
+      case 'divine': [392, 523, 659, 784, 988].forEach((f, i) => tone(f, t + i * 0.04, 1.7, 'sine', 0.042)); tone(1568, t, 1.2, 'sine', 0.018); break;
+      case 'chime': [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, t + i * 0.08, 0.9, 'sine', 0.05)); break;
+      case 'step_grass': noise(t, 0.06, 1900, 'bandpass', 0.045); break;
+      case 'step_dirt': noise(t, 0.06, 650, 'lowpass', 0.065); break;
+      case 'step_wood': noise(t, 0.05, 520, 'bandpass', 0.06); tone(150, t, 0.06, 'sine', 0.045, 110); break;
+      case 'step_stone': noise(t, 0.045, 2600, 'highpass', 0.05); tone(880, t, 0.03, 'square', 0.018, 620); break;
+      case 'step_shore': noise(t, 0.09, 1200, 'bandpass', 0.05); break;
+      case 'step_sand': noise(t, 0.07, 950, 'lowpass', 0.05); break;
+      case 'page': noise(t, 0.05, 3000, 'highpass', 0.022); break;
+      case 'error': tone(180, t, 0.18, 'sawtooth', 0.045, 140); break;
+    }
+  } catch (e) {}
+}
+function targetVol() { return snd.duck ? snd.vol * 0.28 : snd.vol; }
+function fadeTo(a, v, ms) {
+  if (!a) return; cancelAnimationFrame(a._fade); const t0 = performance.now(), v0 = a.volume;
+  const step = (t) => { const u = Math.min(1, (t - t0) / ms); const vv = clamp(v0 + (v - v0) * u, 0, 1); try { a.volume = vv; } catch (e) {} if (u < 1) a._fade = requestAnimationFrame(step); };
+  a._fade = requestAnimationFrame(step);
+}
+function sndDuck(on, ms) {
+  snd.duck = on; if (snd.cur) fadeTo(snd.cur, targetVol(), 380);
+  clearTimeout(snd.duckT); if (on) snd.duckT = setTimeout(() => { snd.duck = false; if (snd.cur) fadeTo(snd.cur, targetVol(), 700); }, ms || 4000);
+}
+function switchTrack(key) {
+  const old = snd.cur; if (old) { fadeTo(old, 0, 500); setTimeout(() => { try { old.pause(); } catch (e) {} }, 560); }
+  snd.key = key; snd.cur = null;
+  if (!key || !G.prefs.sound) return;
+  const a = new Audio('audio/' + key + '.mp3'); a.loop = true; a.preload = 'auto'; a.volume = 0; a.dataset.key = key;
+  snd.cur = a;
+  try { const p = a.play(); if (p && p.catch) p.catch(() => { snd.blocked = true; }); } catch (e) {}
+  fadeTo(a, targetVol(), 900);
+}
+function desiredBgm() {
+  switch (G.phase) {
+    case 'title': case 'pick': case 'prologue': return 'creation_awe';
+    case 'checkpoint': return 'journey_hope';
+    case 'explore': return curView().bgm || '';
+    case 'intro': return curChapter().bgm || '';
+    case 'scene': case 'result': case 'crisis': { const sc = curChapter().scenes[G.scene]; return (sc && sc.bgm) || curChapter().bgm || ''; }
+    default: return '';
+  }
+}
+function syncBgm() {
+  const key = desiredBgm();
+  if (!G.prefs.sound) {
+    if (snd.cur && !snd.cur.paused) { try { snd.cur.pause(); } catch (e) {} }
+    if (snd.key !== key) snd.key = key;
+    return;
+  }
+  if (!snd.cur || snd.key !== key || snd.cur.dataset.key !== key) switchTrack(key);
+  else if (snd.cur.paused) { try { const p = snd.cur.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} fadeTo(snd.cur, targetVol(), 600); }
+}
+function sndUnlock() {
+  const c = ac(); if (c && c.state === 'suspended') { try { c.resume().catch(() => {}); } catch (e) {} }
+  if (G.prefs.sound && snd.key && (!snd.cur || snd.cur.paused)) syncBgm();
+}
+function toggleSound() {
+  G.prefs.sound = !G.prefs.sound; savePrefs();
+  if (!G.prefs.sound) { if (snd.cur) { try { snd.cur.pause(); } catch (e) {} } }
+  else { sndUnlock(); syncBgm(); sfx('pluck'); }
+  updateSoundUI(); toast(G.prefs.sound ? '🔊 소리 켜짐 (M)' : '🔇 소리 꺼짐 (M)');
+}
+function updateSoundUI() {
+  btnSound.innerHTML = svg(G.prefs.sound ? 'soundOn' : 'soundOff');
+  btnSound.setAttribute('aria-pressed', G.prefs.sound ? 'true' : 'false');
+  btnSound.setAttribute('aria-label', G.prefs.sound ? '소리 끄기 (M)' : '소리 켜기 (M)');
+  const mi = $('#miSound'); if (mi) mi.setAttribute('aria-pressed', G.prefs.sound ? 'true' : 'false');
+  const mr = $('#miReduce'); if (mr) mr.setAttribute('aria-pressed', G.prefs.reduce ? 'true' : 'false');
+  app.dataset.reduce = proReduce() ? '1' : '0';     /* 「모션 줄이기」 + prefers-reduced-motion → CSS/Canvas 연출 정지 */
+}
+
+/* ============================================================
+   view helpers
+   ============================================================ */
+function displayViewIdx() {
+  if (G.phase === 'explore') return clamp(G.exploreCh, 0, VIEWS.length - 1);
+  if (G.phase === 'checkpoint') return VIEWS.length - 1;
+  if (G.phase === 'title' || G.phase === 'pick' || G.phase === 'prologue') return 0;
+  if (G.phase === 'intro' || G.phase === 'scene' || G.phase === 'result' || G.phase === 'crisis') return clamp(G.ch + 1, 1, VIEWS.length - 1);
+  return 0;
+}
+function curView() { return VIEWS[displayViewIdx()]; }
+function curChapter() { return CHAPTERS[clamp(G.ch | 0, 0, CHAPTERS.length - 1)]; }
+function curScene() { const ch = curChapter(); return ch.scenes[clamp(G.scene | 0, 0, ch.scenes.length - 1)]; }
+function currentMood() {
+  switch (G.phase) {
+    case 'title': return 'awe';
+    case 'prologue': case 'pick': return 'awe';
+    case 'checkpoint': return 'dawn';
+    case 'intro': return curView().mood || 'calm';
+    case 'explore': return curView().mood || 'calm';
+    case 'crisis': return 'tension';
+    case 'result': { const c = G.pending && getChoice(G.pending); return (c && c.mood) || curScene().mood || 'calm'; }
+    default: return curScene().mood || curView().mood || 'calm';
+  }
+}
+function depthScale(y) { return clamp(0.84 + (y - 15) / 85 * 0.34, 0.84, 1.2); }
+
+/* ============================================================
+   choices & fx
+   ============================================================ */
+function choiceReqOk(c) {
+  if (!c.req) return true;
+  if (c.req.trait) return c.req.trait === G.trait;
+  if (c.req.flag) return !!G.flags[c.req.flag];
+  return G.items.includes(c.req.item) || G.used.includes(c.req.item);
+}
+function visibleChoices(sc) {
+  const out = [];
+  (sc.choices || []).forEach((c, i) => {
+    if (choiceReqOk(c)) out.push(Object.assign({ _i: i, _id: (G.ch | 0) + '-' + (G.scene | 0) + '-' + i, _special: !!c.req }, c));
+  });
+  const rank = c => (c.req && c.req.trait) ? (c.req.trait === G.trait ? 0 : 1) : 2;
+  const base = out.filter(c => !c._special), spec = out.filter(c => c._special).sort((a, b) => rank(a) - rank(b));
+  return base.concat(spec).slice(0, 5);
+}
+function getChoice(id) {
+  const m = String(id || '').split('-'); const sc = CHAPTERS[+m[0]] && CHAPTERS[+m[0]].scenes[+m[1]];
+  if (!sc) return null; return sc.choices[+m[2]] || null;
+}
+function applyFx(fx) {
+  const d = { hp: 0, food: 0, faith: 0 };
+  if (!fx) return d;
+  for (const k of ['hp', 'food', 'faith']) {
+    if (fx[k]) { const n = clamp(G[k] + fx[k], 0, 100); d[k] = n - G[k]; G[k] = n; }
+  }
+  return d;
+}
+function tagLabel(c) {
+  if (!c) return '선택';
+  if (c.req && c.req.trait && TRAITS[c.req.trait]) return TRAITS[c.req.trait].short + '의 선택';
+  return { faith: '믿음', kind: '나눔', wise: '지혜', bold: '용기', if: '만약' }[c.tag] || '선택';
+}
+
+/* ============================================================
+   actor
+   ============================================================ */
+const actor = { x: 50, y: 80, ox: 0, oy: 0, face: 1, moving: null, pendingAfter: null, walkAcc: 0, keyMoveUntil: 0, _placedFor: null };
+let actionTimer = 0, bubbleTimer = 0, toastTimer = 0;
+function actorVisible() {
+  return !!(G.trait && TRAITS[G.trait]) && ['intro', 'scene', 'result', 'crisis', 'explore'].includes(G.phase) && (curView().walks || []).length > 0;
+}
+function setAnim(a) { if (actorEl.dataset.anim !== a) actorEl.dataset.anim = a; }
+function applyActorPos() {
+  const vx = actor.x + (actor.ox || 0), vy = actor.y + (actor.oy || 0);
+  const ds = depthScale(vy), ah = Math.max(48, 98 * viewK);
+  actorEl.style.left = vx.toFixed(3) + '%'; actorEl.style.top = vy.toFixed(3) + '%';
+  actorEl.style.setProperty('--ds', ds.toFixed(3));
+  actorEl.style.setProperty('--bubY', ((ds > 1 ? (ds - 1) * ah : 0) + 6).toFixed(1) + 'px');
+  actorEl.dataset.face = String(actor.face);
+  actorEl.style.zIndex = String(charZ(vy, actorBubble.hidden ? 100 : 14000));
+}
+function actorPlaceHome() {
+  const walks = curView().walks || []; if (!walks.length) return;
+  let best = walks[0]; for (const w of walks) if (w.length > best.length) best = w;
+  const p = best[Math.floor(best.length / 2)];
+  actor.x = p[0]; actor.y = p[1]; actor.face = 1; actor.moving = null; actor.pendingAfter = null; actor.walkAcc = 0; actor.keyMoveUntil = 0;
+  setAnim('idle'); applyActorPos();
+}
+function syncActor() {
+  const vis = actorVisible();
+  if (!vis) { actorEl.hidden = true; actor.moving = null; actor.pendingAfter = null; actorBubble.hidden = true; return; }
+  actorEl.hidden = false;
+  const src = 'chars/char_' + G.trait + '.webp';
+  if (actorFig.getAttribute('src') !== src) actorFig.src = src;
+  const vid = curView().id;
+  if (actor._placedFor !== vid) { actor._placedFor = vid; actorPlaceHome(); }
+  applyActorPos();
+}
+function showActorBubble(text, ms) {
+  if (!text) return;
+  hideNpcBubbles();  /* one active speech bubble at a time across the whole stage */
+  actorBubble.textContent = text; actorBubble.hidden = false;
+  clearTimeout(bubbleTimer); bubbleTimer = setTimeout(() => { actorBubble.hidden = true; applyActorPos(); }, ms || 1800);
+  applyActorPos();
+}
+function actorActionForTrait() { return { maker: 'share', giver: 'share', watcher: 'pray', shepherd: 'step', minstrel: 'cheer' }[G.trait] || 'hop'; }
+function actorLine(pool) {
+  const P = { choice: ['좋은 선택이야!', '마음이 한결 가벼워!', '이 길로 가 보자!', '함께 걸어요!'], hard: ['조심스레 물러섭니다…', '숨을 고릅니다…'] };
+  const arr = P[pool] || P.choice; return arr[(Math.random() * arr.length) | 0];
+}
+function playActorAction(kind, bubble, ms) {
+  if (!actorVisible()) { if (bubble) toast(bubble); return; }
+  setAnim(kind); showActorBubble(bubble, Math.max(1500, ms || 1600));
+  clearTimeout(actionTimer);
+  const dur = { hop: 620, cheer: 920, step: 600, pray: 1200, share: 900, comfort: 1000 }[kind] || 600;
+  actionTimer = setTimeout(() => { if (actorEl.dataset.anim === kind) setAnim(actor.moving ? 'walk' : 'idle'); }, dur);
+}
+function actorWalkTo(tx, ty, opts) {
+  opts = opts || {};
+  if (!actorVisible()) { if (opts.after) opts.after(); return 0; }
+  const id = curView().id;
+  const path = walkPath(id, { x: actor.x, y: actor.y }, { x: tx, y: ty });
+  if (!path || !path.length) return 0;      /* not reachable on the connected trail graph → stay put (never cut across the scenery) */
+  const rt = routeFrom({ x: actor.x, y: actor.y }, path);
+  if (!rt.total || G.prefs.reduce || rt.total < 2) {
+    actor.x = tx; actor.y = ty; actor.moving = null; actor.pendingAfter = null; setAnim('idle'); applyActorPos();
+    if (opts.after) opts.after(); return 0;
+  }
+  const first = rt.segs[0];
+  if (Math.abs(first.bx - first.ax) > 0.3) { actor.face = first.bx < first.ax ? -1 : 1; actorEl.dataset.face = String(actor.face); }
+  actor.pendingAfter = opts.after || null;
+  actor.moving = { rt: rt, s: 0, last: 0 };
+  actor.keyMoveUntil = 0;
+  setAnim('walk');
+  return Math.round(rt.total / ACTOR_V * 1000) + 260;
+}
+function spawnPuff(x, y, kind) {
+  if (!puffsEl || G.prefs.reduce) return;
+  if (puffsEl.children.length > 22) puffsEl.firstChild.remove();
+  const d = document.createElement('div'); d.className = 'puff ' + kind;
+  d.style.left = x + '%'; d.style.top = y + '%'; d.style.setProperty('--dx', rnd(-10, 10).toFixed(1) + 'px');
+  puffsEl.appendChild(d); setTimeout(() => d.remove(), 1000);
+}
+function footStrike(climb) {
+  const g = curView().ground || 'dirt';
+  const kind = climb ? 'step_stone' : (g === 'grass' ? 'step_grass' : g === 'wood' ? 'step_wood' : g === 'shore' ? 'step_shore' : g === 'stone' ? 'step_stone' : g === 'dirt' ? 'step_dirt' : 'step_sand');
+  sfx(kind);
+  const x = actor.x, y = actor.y;
+  if (g === 'grass') spawnPuff(x + rnd(-0.8, 0.8), y + 0.4, 'mote');
+  else if (g === 'shore') spawnPuff(x, y + 0.5, Math.random() < 0.5 ? 'ripple' : 'dust');
+  else if (climb || g === 'stone') spawnPuff(x, y + 0.5, 'stone');
+  else spawnPuff(x, y + 0.5, 'dust');
+}
+
+/* ============================================================
+   NPC companions (no duplicate figurines with the player)
+   ============================================================ */
+let npcState = [], npcBuiltFor = '', npcOpenIdx = -1;
+let bubbleOwner = null, langChaos = { until: 0, next: 0, cur: null };
+function npcFill(str) { const t = G.trait && TRAITS[G.trait]; return String(str == null ? '' : str).replace(/\{me\}/g, t ? t.short : '나그네'); }
+function npcFigTraits(defs) {
+  const used = new Set(); if (G.trait && TRAITS[G.trait]) used.add(G.trait);
+  const pool = ['giver', 'watcher', 'shepherd', 'minstrel', 'maker']; const out = [];
+  for (const d of defs) {
+    let f = d.trait; if (used.has(f)) f = pool.find(p => !used.has(p));
+    if (!f) continue; used.add(f); out.push(Object.assign({}, d, { fig: f }));
+  }
+  return out;
+}
+function figurinesAllowed() { return ['intro', 'scene', 'result', 'crisis', 'explore'].includes(G.phase); }
+function buildNpcs(force) {
+  const view = curView(); const key = view.id + '|' + (G.trait || '');
+  if (!figurinesAllowed()) {
+    /* 서막 · 천지창조 / title / 피규어 선택: 사람은 아직 없습니다 — 무대에 피규어를 하나도 남기지 않습니다 */
+    if (npcBuiltFor !== '__none__') {
+      npcBuiltFor = '__none__'; npcsEl.innerHTML = ''; npcState = []; npcOpenIdx = -1; npcCard.hidden = true;
+      bubbleOwner = null; langChaos.until = 0; langChaos.cur = null;
+    }
+    return;
+  }
+  if (!force && npcBuiltFor === key) return;
+  npcBuiltFor = key; npcsEl.innerHTML = ''; npcState = []; npcOpenIdx = -1; npcCard.hidden = true;
+  bubbleOwner = null; langChaos.until = 0; langChaos.cur = null;
+  const defs = npcFigTraits(view.npcs || []);
+  const now = performance.now();
+  defs.forEach((def, idx) => {
+    const el = document.createElement('div'); el.className = 'npc'; el.dataset.anim = 'idle'; el.dataset.face = '1';
+    /* serene stage: no permanent help badges over heads — neighbour quests live in the 퀘스트 card */
+    el.innerHTML = '<div class="npc-bubble" hidden></div>' +
+      '<div class="actor-inner"><div class="actor-shadow" aria-hidden="true"></div><div class="actor-imgwrap"><img class="actor-img" src="chars/char_' + def.fig + '.webp" alt="" draggable="false"></div></div>' +
+      '<div class="npc-name"></div>';
+    el.querySelector('.npc-name').textContent = def.name;
+    el.addEventListener('click', (ev) => { ev.stopPropagation(); openNpc(idx); });
+    npcsEl.appendChild(el);
+    const path = (def.path && def.path.length > 1) ? def.path : null;
+    /* stagger starting position / pause phase so companions never clump at one spot */
+    const u0 = path ? rnd(0.06, 0.62) : 0;
+    let sx = path ? path[0][0] : 50, sy = path ? path[0][1] : 70;
+    if (path) { const a = path[0], b = path[1]; sx = a[0] + (b[0] - a[0]) * u0; sy = a[1] + (b[1] - a[1]) * u0; }
+    const st = { def: def, fig: def.fig, el: el, x: sx, y: sy, ox: 0, oy: 0, path: path, seg: 0, u: u0, dir: 1, face: rnd(0, 1) < 0.5 ? -1 : 1,
+      pauseUntil: now + 250 + idx * 620 + rnd(0, 700), bubbleUntil: 0 };
+    el.dataset.face = String(st.face);
+    npcState.push(st);
+    placeNpc(st);
+  });
+  updateHelpBadges();
+}
+/* compact depth-sorted placement: z-index from foot y, soft side-step offsets from tickSeparation() */
+function placeNpc(st) {
+  const vx = st.x + (st.ox || 0), vy = st.y + (st.oy || 0);
+  const ds = depthScale(vy), ah = Math.max(40, 86 * viewK);
+  st.el.style.left = vx.toFixed(3) + '%'; st.el.style.top = vy.toFixed(3) + '%';
+  st.el.style.setProperty('--ds', ds.toFixed(3));
+  st.el.style.setProperty('--bubY', ((ds > 1 ? (ds - 1) * ah : 0) + 6).toFixed(1) + 'px');
+  st.el.dataset.face = String(st.face || 1);
+  st.el.style.zIndex = String(charZ(vy, (st.bubbleUntil > performance.now()) ? 14000 : 100));
+}
+/* only ONE speech bubble across the whole stage (actor or a single companion) */
+function hideNpcBubbles(except) {
+  for (const st of npcState) {
+    if (st === except) continue;
+    const bb = st.el.querySelector('.npc-bubble');
+    if (bb && !bb.hidden) { bb.hidden = true; bb.classList.remove('lang'); }
+    st.bubbleUntil = 0;
+  }
+  if (bubbleOwner && bubbleOwner !== except) bubbleOwner = null;
+}
+function npcSay(st, text, ms) {
+  const bb = st.el.querySelector('.npc-bubble'); if (!bb) return;
+  hideNpcBubbles(st);
+  if (!actorBubble.hidden) { actorBubble.hidden = true; clearTimeout(bubbleTimer); applyActorPos(); }
+  bb.classList.remove('lang'); bb.textContent = text; bb.hidden = false;
+  st.bubbleUntil = performance.now() + (ms || 4200); bubbleOwner = st;
+  placeNpc(st);
+}
+function updateHelpBadges() {
+  const view = curView();
+  for (const st of npcState) {
+    const done = G.helped.includes(view.id + ':' + st.def.id);
+    st.el.classList.toggle('helped', done);
+  }
+  updateQuestUI();
+}
+function startLangChaos() {
+  if (!npcState.length) { toast('언어가 뒤섞였어요 — 서로의 말이 통하지 않습니다'); return; }
+  langChaos.until = performance.now() + 8200; langChaos.next = 0; langChaos.cur = null;
+  toast('언어가 뒤섞였어요 — 서로의 말이 통하지 않습니다');
+}
+/* language chaos: rotate ONE symbol bubble at a time instead of stacking four */
+function tickLangChaos(t) {
+  if (!langChaos.until) return;
+  if (t >= langChaos.until) {
+    langChaos.until = 0;
+    const st = langChaos.cur != null ? npcState[langChaos.cur] : null; langChaos.cur = null;
+    if (st) { const bb = st.el.querySelector('.npc-bubble'); if (bb && bb.classList.contains('lang')) { bb.hidden = true; bb.classList.remove('lang'); } st.bubbleUntil = 0; if (bubbleOwner === st) bubbleOwner = null; placeNpc(st); }
+    return;
+  }
+  if (t < langChaos.next || !npcState.length) return;
+  const n = npcState.length; const idx = langChaos.cur == null ? 0 : (langChaos.cur + 1) % n;
+  const st = npcState[idx]; const bb = st.el.querySelector('.npc-bubble');
+  if (bb) {
+    hideNpcBubbles(st);
+    if (!actorBubble.hidden) { actorBubble.hidden = true; clearTimeout(bubbleTimer); applyActorPos(); }
+    bb.classList.add('lang'); bb.textContent = LANG_SYMS[(Math.random() * LANG_SYMS.length) | 0]; bb.hidden = false;
+    st.bubbleUntil = t + 900; bubbleOwner = st; placeNpc(st);
+  }
+  langChaos.cur = idx; langChaos.next = t + 720;
+}
+
+/* ============================================================
+   pins / harvest / spots
+   ============================================================ */
+let pinOpen = null;
+function pinsAllowed() { return ['scene', 'result', 'intro', 'explore'].includes(G.phase); }
+function renderPins() {
+  const view = curView(); pinsEl.innerHTML = '';
+  if (!pinsAllowed()) return;
+  (view.hotspots || []).forEach((h, i) => {
+    if (G.found[view.id + ':' + i]) return;      /* collected ✦ pins never come back on stage */
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pin';
+    b.style.left = h.x + '%'; b.style.top = h.y + '%'; b.dataset.i = String(i);
+    b.setAttribute('aria-label', h.title + ' 발견 지점');
+    b.innerHTML = svg('star');
+    pinsEl.appendChild(b);
+  });
+}
+/* harvest spots stay invisible on the stage (clean diorama) — walking near one auto-collects it (tickSpots) */
+function renderHarv() { harvEl.innerHTML = ''; }
+function deltaText(d) {
+  const names = { hp: '생명', food: '식량', faith: '믿음' }; const out = [];
+  for (const k of ['hp', 'food', 'faith']) if (d && d[k]) out.push(names[k] + ' ' + (d[k] > 0 ? '+' : '−') + Math.abs(d[k]));
+  return out.join(' · ');
+}
+function sparkleAt(x, y) {
+  for (let i = 0; i < 4; i++) spawnPuff(x + rnd(-1.1, 1.1), y + rnd(-0.8, 0.6), 'mote');
+}
+function renderSpotPill() {
+  const view = curView(); const hs = view.hotspots || [];
+  const show = pinsAllowed() && hs.length > 0;
+  if (!show) { spotPill.hidden = true; if (auto.on) stopAuto(); return; }
+  spotPill.hidden = false;
+  const found = hs.filter((_, i) => G.found[view.id + ':' + i]).length;
+  spotPillText.textContent = '숨은 지점 ' + found + '/' + hs.length;
+  btnNextSpot.disabled = found >= hs.length;
+  btnNextSpot.textContent = found >= hs.length ? '모두 찾았어요 ✓' : '다음 지점 →';
+  const remain = autoTargets().length;
+  if (btnAuto) btnAuto.disabled = remain === 0;
+  updateQuestUI();
+}
+function positionPinCard(hs) {
+  if (!hs) return;
+  if (app.dataset.layout === 'portrait') { pinCard.style.left = ''; pinCard.style.top = ''; return; }
+  const wr = localRect(world), sr = localRect(stageWrap);
+  const cw = pinCard.offsetWidth || 300, chh = pinCard.offsetHeight || 220;
+  const px = (wr.left - sr.left) + wr.width * hs.x / 100, py = (wr.top - sr.top) + wr.height * hs.y / 100;
+  let left = px - cw / 2, top = py - chh - 26;
+  if (top < 8) top = py + 26;
+  left = clamp(left, 8, Math.max(8, sr.width - cw - 8)); top = clamp(top, 8, Math.max(8, sr.height - chh - 8));
+  pinCard.style.left = left + 'px'; pinCard.style.top = top + 'px';
+}
+function openPinCard(i) {
+  const view = curView(); const hs = (view.hotspots || [])[i]; if (!hs) return;
+  pinOpen = { viewId: view.id, i: i };
+  const got = !!G.found[view.id + ':' + i];
+  pinCard.innerHTML = '<button class="fc-x" type="button" data-act="pin-close" aria-label="닫기">×</button>' +
+    '<div class="fc-kicker">발견 지점 ' + (i + 1) + '/' + view.hotspots.length + '</div>' +
+    '<h3>' + esc(hs.title) + '</h3><p>' + esc(hs.note) + '</p>' +
+    (hs.verse ? '<blockquote>' + esc(hs.verse) + '</blockquote>' : '') +
+    '<button class="btn-primary" type="button" data-act="pin-claim"' + (got ? ' disabled' : '') + '>' + (got ? '✓ 발견한 지점' : '✦ 선물 받기') + '</button>';
+  pinCard.hidden = false; positionPinCard(hs);
+}
+function closePinCard() { if (pinCard.hidden) return; pinCard.hidden = true; pinCard.innerHTML = ''; pinOpen = null; }
+/* collects a discovery pin without opening the card (shared by claimPin + 자동 탐험) */
+function collectPin(i) {
+  const view = curView(); const hs = (view.hotspots || [])[i]; if (!hs) return false;
+  const key = view.id + ':' + i;
+  if (G.found[key]) return false;
+  if (!G.hasSave) { toast('자유 탐험 중 · 선물은 여정에서 받아요'); return false; }
+  G.found[key] = 1;
+  const d = applyFx(hs.reward || {}); let item = null;
+  if (hs.reward && hs.reward.item && !G.items.includes(hs.reward.item) && !G.used.includes(hs.reward.item)) { G.items.push(hs.reward.item); item = hs.reward.item; }
+  G.journal.push({ kind: 'pin', ch: view.id, title: hs.title, choice: '발견', result: hs.note, verse: hs.verse || '' });
+  saveAll(); showFloats(d, item); sfx('harvest'); sparkleAt(hs.x, hs.y);
+  /* the collected ✦ circle fades out immediately and is then removed from the stage for good */
+  const pel = pinsEl.querySelector('.pin[data-i="' + i + '"]');
+  if (pel) { pel.classList.add('gone'); pel.style.pointerEvents = 'none'; pel.setAttribute('aria-hidden', 'true'); }
+  const keyI = i, vidI = view.id;
+  setTimeout(function () { if (G.found[vidI + ':' + keyI]) { const e2 = pinsEl.querySelector('.pin[data-i="' + keyI + '"]'); if (e2 && e2.classList.contains('gone')) e2.remove(); } }, 330);
+  renderHUD(); renderSpotPill(); updateBadges();
+  if (G.tab === 'bag' || G.tab === 'journal') renderPanel();
+  const dtxt = deltaText(d);
+  toast('✦ ' + hs.title + ' 발견' + (dtxt ? ' · ' + dtxt : ''));
+  return true;
+}
+function claimPin() {
+  if (!pinOpen) return;
+  const i = pinOpen.i;
+  if (!collectPin(i)) return;
+  openPinCard(i);
+  if (actorVisible()) playActorAction('hop', '선물을 받았어요!');
+}
+function onPinTap(i) {
+  const view = curView(); const hs = (view.hotspots || [])[i]; if (!hs) return;
+  closeNpcCard(); sfx('pluck');
+  if (actorVisible()) { const t = nearestOnWalk(view.id, hs.x, hs.y); actorWalkTo(t.x, t.y); }
+  openPinCard(i);
+}
+function nextSpot() {
+  const view = curView(); const hs = view.hotspots || [];
+  for (let i = 0; i < hs.length; i++) { if (!G.found[view.id + ':' + i]) { onPinTap(i); return; } }
+  toast('이 지점은 모두 찾았어요 ✓');
+}
+function onHarvTap(i) {
+  const view = curView(); const h = (view.harvest || [])[i]; if (!h) return;
+  closePinCard(); closeNpcCard();
+  if (!actorVisible()) { doHarvest(i); return; }
+  const t = nearestOnWalk(view.id, h.x, h.y); actorWalkTo(t.x, t.y, { after: function () { doHarvest(i); } });
+}
+function doHarvest(i, opts) {
+  const view = curView(); const h = (view.harvest || [])[i]; if (!h) return false;
+  const key = view.id + ':' + i;
+  if (G.harv[key]) return false;
+  if (!G.hasSave) { if (!(opts && opts.quiet)) toast('자유 탐험 중 · 채집은 여정에서 받아요'); return false; }
+  G.harv[key] = 1; const d = applyFx(h.yield || {}); G.basket[h.mat] = (G.basket[h.mat] || 0) + 1;
+  G.journal.push({ kind: 'harv', ch: view.id, title: h.name, choice: '채집', result: '바구니에 ' + h.name + '을(를) 담았다. 이웃을 도와줄 때 나눠 줄 수 있다.', verse: '' });
+  saveAll(); renderHUD(); showFloats(d); sfx('harvest'); sparkleAt(h.x, h.y); renderHarv(); updateBadges(); updateHelpBadges();
+  if (G.tab === 'bag') renderPanel();
+  const dtxt = deltaText(d);
+  toast('🌿 ' + h.name + ' 발견 · ' + (dtxt || '바구니에 담았어요'));
+  if (actorVisible()) playActorAction(G.trait === 'giver' ? 'share' : actorActionForTrait(), h.name + ' 발견!');
+  return true;
+}
+/* invisible harvest spots: walking along the path near one collects it automatically */
+const spotNWCache = {};
+function spotWalkPoint(view, i, h) {
+  const k = view.id + ':' + i;
+  return spotNWCache[k] || (spotNWCache[k] = nearestOnWalk(view.id, h.x, h.y));
+}
+let spotAcc = 0;
+function tickSpots(dt) {
+  spotAcc += dt; if (spotAcc < 0.08) return; spotAcc = 0;
+  if (!G.hasSave || !actorVisible() || !pinsAllowed()) return;
+  const view = curView(); const hs = view.harvest || [];
+  for (let i = 0; i < hs.length; i++) {
+    if (G.harv[view.id + ':' + i]) continue;
+    const nw = spotWalkPoint(view, i, hs[i]);
+    const d = Math.hypot((nw.x - actor.x) / 100 * W, (nw.y - actor.y) / 100 * H);
+    if (d <= 34) { doHarvest(i, true); break; }
+  }
+}
+/* ============================================================
+   자동 탐험 — walks to every unfound pin / harvest spot in the chapter
+   ============================================================ */
+const auto = { on: false, viewId: '', nextAt: 0 };
+function autoSetUI() {
+  if (!btnAuto) return;
+  btnAuto.setAttribute('aria-pressed', auto.on ? 'true' : 'false');
+  btnAuto.textContent = auto.on ? '자동 탐험 ⏸' : '자동 탐험 ▶';
+}
+function stopAuto(msg) {
+  if (!auto.on) return;
+  auto.on = false; autoSetUI();
+  if (msg) toast(msg);
+}
+function autoTargets() {
+  const view = curView(); const out = [];
+  (view.hotspots || []).forEach((h, i) => { if (!G.found[view.id + ':' + i]) out.push({ kind: 'pin', i: i, x: h.x, y: h.y }); });
+  (view.harvest || []).forEach((h, i) => { if (!G.harv[view.id + ':' + i]) out.push({ kind: 'harv', i: i, x: h.x, y: h.y }); });
+  return out;
+}
+function toggleAuto() {
+  if (auto.on) { stopAuto('자동 탐험을 멈췄어요'); return; }
+  if (!pinsAllowed() || !actorVisible()) { toast('지금은 자동으로 찾을 수 없어요'); return; }
+  if (!G.hasSave) { toast('자동 탐험은 여정에서 쓸 수 있어요'); return; }
+  if (!autoTargets().length) { toast('이 장에는 더 찾을 것이 없어요 ✓'); return; }
+  auto.on = true; auto.viewId = curView().id; auto.nextAt = 0; autoSetUI();
+  closePinCard(); closeNpcCard();
+  toast('자동 탐험 시작 · 멈추려면 다시 누르거나 무대를 탭하세요');
+}
+function tickAuto(t) {
+  if (!auto.on) return;
+  if (!pinsAllowed() || !actorVisible()) { stopAuto(); return; }
+  if (curView().id !== auto.viewId) { stopAuto('장이 바뀌어 자동 탐험을 멈췄어요'); return; }
+  if (anyModalOpen()) return;                 /* pause politely while a card / menu is open */
+  if (!['scene', 'explore', 'intro'].includes(G.phase)) return;
+  if (actor.moving || actor.pendingAfter) return;
+  if (t < auto.nextAt) return;
+  const view = curView(); const ts = autoTargets();
+  if (!ts.length) { stopAuto('모두 찾았어요! 이 장의 숨은 지점과 열매를 다 찾았어요 ✓'); return; }
+  /* prefer targets on the trail component the player is already on; bridge only when it is exhausted */
+  const cand = ts.map(o => { const nw = nearestOnWalk(view.id, o.x, o.y); return { o: o, nw: nw, comp: pointComp(view.id, nw.x, nw.y) }; });
+  const ac = pointComp(view.id, actor.x, actor.y);
+  const same = cand.filter(e => e.comp >= 0 && e.comp === ac);
+  const pool = same.length ? same : cand;
+  let best = null, bd = Infinity;
+  for (const e of pool) { const d = Math.hypot((e.nw.x - actor.x) / 100 * W, (e.nw.y - actor.y) / 100 * H); if (d < bd) { bd = d; best = e; } }
+  auto.nextAt = t + 360;
+  actorWalkTo(best.nw.x, best.nw.y, { after: function () {
+    if (!auto.on) return;
+    if (best.o.kind === 'pin') collectPin(best.o.i);
+    else doHarvest(best.o.i, { quiet: true });
+    if (!autoTargets().length) { stopAuto('모두 찾았어요! 이 장의 숨은 지점과 열매를 다 찾았어요 ✓'); return; }
+    auto.nextAt = performance.now() + 620;
+  } });
+}
+/* ============================================================
+   퀘스트 — chapter help / discovery tracker (replaces floating badges)
+   ============================================================ */
+function questItems() {
+  const view = curView(); const out = [];
+  npcState.forEach((st, i) => {
+    const hh = st.def.help; if (!hh) return;
+    const done = G.helped.includes(view.id + ':' + st.def.id);
+    const short = String(st.def.name || '').split(' · ').pop();
+    out.push({ kind: 'help', i: i, done: done, icon: '🤝', title: short + '에게 ' + (MAT_NAMES[hh.mat] || '재료') + ' 나누기', sub: '믿음 +' + (hh.faith || 8) });
+  });
+  const hs = view.hotspots || []; const hf = hs.filter((_, i) => G.found[view.id + ':' + i]).length;
+  if (hs.length) out.push({ kind: 'pins', done: hf >= hs.length, icon: '✦', title: '숨은 지점 찾기', sub: hf + '/' + hs.length });
+  const hv = view.harvest || []; const hvf = hv.filter((_, i) => G.harv[view.id + ':' + i]).length;
+  if (hv.length) out.push({ kind: 'harv', done: hvf >= hv.length, icon: '🌿', title: '숨은 열매 모으기', sub: hvf + '/' + hv.length });
+  return out;
+}
+function updateQuestUI() {
+  if (!btnQuest) return;
+  const qs = questItems(); const left = qs.filter(q => !q.done).length;
+  if (questCount) questCount.textContent = left ? String(left) : '✓';
+  btnQuest.classList.toggle('done', left === 0);
+  btnQuest.setAttribute('aria-label', '퀘스트 · 남은 퀘스트 ' + left + '개');
+  const mi = $('#miQuestCount'); if (mi) mi.textContent = left ? left + '개 남음' : '완료 ✓';
+  if (!questCard.hidden) renderQuestCard();
+}
+function renderQuestCard() {
+  const view = curView(); const qs = questItems();
+  let h = '<button class="fc-x" type="button" data-act="quest-close" aria-label="닫기">×</button>' +
+    '<div class="fc-kicker">퀘스트 · ' + esc((view.num || '') + ' ' + (view.name || '')) + '</div>';
+  if (!qs.length) h += '<p>이 장에는 아직 퀘스트가 없어요.</p>';
+  else {
+    h += '<div class="quest-list">';
+    qs.forEach(q => {
+      h += '<div class="quest-row' + (q.done ? ' done' : '') + '"><span class="q-ic">' + (q.done ? '✓' : q.icon) + '</span><span class="q-body"><b>' + esc(q.title) + '</b><small>' + esc(q.sub) + (q.done ? ' · 완료' : '') + '</small></span>';
+      if (!q.done) h += '<button class="q-go" type="button" data-act="quest-go" data-kind="' + q.kind + '" data-i="' + (q.i == null ? '' : q.i) + '">찾아가기</button>';
+      h += '</div>';
+    });
+    h += '</div>';
+  }
+  questCard.innerHTML = h;
+}
+function positionQuestCard() {
+  if (app.dataset.layout === 'portrait') { questCard.style.left = ''; questCard.style.top = ''; return; }
+  const sr = localRect(stageWrap); const cw = questCard.offsetWidth || 300, chh = questCard.offsetHeight || 220;
+  questCard.style.left = Math.max(8, sr.width - cw - 12) + 'px';
+  questCard.style.top = clamp(70, 8, Math.max(8, sr.height - chh - 8)) + 'px';
+}
+function openQuestCard() {
+  closePinCard(); closeNpcCard();
+  renderQuestCard(); questCard.hidden = false; positionQuestCard();
+  btnQuest.setAttribute('aria-expanded', 'true'); sfx('page');
+}
+function closeQuestCard() {
+  if (questCard.hidden) return;
+  questCard.hidden = true; questCard.innerHTML = ''; btnQuest.setAttribute('aria-expanded', 'false');
+}
+function questGo(kind, i) {
+  closeQuestCard();
+  if (kind === 'help') { onHelpTap(i); return; }
+  const view = curView();
+  if (kind === 'pins') { nextSpot(); return; }
+  if (kind === 'harv') {
+    const hs = view.harvest || []; let best = -1, bd = Infinity;
+    for (let k = 0; k < hs.length; k++) {
+      if (G.harv[view.id + ':' + k]) continue;
+      const d = Math.hypot((hs[k].x - actor.x) / 100 * W, (hs[k].y - actor.y) / 100 * H);
+      if (d < bd) { bd = d; best = k; }
+    }
+    if (best < 0) { toast('이미 다 모았어요 ✓'); return; }
+    if (!G.hasSave) { toast('자유 탐험 중 · 채집은 여정에서 받아요'); return; }
+    if (!actorVisible()) { doHarvest(best, { quiet: true }); return; }
+    const nw = spotWalkPoint(view, best, hs[best]);
+    toast('🌿 ' + hs[best].name + ' 자리로 걸어가요');
+    actorWalkTo(nw.x, nw.y, { after: function () { if (!G.harv[view.id + ':' + best]) doHarvest(best, { quiet: true }); } });
+  }
+}
+
+
+/* ============================================================
+   NPC card & help
+   ============================================================ */
+function positionNpcCard(st) {
+  if (!st) return;
+  if (app.dataset.layout === 'portrait') { npcCard.style.left = ''; npcCard.style.top = ''; return; }
+  const wr = localRect(world), sr = localRect(stageWrap);
+  const cw = npcCard.offsetWidth || 300, chh = npcCard.offsetHeight || 240;
+  const px = (wr.left - sr.left) + wr.width * st.x / 100, py = (wr.top - sr.top) + wr.height * st.y / 100;
+  let left = px - cw / 2, top = py - chh - 40;
+  if (top < 8) top = py + 24;
+  left = clamp(left, 8, Math.max(8, sr.width - cw - 8)); top = clamp(top, 8, Math.max(8, sr.height - chh - 8));
+  npcCard.style.left = left + 'px'; npcCard.style.top = top + 'px';
+}
+function openNpc(i) {
+  const st = npcState[i]; if (!st) return; closePinCard(); npcOpenIdx = i;
+  if (auto.on) stopAuto('자동 탐험을 멈췄어요');
+  renderNpcCard(st); npcCard.hidden = false; positionNpcCard(st); sfx('pluck');
+}
+function closeNpcCard() { if (npcCard.hidden) return; npcCard.hidden = true; npcCard.innerHTML = ''; npcOpenIdx = -1; }
+function renderNpcCard(st, replyIdx) {
+  const view = curView(); const key = view.id + ':' + st.def.id; const done = G.helped.includes(key);
+  let h = '<button class="fc-x" type="button" data-act="npc-close" aria-label="닫기">×</button>' +
+    '<div class="fc-kicker">동행과의 대화</div><h3>' + esc(st.def.name) + '</h3><p>' + esc(st.def.role || '') + '</p>' +
+    '<p>' + esc(npcFill(st.def.greet)) + '</p>';
+  if (replyIdx != null && st.def.replies && st.def.replies[replyIdx]) h += '<blockquote>' + esc(npcFill(st.def.replies[replyIdx].reply)) + '</blockquote>';
+  h += '<div class="choices" style="gap:6px">';
+  (st.def.replies || []).forEach((r, ri) => {
+    h += '<button class="choice" type="button" data-act="npc-reply" data-i="' + ri + '" style="min-height:44px;padding:7px 9px"><span class="ctext" style="font-size:13px">' + esc(r.label) + '</span></button>';
+  });
+  h += '</div>';
+  if (st.def.help) {
+    const hh = st.def.help, matName = MAT_NAMES[hh.mat] || '재료';
+    h += done ? '<p class="verse" style="margin:8px 0 0">🤝 ' + esc(npcFill(hh.thanks || '고마워요!')) + '</p>'
+      : '<button class="btn-primary" type="button" data-act="npc-help" style="margin-top:8px">🤝 도와주기 · ' + esc(matName) + ' 나누기 (믿음 +' + (hh.faith || 8) + ')</button>';
+  }
+  npcCard.innerHTML = h;
+}
+function npcReply(ri) {
+  const st = npcState[npcOpenIdx]; if (!st) return; const r = (st.def.replies || [])[ri]; if (!r) return;
+  if (G.hasSave) { const d = applyFx(r.fx || {}); showFloats(d); G.journal.push({ kind: 'npc', ch: curView().id, title: st.def.name, choice: r.label, result: r.reply, verse: '' }); saveAll(); renderHUD(); updateBadges(); }
+  sfx('pluck'); renderNpcCard(st, ri); positionNpcCard(st);
+}
+function onHelpTap(i) {
+  const st = npcState[i]; if (!st || !st.def.help) return;
+  const key = curView().id + ':' + st.def.id;
+  if (G.helped.includes(key)) { toast('이미 도와드린 이웃이에요'); return; }
+  closePinCard(); closeNpcCard();
+  const t = nearestOnWalk(curView().id, st.x, st.y);
+  if (actorVisible()) actorWalkTo(t.x, t.y, { after: function () { finishHelp(i, key); } });
+  else finishHelp(i, key);
+}
+function finishHelp(i, key) {
+  const st = npcState[i]; if (!st) return; const help = st.def.help;
+  if (!G.hasSave) { npcSay(st, help.thanks); return; }
+  if (!(G.basket[help.mat] > 0)) {
+    toast('바구니에 ' + (MAT_NAMES[help.mat] || '나눌 재료') + '이(가) 없어요 · 초록빛 열매를 먼저 거두세요'); sfx('error');
+    if (actorVisible()) playActorAction('step', '아직 나눌 것이 없어요…');
+    return;
+  }
+  G.basket[help.mat]--; if (!G.basket[help.mat]) delete G.basket[help.mat];
+  G.helped.push(key);
+  const d = applyFx({ faith: help.faith || 8 });
+  npcSay(st, help.thanks, 5000); sfx('harp');
+  if (actorVisible()) playActorAction('share', '나눔이 통했어요!');
+  G.journal.push({ kind: 'help', ch: curView().id, title: st.def.name, choice: '🤝 도와주기', result: help.thanks, verse: '' });
+  saveAll(); renderHUD(); showFloats(d); updateHelpBadges(); updateBadges();
+  if (npcOpenIdx === i) renderNpcCard(st);
+  if (G.tab === 'bag' || G.tab === 'journal') renderPanel();
+  toast('🤝 ' + st.def.name.split(' · ').pop() + ' 도움 · 믿음 +' + (d.faith || 0) + ' · 내가 도운 사람들 ' + G.helped.length + '명');
+}
+
+/* ============================================================
+   divine voice
+   ============================================================ */
+let divineTimer = 0, divineKey = '';
+function hideDivine() { divineKey = ''; clearTimeout(divineTimer); if (divine.hidden) return; divine.classList.remove('on'); setTimeout(() => { if (!divine.classList.contains('on')) divine.hidden = true; }, 420); }
+function showDivine(d, key) {
+  if (!d) return; divineKey = key || '';
+  divSay.textContent = '“' + d.say + '”'; divRef.textContent = d.ref || '';
+  divine.hidden = false; divine.classList.remove('on'); void divine.offsetWidth; divine.classList.add('on');
+  clearTimeout(divineTimer);
+  divineTimer = setTimeout(() => { divine.classList.remove('on'); setTimeout(() => { if (!divine.classList.contains('on')) divine.hidden = true; }, 900); }, 4600);
+  sndDuck(true, 4200); setTimeout(() => sfx('divine'), 120);
+}
+function sceneCues() {
+  if (G.phase !== 'scene') return;
+  const ch = curChapter(), sc = ch.scenes[G.scene]; if (!sc) return; const k = G.ch + '-' + G.scene;
+  if (sc.divine && !_seenDivine[k]) { _seenDivine[k] = 1; setTimeout(() => { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === k) showDivine(sc.divine, 'c' + k); }, 520); }
+  if (sc.thud && !_seenCue['t' + k]) { _seenCue['t' + k] = 1; setTimeout(() => { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === k) sfx('thud'); }, 420); }
+  if (sc.langChaos && !_seenCue['l' + k]) { _seenCue['l' + k] = 1; setTimeout(() => { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === k) startLangChaos(); }, 560); }
+}
+/* ============================================================
+   서막 · 천지창조 — cinematic opening engine
+   auto-advancing beats · dark-scrim subtitles · Canvas 2D particles (zero WebGL)
+   ============================================================ */
+const PRO_BEAT_MS = [6200, 5000, 5200];
+const PRO_DARK_SWITCH = 2600;
+let proAutoRaf = 0, proSwapT = 0, proPartBeat = -1, proPartRaf = 0, proParts = [];
+let proVidState = 0;
+function proReduce() {
+  if (G.prefs.reduce) return true;
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+}
+function proBeatMs(i) { return PRO_BEAT_MS[clamp(i | 0, 0, PROLOGUE_BEATS.length - 1)] || 5000; }
+function syncProBeatAttr() {
+  app.dataset.probeat = G.phase === 'prologue' ? String(clamp(G.proBeat | 0, 0, PROLOGUE_BEATS.length - 1)) : '';
+}
+function renderProSub(showSecond) {
+  const sub = $('#proSub'); if (!sub) return;
+  const on = G.phase === 'prologue'; sub.hidden = !on; if (!on) return;
+  const i = clamp(G.proBeat | 0, 0, PROLOGUE_BEATS.length - 1), b = PROLOGUE_BEATS[i] || {};
+  const segA = $('#proSegA'), segB = $('#proSegB'); if (!segA || !segB) return;
+  const dots = $('#proDots'); if (dots) { let d = ''; for (let k = 0; k < PROLOGUE_BEATS.length; k++) d += '<i class="' + (k === i ? 'on' : '') + '"></i>'; dots.innerHTML = d; }
+  const nb = $('#btnProNext'); if (nb) nb.textContent = i < PROLOGUE_BEATS.length - 1 ? '다음 →' : '피규어 고르기 →';
+  const bar = $('#proBar'); if (bar) bar.style.transform = 'scaleX(0)';
+  if (i === 0 && b.open) {
+    /* Beat 1 starts in pure darkness (창 1:1–2) and blooms into “빛이 있으라” (창 1:3) */
+    segA.innerHTML = '<p class="pro-main">' + esc(b.open.text) + '</p><p class="pro-sub">' + esc(b.open.sub || '') + '</p>';
+    segB.innerHTML = '<p class="pro-main pro-say">“' + esc(b.say || '') + '”</p><p class="pro-sub">' + esc(b.text || '') + (b.ref ? ' · ' + esc(b.ref) : '') + '</p>';
+    segA.classList.toggle('show', !showSecond); segB.classList.toggle('show', !!showSecond);
+  } else {
+    segA.classList.remove('show'); segA.innerHTML = '';
+    segB.innerHTML = (b.say ? '<p class="pro-main pro-say">“' + esc(b.say) + '”</p>' : '') +
+      '<p class="pro-sub">' + esc(b.text || '').replace(/\n/g, '<br>') + (b.ref ? ' · ' + esc(b.ref) : '') + '</p>';
+    segB.classList.remove('show'); void segB.offsetWidth; segB.classList.add('show');
+  }
+}
+function proStopAuto() { if (proAutoRaf) { cancelAnimationFrame(proAutoRaf); proAutoRaf = 0; } clearTimeout(proSwapT); proSwapT = 0; }
+function proStartAuto() {
+  proStopAuto();
+  if (G.phase !== 'prologue') return;
+  const beat = G.proBeat | 0, dur = proBeatMs(beat), t0 = performance.now();
+  const bar = $('#proBar');
+  if (beat === 0) proSwapT = setTimeout(function () { if (G.phase === 'prologue' && (G.proBeat | 0) === 0) renderProSub(true); }, PRO_DARK_SWITCH);
+  const step = function (t) {
+    if (G.phase !== 'prologue' || (G.proBeat | 0) !== beat) { proAutoRaf = 0; return; }
+    const p = clamp((t - t0) / dur, 0, 1);
+    if (bar) bar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+    if (p >= 1) { proAutoRaf = 0; proNext(); return; }
+    proAutoRaf = requestAnimationFrame(step);
+  };
+  proAutoRaf = requestAnimationFrame(step);
+}
+/* opening media: mini-app plays the animated WebP; the PC build plays video/creation_opening.mp4 and falls back to the WebP */
+function syncProMedia(on) {
+  const anim = $('#proAnim'), video = $('#proVideo');
+  if (anim) {
+    if (on) { const src = 'bg/creation_opening.webp'; if (anim.getAttribute('src') !== src) anim.src = src; }
+    anim.hidden = !on;
+  }
+  if (!video) return;
+  if (!video._bound) {
+    video._bound = true;
+    const fail = function () { proVidState = 2; video.hidden = true; if (anim) anim.hidden = !(G.phase === 'prologue'); };
+    video.addEventListener('error', fail, true);
+    const srcEl = video.querySelector('source'); if (srcEl) srcEl.addEventListener('error', fail);
+    video.addEventListener('loadeddata', function () { proVidState = 1; });
+  }
+  if (on) {
+    if (proVidState !== 2) {
+      video.hidden = false; if (anim) anim.hidden = true;
+      try { const pr = video.play(); if (pr && pr.catch) pr.catch(function () { if (proVidState !== 1) { proVidState = 2; video.hidden = true; if (anim) anim.hidden = !(G.phase === 'prologue'); } }); } catch (e) { proVidState = 2; video.hidden = true; if (anim) anim.hidden = false; }
+    }
+  } else { try { video.pause(); } catch (e) {} }
+}
+function syncProStage() {
+  const on = G.phase === 'prologue';
+  syncProBeatAttr();
+  const fx = $('#proFx'); if (fx) fx.hidden = !on;
+  syncProMedia(on);
+  const sub = $('#proSub'); if (sub) sub.hidden = !on;
+  if (!on) { proStopAuto(); proPartsStop(); }
+}
+/* ---------- prologue particles: lightweight Canvas 2D (works on Android WebView, no WebGL) ---------- */
+function proCanvasSize() {
+  const cv = $('#proCanvas'); if (!cv) return;
+  const cw = Math.max(1, world.clientWidth || 1), ch = Math.max(1, world.clientHeight || 1);
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+  const w = Math.round(cw * dpr), h = Math.round(ch * dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+}
+function proPartsInit(beat) {
+  proPartBeat = beat; proCanvasSize();
+  const cv = $('#proCanvas'); if (!cv) return; const r = rnd;
+  proParts = [];
+  if (beat === 0) {
+    for (let k = 0; k < 44; k++) proParts.push({ t: 0, x: r(0, 1), y: r(0, 0.46), s: r(0.7, 2.1), ph: r(0, 6.28), sp: r(0.9, 2.6), a: r(0.35, 0.95) });
+    for (let k = 0; k < 38; k++) proParts.push({ t: 1, x: r(0, 1), y: r(0.52, 0.97), s: r(0.5, 1.6), ph: r(0, 6.28), sp: r(0.6, 2.0), vx: r(-0.014, 0.014) });
+  } else if (beat === 1) {
+    for (let k = 0; k < 58; k++) proParts.push({ t: 1, x: r(0, 1), y: r(0.42, 0.97), s: r(0.5, 1.9), ph: r(0, 6.28), sp: r(0.5, 2.2), vx: r(-0.022, 0.022), c: r(0, 1) });
+    for (let k = 0; k < 12; k++) proParts.push({ t: 2, x: r(0, 1), y: r(0.3, 0.8), s: r(26, 70), ph: r(0, 6.28), sp: r(0.25, 0.6), vx: r(-0.012, 0.012), a: r(0.05, 0.12) });
+  } else {
+    for (let k = 0; k < 52; k++) proParts.push({ t: 3, x: r(0.04, 0.96), y: r(0, 1), s: r(0.8, 2.8), ph: r(0, 6.28), sp: r(0.5, 1.4), vy: r(0.16, 0.34), vx: r(-0.01, 0.01), a: r(0.4, 0.95) });
+  }
+}
+function proPartsStop() { if (proPartRaf) cancelAnimationFrame(proPartRaf); proPartRaf = 0; }
+function proPartsStart(beat) {
+  proPartsStop();
+  const cv = $('#proCanvas'); if (!cv) return;
+  const ctx = cv.getContext && cv.getContext('2d'); if (!ctx) return;
+  proPartsInit(beat);
+  if (proReduce()) { ctx.clearRect(0, 0, cv.width, cv.height); return; }
+  const t0 = performance.now();
+  const draw = function (t) {
+    if (G.phase !== 'prologue' || (G.proBeat | 0) !== beat || proReduce()) { proPartRaf = 0; return; }
+    const el = (t - t0) / 1000, Wd = cv.width, Hd = cv.height, kk = Wd / 900;
+    ctx.clearRect(0, 0, Wd, Hd);
+    for (let i = 0; i < proParts.length; i++) {
+      const p = proParts[i];
+      if (p.t === 0) {                 /* twinkling stars (beat 1) */
+        const a = p.a * Math.pow(Math.max(0, Math.sin(el * p.sp * 1.7 + p.ph)), 2) + 0.05;
+        ctx.globalAlpha = a; ctx.fillStyle = '#fff3cc';
+        ctx.beginPath(); ctx.arc(p.x * Wd, p.y * Hd, (p.s * kk) + 0.35, 0, 6.2832); ctx.fill();
+      } else if (p.t === 1) {          /* ocean shimmer / sparkling water glints (beat 1 & 2) */
+        const px = (((p.x + el * p.vx) % 1) + 1) % 1;
+        const a = Math.pow(Math.max(0, Math.sin(el * p.sp * 1.9 + p.ph)), 3) * 0.85 + 0.05;
+        const w = (8 + p.s * 13) * kk, h = 1.1 + p.s * 0.55;
+        ctx.globalAlpha = a; ctx.fillStyle = (p.c != null && p.c > 0.6) ? '#ffe9b8' : '#d9f0ff';
+        ctx.beginPath(); ctx.ellipse(px * Wd, p.y * Hd, w / 2, h, 0, 0, 6.2832); ctx.fill();
+      } else if (p.t === 2) {          /* drifting mist puffs (beat 2) */
+        const px = ((((p.x + el * p.vx) % 1.2) + 1.2) % 1.2) - 0.1;
+        ctx.globalAlpha = p.a;
+        const g = ctx.createRadialGradient(px * Wd, p.y * Hd, 0, px * Wd, p.y * Hd, p.s * kk);
+        g.addColorStop(0, 'rgba(232,244,255,.9)'); g.addColorStop(1, 'rgba(232,244,255,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px * Wd, p.y * Hd, p.s * kk, 0, 6.2832); ctx.fill();
+      } else {                         /* rising golden breath-of-life motes (beat 3) */
+        const prog = ((el * p.vy + p.ph * 0.16) % 1);
+        const yy = 1.02 - prog * 0.8;
+        const px = p.x + Math.sin(el * p.sp * 2 + p.ph) * 0.02 + p.vx * prog;
+        const fade = Math.sin(prog * Math.PI);
+        ctx.globalAlpha = p.a * (0.15 + 0.85 * fade);
+        ctx.fillStyle = '#ffd98c';
+        ctx.beginPath(); ctx.arc(px * Wd, yy * Hd, p.s * kk, 0, 6.2832); ctx.fill();
+        ctx.globalAlpha *= 0.32; ctx.fillStyle = '#fff2cf';
+        ctx.beginPath(); ctx.arc(px * Wd, yy * Hd, p.s * kk * 2.6, 0, 6.2832); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    proPartRaf = requestAnimationFrame(draw);
+  };
+  proPartRaf = requestAnimationFrame(draw);
+}
+function proBeatFx() {
+  if (G.phase !== 'prologue') return;
+  if (G._proFx === G.proBeat) return; G._proFx = G.proBeat;
+  hideDivine();               /* the bottom-scrim subtitle replaces the old #divine quote during the opening */
+  syncProBeatAttr();
+  const fx = $('#proFx'); if (fx) { fx.classList.remove('beat-in'); void fx.offsetWidth; if (!proReduce()) fx.classList.add('beat-in'); }
+  renderProSub(false);
+  proStartAuto();
+  proPartsStart(clamp(G.proBeat | 0, 0, PROLOGUE_BEATS.length - 1));
+}
+
+/* ============================================================
+   flow
+   ============================================================ */
+function newRunFlow() {
+  closeMenu(); closePinCard(); closeNpcCard(); hideDivine();
+  G.phase = 'prologue'; G.proBeat = 0; G._proFx = -1; G.tab = 'story'; renderAll(); proBeatFx();
+}
+function startNewRun(trait) {
+  if (!TRAITS[trait]) return;
+  const t = TRAITS[trait], st = t.stats || { hp: 60, food: 60, faith: 60 };
+  G.trait = trait; G.hp = st.hp; G.food = st.food; G.faith = st.faith;
+  G.items = []; G.used = []; G.journal = []; G.flags = {}; G.ifs = []; G.helped = []; G.basket = {}; G.harv = {};
+  G.found = {}; G.npcs = []; G.tags = { kind: 0, bold: 0, faith: 0, wise: 0 }; G.picks = 0;
+  G.ch = 0; G.scene = 0; G.pending = null; G.pendingDelta = null; G.completed = false; G.hasSave = true; G.snap = null;
+  if (t.start && ITEMS[t.start] && !G.items.includes(t.start)) G.items.push(t.start);
+  enterChapter(0);
+  toast('새 여정을 시작합니다 · ' + t.name);
+  sfx('bell');
+}
+function pickTrait(k) { startNewRun(k); }
+function enterChapter(ch) {
+  G.ch = clamp(ch | 0, 0, CHAPTERS.length - 1); G.scene = 0; G.pending = null; G.pendingDelta = null; G.phase = 'intro'; G.tab = 'story';
+  G.snap = { hp: G.hp, food: G.food, faith: G.faith, items: G.items.slice(), used: G.used.slice(), journalLen: G.journal.length, tags: Object.assign({}, G.tags), picks: G.picks, flags: Object.assign({}, G.flags) };
+  closePinCard(); closeNpcCard(); hideDivine(); saveAll(); renderAll();
+}
+function beginChapter() { if (G.phase !== 'intro') return; G.phase = 'scene'; sfx('pluck'); saveAll(); renderAll(); sceneCues(); }
+function choose(id) {
+  if (G.phase !== 'scene' || G.tab !== 'story') return;
+  const c = getChoice(id); if (!c) return;
+  if (c.ifId) { openIf(c.ifId); return; }
+  const sc = curScene(), ch = curChapter(); sfx('pluck');
+  const actual = applyFx(c.fx); let gotItem = null;
+  if (c.item && !G.items.includes(c.item) && !G.used.includes(c.item)) { G.items.push(c.item); gotItem = c.item; }
+  if (c.tag && G.tags[c.tag] != null) G.tags[c.tag]++;
+  if (c.flag && FLAGS[c.flag]) G.flags[c.flag] = (G.flags[c.flag] || 0) + 1;
+  G.picks++; G.pending = id; G.pendingDelta = { fx: actual, item: gotItem };
+  G.journal.push({ kind: 'choice', ch: ch.id, scene: G.scene, title: sc.title, choice: c.text, result: c.result, verse: c.verse || '' });
+  G.phase = 'result'; saveAll(); closePinCard(); closeNpcCard();
+  renderAll(); showFloats(actual, gotItem); updateBadges();
+  const hard = ((c.fx && c.fx.hp) || 0) <= -8;
+  const kind = hard ? 'step' : (c.req && c.req.trait) ? actorActionForTrait() : (c.tag === 'kind' ? 'share' : c.tag === 'faith' ? 'pray' : c.tag === 'wise' ? actorActionForTrait() : 'hop');
+  playActorAction(kind, hard ? actorLine('hard') : actorLine('choice'));
+  syncBgm();
+}
+function advance() {
+  if (G.phase !== 'result') return;
+  if (G.tab !== 'story') { G.tab = 'story'; }
+  if (G.hp <= 0 || G.food <= 0 || G.faith <= 0) { G.phase = 'crisis'; saveAll(); renderAll(); return; }
+  const ch = curChapter();
+  if (G.scene < ch.scenes.length - 1) {
+    warmTransition(() => { G.scene++; G.pending = null; G.pendingDelta = null; G.phase = 'scene'; G.tab = 'story'; closeNpcCard(); saveAll(); renderAll(); sceneCues(); });
+  } else if (G.ch < CHAPTERS.length - 1) {
+    const nx = CHAPTERS[G.ch + 1];
+    if (nx._book !== ch._book) { warmTransition(() => { finishBook(); }); }      /* 책 경계 → 완주 체크포인트 */
+    else { warmTransition(() => { enterChapter(G.ch + 1); }); }
+  } else {
+    finishBook();
+  }
+}
+function finishBook() {
+  /* 제N권 완주 체크포인트. 다음 책이 registry 에 있으면 '다음 권으로 이어 걷기' 버튼이 열립니다.
+     (최종 엔딩/천국·지옥 장면은 data/endings.js 의 미래 모듈 · 현재 비활성) */
+  G.completed = true; G.phase = 'checkpoint'; G.tab = 'story'; G.pending = null; G.pendingDelta = null;
+  G.resumePhase = 'checkpoint'; closePinCard(); closeNpcCard(); hideDivine(); saveAll(); renderAll(); syncBgm(); sfx('harp');
+}
+function finishGenesis() { finishBook(); }
+function retryChapter() {
+  const s = G.snap;
+  if (s) {
+    G.hp = Math.max(s.hp, 25); G.food = Math.max(s.food, 25); G.faith = Math.max(s.faith, 25);
+    G.items = (s.items || []).slice(); G.used = (s.used || []).slice(); G.journal = G.journal.slice(0, s.journalLen || G.journal.length);
+    G.tags = Object.assign({ kind: 0, bold: 0, faith: 0, wise: 0 }, s.tags || {}); G.picks = s.picks | 0; G.flags = Object.assign({}, s.flags || {});
+  } else { G.hp = Math.max(G.hp, 40); G.food = Math.max(G.food, 40); G.faith = Math.max(G.faith, 40); }
+  G.scene = 0; G.pending = null; G.pendingDelta = null; G.phase = 'scene'; G.tab = 'story';
+  saveAll(); renderAll(); sceneCues(); toast('이 장의 처음으로 돌아왔습니다');
+}
+function warmTransition(fn) {
+  if (G.prefs.reduce) { fn(); return; }
+  sceneFade.classList.add('on');
+  setTimeout(() => { fn(); requestAnimationFrame(() => sceneFade.classList.remove('on')); }, 340);
+}
+function proNext() {
+  if (G.phase !== 'prologue') return; sfx('pluck');
+  proStopAuto();
+  if ((G.proBeat | 0) < PROLOGUE_BEATS.length - 1) { G.proBeat = (G.proBeat | 0) + 1; G._proFx = -1; renderPanel(); proBeatFx(); }
+  else { hideDivine(); warmTransition(function () { G.phase = 'pick'; G._proFx = -1; renderAll(); }); }
+}
+function proSkip() { if (G.phase !== 'prologue') return; proStopAuto(); hideDivine(); G.phase = 'pick'; G._proFx = -1; renderAll(); }
+function resumeSaved() {
+  if (!G.hasSave) { G.phase = 'title'; renderAll(); return; }
+  let ph = G.resumePhase || 'scene';
+  if (!['intro', 'scene', 'result', 'crisis', 'checkpoint'].includes(ph)) ph = G.completed ? 'checkpoint' : 'scene';
+  if (ph === 'result' && !G.pending) ph = 'scene';
+  G.phase = ph; G.tab = 'story'; hideDivine(); closeMenu(); renderAll(); if (ph === 'scene') sceneCues();
+}
+function enterExplore(ch, back) {
+  if (G.phase !== 'explore') G.exploreBack = back || G.phase || 'title';
+  G.exploreCh = clamp(ch | 0, 0, VIEWS.length - 1); G.phase = 'explore'; G.tab = 'story';
+  closePinCard(); closeNpcCard(); closeMenu(); hideDivine(); renderAll();
+}
+function exitExplore() {
+  let back = G.exploreBack;
+  if (!back || back === 'explore') back = 'title';
+  if (['intro', 'scene', 'result', 'crisis'].includes(back) && !G.hasSave) back = 'title';
+  if (back === 'checkpoint' && !G.hasSave) back = 'title';
+  G.phase = back; G.tab = 'story'; renderAll();
+}
+function wipeSave() {
+  try { localStorage.removeItem(LSK.save); } catch (e) {}
+  G.hasSave = false; G.trait = null; G.hp = G.food = G.faith = 0; G.ch = 0; G.scene = 0; G.pending = null; G.pendingDelta = null; G.snap = null;
+  G.flags = {}; G.ifs = []; G.helped = []; G.basket = {}; G.harv = {}; G.items = []; G.used = []; G.journal = []; G.found = {}; G.npcs = [];
+  G.picks = 0; G.completed = false; G.tags = { kind: 0, bold: 0, faith: 0, wise: 0 }; G.resumePhase = 'scene'; G.phase = 'title'; G.tab = 'story';
+  closeMenu(); renderAll(); toast('저장된 여정을 지웠습니다');
+}
+function resumeLabel() {
+  if (G.resumePhase === 'checkpoint' || G.completed) return '이어하기 · 제1권 창세기 완주';
+  const ch = CHAPTERS[clamp(G.ch, 0, CHAPTERS.length - 1)];
+  const where = { intro: '장 시작', result: '결과', crisis: '기운 회복', scene: '장면 ' + (G.scene + 1) + '/' + ch.scenes.length }[G.resumePhase] || '장면 ' + (G.scene + 1) + '/' + ch.scenes.length;
+  return '이어하기 · ' + ch.num + ' ' + ch.name + ' · ' + where;
+}
+
+/* ============================================================
+   panel content
+   ============================================================ */
+function ifCount() { return IF_ORDER.filter(id => G.ifs.includes(id)).length; }
+function earnedFlags() { return Object.keys(FLAGS).filter(k => !!G.flags[k]); }
+function helpedNames() {
+  const out = [];
+  for (const key of G.helped) {
+    const ix = key.indexOf(':'); const chId = key.slice(0, ix), nid = key.slice(ix + 1);
+    const view = VIEW_BY_ID[chId]; const d = view && (view.npcs || []).find(n => n.id === nid);
+    if (d) out.push(d.name.split(' · ').pop());
+  }
+  return out;
+}
+function basketCount() { let n = 0; for (const k in G.basket) n += G.basket[k] | 0; return n; }
+function updateBadges() {
+  badgeBag.textContent = G.items.length ? String(G.items.length) : '';
+  badgeJournal.textContent = G.journal.length ? (G.journal.length > 99 ? '99+' : String(G.journal.length)) : '';
+  const mi = $('#miIfCount'); if (mi) mi.textContent = ifCount() + '/' + IF_ORDER.length;
+}
+function booksHubHTML(plannedOnly) {
+  let h = '<div class="hub">';
+  BOOKLIST.forEach(b => {
+    const def = window.CLAY.byId[b.id];
+    if (b.status === 'ready' && def) {
+      if (plannedOnly) return;
+      const nSc = def.chapters.reduce((a, c) => a + c.scenes.length, 0);
+      const numLabel = String(b.label || '').split('·')[0].trim() || ('제' + b.order + '권');
+      h += '<div class="book-card"><div><div class="bc-num">' + esc(numLabel) + '</div><strong>' + esc(def.num) + '</strong>' +
+        '<div class="bc-note">' + esc(b.note || def.note || '') + ' · ' + def.chapters.length + '개 장 · ' + nSc + '장면</div></div><span class="bc-ok">✓ 완결</span></div>';
+    } else if (b.status === 'planned') {
+      const numLabel = String(b.label || '').split('·')[0].trim() || '다음 권';
+      h += '<div class="book-card planned" aria-disabled="true"><div><div class="bc-num">' + esc(numLabel) + '</div><strong>' + esc(b.num) + '</strong>' +
+        '<div class="bc-note">' + esc(b.note || '준비 중') + ' · 곧 이야기가 이어집니다</div></div><span class="bc-wait">준비 중</span></div>';
+    }
+  });
+  h += '</div>'; return h;
+}
+function titleHTML() {
+  let h = '<div class="title-logo"><div class="tl-k">ROUNDED CLAY EDITION · 16:9</div><h1>성경 3D 생존 RPG</h1>' +
+    '<div class="tl-sub">클레이 완결판 · 제1권 창세기 1–50장</div></div>';
+  h += '<p class="title-lead">둥글둥글 찰흙으로 빚은 디오라마 위를 걸으며, 창세기 1장 천지창조부터 50장 요셉의 유언까지 — '
+    + CHAPTERS.length + '개 장 · ' + TOTAL_SCENES + '개 장면의 선택을 직접 써 내려가는 이야기.</p>';
+  if (G.hasSave) h += '<button class="btn-primary" type="button" data-act="resume" id="btnResume">▶ ' + esc(resumeLabel()) + '</button><div style="height:8px"></div>';
+  h += '<button class="' + (G.hasSave ? 'btn-ghost' : 'btn-primary') + '" type="button" data-act="newrun" id="btnNewRun">✦ 새 여정 시작</button>';
+  h += '<div class="btn-row"><button class="btn-ghost" type="button" data-act="explore" id="btnExploreTitle">🧭 장면 자유 탐험</button>' +
+    '<button class="btn-ghost" type="button" data-act="ifbook" id="btnIfTitle">📖 만약의 선택 <b style="color:var(--gold-hi)">' + ifCount() + '/' + IF_ORDER.length + '</b></button></div>';
+  h += '<hr class="divider"><div class="p-kicker">성경 권 허브</div>' + booksHubHTML(false);
+  h += '<div class="keys-help"><b>PC 키보드</b> — <kbd>1</kbd>~<kbd>5</kbd> 선택 · <kbd>Space</kbd>/<kbd>Enter</kbd> 계속 · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>/방향키 이동 · <kbd>M</kbd> 소리 · <kbd>J</kbd> 일지 · <kbd>B</kbd> 가방<br><b>터치·마우스</b> — ✦ 핀·동행 탭, 흙길 탭 이동 · 자동 탐험 ▶ · 지나가면 숨은 열매를 주워요</div>';
+  return h;
+}
+function pickHTML() {
+  let h = '<div class="p-kicker">새 여정 · 피규어 선택</div><div class="p-title">어떤 클레이 피규어로 걸을까요?</div>' +
+    '<div class="p-sub">피규어마다 시작 능력치와 열리는 선택지가 달라요. 5종 피규어는 무대 위를 걷는 클레이 인형으로 그대로 등장합니다.</div><div class="trait-list">';
+  TRAIT_KEYS.forEach((k, i) => {
+    const t = TRAITS[k];
+    h += '<button class="trait-card" type="button" data-act="pick-trait" data-trait="' + k + '"><img src="chars/char_' + k + '.webp" alt="">' +
+      '<span class="tc-body"><span class="tc-name">' + esc(t.name) + '<span class="tc-tag">' + esc(t.tag || '') + '</span></span>' +
+      '<span class="tc-desc">' + esc(t.desc || '') + '</span>' +
+      '<span class="tc-stats"><span>생명 <b>' + t.stats.hp + '</b></span><span>식량 <b>' + t.stats.food + '</b></span><span>믿음 <b>' + t.stats.faith + '</b></span></span></span></button>';
+  });
+  h += '</div><div style="height:10px"></div><button class="btn-ghost" type="button" data-act="to-title">← 돌아가기</button>';
+  return h;
+}
+function prologueHTML() {
+  const i = clamp(G.proBeat | 0, 0, PROLOGUE_BEATS.length - 1), b = PROLOGUE_BEATS[i] || {};
+  let dots = ''; for (let k = 0; k < PROLOGUE_BEATS.length; k++) dots += '<i class="' + (k === i ? 'on' : '') + '"></i>';
+  return '<div class="pro-screen"><button class="pro-skip" type="button" data-act="pro-skip" aria-label="서막 건너뛰기">건너뛰기 <span>›</span></button>' +
+    '<div class="pro-body"><div class="pro-kicker">서막 · 천지창조</div>' +
+    '<p class="pro-text">' + esc(b.text).replace(/\n/g, '<br>') + '</p>' +
+    (b.say ? '<p class="pro-say">“' + esc(b.say) + '”<small>' + esc(b.ref || '') + '</small></p>' : '') +
+    '<div class="pro-dots" aria-hidden="true">' + dots + '</div>' +
+    '<button class="btn-primary pro-next" type="button" data-act="pro-next">' + (i < PROLOGUE_BEATS.length - 1 ? '다음 →' : '피규어 고르기 →') + '</button></div></div>';
+}
+function introHTML() {
+  const ch = curChapter();
+  return '<div class="pill-row"><span class="mini-pill">' + esc(ch.num) + '</span><span class="mini-pill"><b>' + esc(ch.sub || '') + '</b></span><span class="mini-pill">' + esc(ch.role || '') + '</span></div>' +
+    '<div class="p-title">' + esc(ch.name) + '</div>' +
+    (ch.verse ? '<blockquote class="verse">' + esc(ch.verse) + '</blockquote>' : '') +
+    '<p class="p-text">' + esc(ch.intro || '') + '</p>' +
+    '<p class="p-text small">💡 ' + esc(ch.tip || '') + '</p>' +
+    '<button class="btn-primary" type="button" data-act="begin" id="btnBegin">' + esc(ch.num) + ' 여정 시작 →</button>';
+}
+function sceneHTML() {
+  const ch = curChapter(), sc = ch.scenes[G.scene]; if (!sc) return '';
+  let h = '<div class="p-kicker">' + esc(ch.num) + ' · ' + esc(ch.name) + ' <span style="color:var(--ink-mute);font-weight:500">— 장면 ' + (G.scene + 1) + '/' + ch.scenes.length + '</span></div>';
+  h += '<div class="p-title">' + esc(sc.title) + '</div>';
+  if (sc.divine) h += '<div class="mini-pill" style="margin-bottom:8px">🕊 “' + esc(sc.divine.say) + '” <b>' + esc(sc.divine.ref || '') + '</b></div>';
+  (sc.echoes || []).forEach(e => { if (G.flags[e.flag]) h += '<div class="echo-box"><b>앞선 선택이 떠올라요</b>' + esc(e.text) + '</div>'; });
+  h += '<p class="p-text">' + esc(sc.text) + '</p>';
+  const vc = visibleChoices(sc);
+  h += '<div class="choices" id="choices">';
+  vc.forEach((c, idx) => {
+    const isIf = c.tag === 'if'; const isTrait = c.req && c.req.trait && c.req.trait === G.trait;
+    h += '<button class="choice' + (isIf ? ' if' : '') + (isTrait ? ' trait' : '') + '" type="button" data-choice="' + c._id + '">' +
+      '<span class="cnum">' + (idx + 1) + '</span><span class="cbody"><span class="ctext">' + esc(c.text) + '</span>' +
+      (c.hint ? '<span class="chint">' + esc(c.hint) + '</span>' : '') + '</span></button>';
+  });
+  h += '</div>';
+  return h;
+}
+function deltaHTML(d) {
+  if (!d) return '';
+  const fx = d.fx || {}; let out = '';
+  const names = { hp: '생명', food: '식량', faith: '믿음' };
+  for (const k of ['hp', 'food', 'faith']) { if (fx[k]) out += '<span class="delta ' + (fx[k] > 0 ? 'up' : 'down') + '">' + (fx[k] > 0 ? '▲ ' : '▼ ') + names[k] + ' ' + Math.abs(fx[k]) + '</span>'; }
+  if (d.item && ITEMS[d.item]) out += '<span class="delta item">✦ ' + esc(ITEMS[d.item].name) + '</span>';
+  if (!out) out = '<span class="delta zero">마음에 남은 한 장면</span>';
+  return '<div class="delta-row">' + out + '</div>';
+}
+function advanceLabel() {
+  const ch = curChapter();
+  if (G.scene < ch.scenes.length - 1) return '다음 장면 →';
+  if (G.ch < CHAPTERS.length - 1) { const nx = CHAPTERS[G.ch + 1]; return nx.num + ' · ' + nx.name + ' →'; }
+  return '제1권 · 창세기 완주 보기 →';
+}
+function resultHTML() {
+  const c = getChoice(G.pending); if (!c) return sceneHTML();
+  let h = '<div class="result-head"><span class="tag">' + esc(tagLabel(c)) + '</span><span class="rq">' + esc(c.text) + '</span></div>';
+  h += '<p class="p-text">' + esc(c.result || '') + '</p>';
+  if (c.verse) h += '<blockquote class="verse">' + esc(c.verse) + '</blockquote>';
+  h += deltaHTML(G.pendingDelta);
+  h += '<button class="btn-primary" type="button" data-act="advance" id="btnAdvance">' + esc(advanceLabel()) + '</button>';
+  return h;
+}
+function crisisHTML() {
+  return '<div class="p-kicker">기운이 다했습니다</div><div class="p-title">숨을 고르고, 이 장의 처음으로</div>' +
+    '<p class="p-text">생명·식량·믿음 중 하나가 바닥에 닿았어요. 쓰러진 자리는 이 장의 시작 지점입니다. 마음을 다잡고 다시 걸어가요.</p>' +
+    '<button class="btn-primary" type="button" data-act="retry" id="btnRetry">이 장의 처음으로 돌아가기</button>';
+}
+function checkpointHTML() {
+  const ch = curChapter(); const book = (window.CLAY.byId && window.CLAY.byId[ch._book]) || REG_BOOKS[0] || {};
+  const bookIdx = Math.max(0, REG_BOOKS.indexOf(book));
+  const cl = book.closing || {};
+  const got = earnedFlags(), hn = helpedNames(), gotIfs = IF_ORDER.filter(id => G.ifs.includes(id));
+  const nextCh = CHAPTERS[G.ch + 1] || null; const hasNext = !!nextCh && nextCh._book !== ch._book;
+  const bookChs = CHAPTERS.filter(c => c._book === ch._book);
+  let h = '';
+  h += '<div class="cp-stage-tag">' + esc(cl.tag || (book.label || book.num || '') + ' 완주') + '</div>';
+  h += '<div class="cp-title">' + esc(cl.title || ((book.num || '') + ' 완주')) + '</div>';
+  h += '<div class="cp-sub">' + esc(String(cl.lead || '이 권의 장면을 모두 걸었습니다.').replace('{chapters}', String(bookChs.length)).replace('{scenes}', String(TOTAL_SCENES))) + '</div>';
+  (cl.quotes || []).forEach(q => { h += '<div class="cp-verse"><p>“' + esc(q.text) + '”</p><small>' + esc(q.ref || '') + '</small></div>'; });
+  if ((cl.lift || []).length) h += '<div class="cp-close">' + cl.lift.map(x => esc(x)).join('<br>') + '</div>';
+  h += '<div class="cp-stats"><div class="cp-stat"><b>' + G.picks + '</b><span>나의 선택</span></div>' +
+    '<div class="cp-stat"><b>' + hn.length + '명</b><span>내가 도운 사람</span></div>' +
+    '<div class="cp-stat"><b>' + gotIfs.length + '/' + IF_ORDER.length + '</b><span>만약의 선택</span></div>' +
+    '<div class="cp-stat"><b>' + G.faith + '</b><span>믿음</span></div></div>';
+  h += '<section class="cp-sec"><h4><span>나의 선택이 만든 이야기</span><small>' + got.length + '가지</small></h4>';
+  h += got.length ? '<ul class="cp-list">' + got.map(k => '<li><b>' + esc(FLAGS[k].label) + '</b><span>' + esc(FLAGS[k].note) + '</span></li>').join('') + '</ul>'
+    : '<p class="empty-note">아직 기록된 선택이 없어요.</p>';
+  h += '</section>';
+  h += '<section class="cp-sec"><h4><span>🤝 내가 도운 사람들</span><small>' + hn.length + '명</small></h4>';
+  h += hn.length ? '<div class="chip-list">' + hn.map(n => '<span class="chip">🤝 ' + esc(n) + '</span>').join('') + '</div>'
+    : '<p class="empty-note">아직 도와드린 이웃이 없어요. 🤝 표시가 있는 동행에게 다가가 보세요.</p>';
+  h += '</section>';
+  h += '<section class="cp-sec"><h4><span>만약의 선택 도감</span><small>' + gotIfs.length + '/' + IF_ORDER.length + '</small></h4>';
+  h += gotIfs.length ? '<ul class="cp-list">' + gotIfs.map(id => '<li><b>만약, ' + esc(IFS[id].q) + '</b></li>').join('') + '</ul>'
+    : '<p class="empty-note">아직 만나지 못한 갈래가 많아요. 각 장의 ✦ IF 선택지를 찾아보세요.</p>';
+  h += '<div style="height:8px"></div><button class="btn-ghost" type="button" data-act="ifbook">📖 만약의 선택 도감 열기</button></section>';
+  h += '<section class="cp-sec"><h4><span>걸어온 여정</span><small>' + bookChs.length + '/' + bookChs.length + ' 장</small></h4><div class="cp-chips">' +
+    bookChs.map(c => '<span class="cp-chip">' + svg('check') + esc(c.num) + ' ' + esc(c.name) + '</span>').join('') + '</div></section>';
+  h += '<div class="cp-actions">';
+  if (hasNext) h += '<button class="btn-primary" type="button" data-act="next-book">▶ 다음 권 · ' + esc(nextCh._book === ch._book ? '' : ((window.CLAY.byId[nextCh._book] || {}).num || '다음 권')) + ' 이어 걷기</button>';
+  h += '<button class="' + (hasNext ? 'btn-ghost' : 'btn-primary') + '" type="button" data-act="newrun">↺ ' + esc(book.num || '이 책') + ' 다시 걷기</button>' +
+    '<button class="btn-ghost" type="button" data-act="explore" id="btnExploreCp">🧭 장면 자유 탐험</button></div>';
+  const planned = BOOKLIST.filter(b => b.status === 'planned');
+  if (planned.length || hasNext) { h += '<hr class="divider"><div class="p-kicker">다음 권</div>' + booksHubHTML(true); }
+  return h;
+}
+function exploreHTML() {
+  const idx = displayViewIdx(), view = VIEWS[idx];
+  let h = '<button class="btn-ghost" type="button" data-act="ex-exit" id="btnExploreExit" style="margin-bottom:10px">← 돌아가기</button>';
+  h += '<div class="p-kicker">자유 탐험 · 장면 골라 걷기</div><div class="ex-chips">';
+  VIEWS.forEach((v, i) => { h += '<button class="ex-chip" type="button" data-act="ex-go" data-i="' + i + '" aria-pressed="' + (i === idx) + '">' + esc(v.num) + ' · ' + esc(v.name) + '</button>'; });
+  const planned = BOOKLIST.find(b => b.status === 'planned');
+  if (planned) h += '<span class="ex-chip next" aria-disabled="true">다음 권 · ' + esc(planned.num) + ' 준비 중</span>';
+  h += '</div>';
+  h += '<div class="p-title">' + esc(view.num) + ' · ' + esc(view.name) + '</div><div class="p-sub">' + esc(view.sub || '') + (view.role ? ' · ' + esc(view.role) : '') + '</div>';
+  if (view.verse) h += '<blockquote class="verse">' + esc(view.verse) + '</blockquote>';
+  h += '<p class="p-text small">' + esc(view.intro || '') + '</p>';
+  h += '<p class="empty-note">그림 위 반짝이는 지점(핀) · 초록 열매 · 동행을 눌러 보세요. ' + (G.hasSave ? '흙길을 클릭하거나 WASD/방향키로 걸을 수 있어요.' : '자유 탐험에서는 이야기·수집이 저장되지 않아요. (여정 중에는 저장됩니다)') + '</p>';
+  return h;
+}
+function bagHTML() {
+  let h = '<div class="p-kicker">가방</div><div class="p-title">유물과 바구니</div>';
+  h += '<div class="sec-title">모은 유물 ' + G.items.length + '개</div>';
+  if (!G.items.length) h += '<p class="empty-note">아직 모은 유물이 없어요. 무대 위 반짝이는 발견 지점(핀)을 눌러 보세요.</p>';
+  G.items.forEach(id => {
+    const it = ITEMS[id]; if (!it) return;
+    h += '<div class="item-row"><span class="ii">' + svg(it.icon || 'star') + '</span><span class="ib"><b>' + esc(it.name) + '</b><span>' + esc(it.desc || '') + '</span></span>' +
+      '<button class="use" type="button" data-use="' + id + '">사용 · ' + esc(it.useText || '쓰기').slice(0, 12) + '…</button></div>';
+  });
+  h += '<div class="sec-title">바구니 재료 ' + basketCount() + '개</div>';
+  const keys = Object.keys(G.basket).filter(k => G.basket[k] > 0);
+  h += keys.length ? '<div class="chip-list">' + keys.map(k => '<span class="chip">' + esc(MAT_NAMES[k] || k) + ' × ' + G.basket[k] + '</span>').join('') + '</div>'
+    : '<p class="empty-note">아직 비어 있어요. 그림 위 초록빛 열매를 눌러 거둬 보세요.</p>';
+  h += '<div class="sec-title">선택의 발자취 ' + earnedFlags().length + '가지</div>';
+  const got = earnedFlags();
+  h += got.length ? '<ul class="flag-list">' + got.map(k => '<li>' + svg('star') + '<span>' + esc(FLAGS[k].label) + '</span></li>').join('') + '</ul>' : '<p class="empty-note">아직 쌓인 선택이 없어요.</p>';
+  h += '<div class="sec-title">만약의 선택 도감</div><button class="btn-ghost" type="button" data-act="ifbook">📖 만약의 선택 ' + ifCount() + '/' + IF_ORDER.length + ' 열기</button>';
+  return h;
+}
+function journalHTML() {
+  let h = '<div class="p-kicker">일지</div><div class="p-title">걸어온 기록</div>';
+  if (!G.journal.length) return h + '<p class="empty-note">아직 기록이 없어요. 첫 선택을 고르면 이곳에 남습니다.</p>';
+  const arr = G.journal.slice(-120).reverse();
+  arr.forEach(e => {
+    const ch = VIEW_BY_ID[e.ch]; const label = ch ? ch.num + ' · ' + ch.name : '';
+    const kind = e.kind === 'harv' ? '채집' : e.kind === 'help' ? '🤝 이웃 돕기' : e.kind === 'pin' ? '발견 지점' : e.kind === 'npc' ? '동행과의 대화' : '장면 ' + ((e.scene | 0) + 1);
+    h += '<div class="j-entry"><div class="j-top"><span>' + esc(label) + '</span><span>' + esc(kind) + '</span></div>' +
+      '<div class="j-title">' + esc(e.title || '') + '</div>' +
+      (e.choice && e.kind !== 'pin' ? '<div class="j-res">▸ ' + esc(e.choice) + '</div>' : '') +
+      (e.result ? '<div class="j-res">' + esc(e.result) + '</div>' : '') +
+      (e.verse ? '<div class="j-verse">' + esc(e.verse) + '</div>' : '') + '</div>';
+  });
+  return h;
+}
+function storyHTML() {
+  switch (G.phase) {
+    case 'title': return titleHTML();
+    case 'pick': return pickHTML();
+    case 'prologue': return prologueHTML();
+    case 'intro': return introHTML();
+    case 'scene': return sceneHTML();
+    case 'result': return resultHTML();
+    case 'crisis': return crisisHTML();
+    case 'checkpoint': return checkpointHTML();
+    case 'explore': return exploreHTML();
+    default: return titleHTML();
+  }
+}
+
+/* ============================================================
+   render
+   ============================================================ */
+let curImgSrc = '', curViewId = '';
+function renderStage() {
+  const view = curView();
+  if (curImgSrc !== view.image) { curImgSrc = view.image; diorama.src = 'bg/' + view.image; }
+  app.dataset.mood = currentMood(); app.dataset.screen = G.phase;
+  const cine = G.phase === 'prologue' ? '1' : '0';
+  if (app.dataset.cinema !== cine) { app.dataset.cinema = cine; layout(); }   /* cinema mode: panel hidden, stage fills the screen */
+  if (curViewId !== view.id) { curViewId = view.id; actor._placedFor = null; closePinCard(); closeNpcCard(); closeQuestCard(); npcBuiltFor = ''; cam.init = false; if (auto.on) stopAuto(); }
+  if (G.phase !== 'scene' && G.phase !== 'prologue') hideDivine();
+  syncProStage();
+  syncActor(); buildNpcs(false); renderPins(); renderHarv(); renderSpotPill();
+}
+function renderHUD() {
+  const view = curView();
+  hudChapNum.textContent = view.num || ''; hudChapName.textContent = view.name || '';
+  let step = '';
+  if (G.phase === 'scene' || G.phase === 'result' || G.phase === 'crisis') step = '장면 ' + (G.scene + 1) + '/' + curChapter().scenes.length;
+  else if (G.phase === 'intro') step = '장 시작';
+  else if (G.phase === 'explore') step = '자유 탐험';
+  else if (G.phase === 'checkpoint') step = '창세기 1~50장 완주';
+  else if (G.phase === 'prologue') step = '서막';
+  else if (G.phase === 'pick') step = '피규어 선택';
+  else step = '시작 전';
+  hudStep.textContent = step;
+  const hp = G.hasSave ? G.hp : 0, food = G.hasSave ? G.food : 0, faith = G.hasSave ? G.faith : 0;
+  bHp.style.width = clamp(hp, 0, 100) + '%'; bFood.style.width = clamp(food, 0, 100) + '%'; bFaith.style.width = clamp(faith, 0, 100) + '%';
+  tHp.textContent = Math.round(hp); tFood.textContent = Math.round(food); tFaith.textContent = Math.round(faith);
+  const hs = $('#hudStats'); if (hs) hs.hidden = !G.hasSave;
+}
+function renderPanel(keepScroll) {
+  const sc = panelScroll; const top = keepScroll ? sc.scrollTop : 0;
+  if (G.tab === 'bag') sc.innerHTML = bagHTML();
+  else if (G.tab === 'journal') sc.innerHTML = journalHTML();
+  else sc.innerHTML = storyHTML();
+  $$('.tab', tabsEl).forEach(b => b.setAttribute('aria-selected', b.dataset.tab === G.tab ? 'true' : 'false'));
+  sc.scrollTop = top;
+  updateBadges();
+}
+function renderAll() {
+  app.dataset.collapsed = G.collapsed ? '1' : '0';
+  renderStage(); renderHUD(); renderPanel(); updateSoundUI(); updateBadges(); syncBgm();
+  if (G.phase === 'scene') sceneCues();
+  if (G.phase === 'prologue') proBeatFx();
+}
+function showFloats(d, item) {
+  if (d) {
+    const names = { hp: '생명', food: '식량', faith: '믿음' };
+    for (const k of ['hp', 'food', 'faith']) {
+      if (!d[k]) continue;
+      const el = document.createElement('div'); el.className = 'float ' + (d[k] > 0 ? 'up' : 'down');
+      el.textContent = (d[k] > 0 ? '+' : '−') + names[k] + ' ' + Math.abs(d[k]); floatsEl.appendChild(el); setTimeout(() => el.remove(), 1550);
+    }
+  }
+  if (item && ITEMS[item]) { const el = document.createElement('div'); el.className = 'float item'; el.textContent = '✦ ' + ITEMS[item].name; floatsEl.appendChild(el); setTimeout(() => el.remove(), 1550); }
+}
+function toast(msg) {
+  toastEl.textContent = msg; toastEl.hidden = false; clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2600);
+}
+function toggleTab(tab) {
+  if (!['story', 'bag', 'journal'].includes(tab)) return;
+  G.tab = (G.tab === tab) ? 'story' : tab;
+  sfx('page'); renderPanel();
+}
+function useItem(id) {
+  if (!G.items.includes(id) || !ITEMS[id]) return;
+  if (!G.hasSave) { toast('자유 탐험 중에는 쓸 수 없어요'); return; }
+  G.items = G.items.filter(x => x !== id); G.used.push(id);
+  const d = applyFx(ITEMS[id].use || {}); sfx('harvest'); saveAll(); renderHUD(); showFloats(d); toast(ITEMS[id].name + ' 사용 · ' + (ITEMS[id].useText || '')); updateBadges(); renderPanel(true);
+}
+function toggleCollapse(force) {
+  G.collapsed = force === undefined ? !G.collapsed : !!force;
+  app.dataset.collapsed = G.collapsed ? '1' : '0';
+  requestAnimationFrame(() => { layout(); });
+  if (!G.collapsed) renderPanel(true);
+}
+
+/* ============================================================
+   ↻ 가로 화면 — force-rotate the whole shell 90° (portrait-locked Android WebView)
+   ============================================================ */
+function syncRotate() {
+  const portraitVp = window.innerHeight > window.innerWidth;
+  const rot = !!G.prefs.landscape && portraitVp;
+  const want = rot ? '1' : '0';
+  if ((app.dataset.rotate || '0') !== want) { app.dataset.rotate = want; document.documentElement.dataset.rotate = want; cam.init = false; }
+  const br = $('#btnRotate');
+  if (br) {
+    br.hidden = !(portraitVp || rot);
+    br.setAttribute('aria-pressed', rot ? 'true' : 'false');
+    br.setAttribute('aria-label', rot ? '세로 화면으로 돌아가기' : '가로 화면으로 회전');
+    br.title = rot ? '↻ 세로로' : '↻ 가로 화면';
+    const l = br.querySelector('.rot-lbl'); if (l) l.textContent = rot ? '세로로' : '가로 화면';
+  }
+  const mi = $('#miRotate');
+  if (mi) {
+    mi.hidden = !(portraitVp || rot);
+    mi.setAttribute('aria-pressed', rot ? 'true' : 'false');
+    const t = $('#miRotateTxt'); if (t) t.textContent = rot ? '↻ 세로로 돌아가기' : '↻ 가로 화면';
+    const ml = $('#miRotateLbl'); if (ml) ml.textContent = rot ? '세로 고정으로 복귀' : '90° 회전 · 세로 고정 화면용';
+  }
+  layout();
+}
+function toggleRotate() {
+  const portraitVp = window.innerHeight > window.innerWidth;
+  if (rotOn()) G.prefs.landscape = false;
+  else {
+    if (!portraitVp) { toast('이미 가로 화면이에요'); return; }
+    G.prefs.landscape = true;
+  }
+  savePrefs(); syncRotate(); sfx('page');
+  toast(G.prefs.landscape && portraitVp ? '↻ 가로 화면 전환 · 다시 누르면 세로로 돌아갑니다' : '세로 화면으로 돌아왔어요');
+}
+
+/* ============================================================
+   IF modal & menu
+   ============================================================ */
+function openIf(id) {
+  const b = IFS[id]; if (!b) return;
+  if (!G.ifs.includes(id)) { G.ifs.push(id); saveAll(); updateBadges(); }
+  ifModal.innerHTML = '<div class="if-sheet"><div class="if-head"><span class="if-kicker">만약의 선택 · IF (' + ifCount() + '/' + IF_ORDER.length + ')</span>' +
+    '<button class="if-x" type="button" data-if-close aria-label="닫기">×</button></div>' +
+    '<h3 class="if-q">만약, ' + esc(b.q) + '</h3>' +
+    '<p class="if-story">' + esc(b.story) + '</p>' +
+    '<div class="if-compare"><div class="if-compare-head">📖 실제 성경과 이렇게 달랐어요</div><p>' + esc(b.compare) + '</p>' +
+    (b.verse ? '<blockquote class="verse">' + esc(b.verse) + '</blockquote>' : '') + '</div>' +
+    '<button class="btn-primary" type="button" data-if-close id="ifContinue">실제 성경 이야기로 계속 걷기 →</button></div>';
+  ifModal.hidden = false; ifModal.scrollTop = 0; sfx('bell');
+  if (G.phase === 'scene' || G.phase === 'result') playActorAction('hop', '이런 길도 있었구나…');
+}
+function openIfBook() {
+  let h = '<div class="if-sheet"><div class="if-head"><span class="if-kicker">만약의 선택 (IF) 도감</span><button class="if-x" type="button" data-if-close aria-label="닫기">×</button></div>' +
+    '<p class="if-count">발견한 만약의 결말 <b>' + ifCount() + ' / ' + IF_ORDER.length + '</b> · 실제 성경과 다른 갈래를 살펴보며 채워 가요.</p>';
+  CHAPTERS.forEach(ch => {
+    const ids = IF_ORDER.filter(id => IFS[id] && IFS[id].ch === ch.id); if (!ids.length) return;
+    h += '<div class="if-group"><div class="if-group-head">' + esc(ch.num) + ' · ' + esc(ch.name) + '</div>';
+    ids.forEach(id => {
+      const b = IFS[id], got = G.ifs.includes(id);
+      h += '<div class="if-item ' + (got ? 'got' : '') + '"><b>' + (got ? esc(b.q) : '아직 만나지 못한 갈래') + '</b><span>' + (got ? esc(b.compare) : '이 장의 선택지 곁에 숨어 있는 ✦ IF 갈래를 찾아보세요.') + '</span></div>';
+    });
+    h += '</div>';
+  });
+  h += '<button class="btn-primary" type="button" data-if-close>닫기</button></div>';
+  ifModal.innerHTML = h; ifModal.hidden = false; ifModal.scrollTop = 0; sfx('bell');
+}
+function closeIf() { ifModal.hidden = true; ifModal.innerHTML = ''; }
+
+let wipeArmed = false, wipeArmT = 0;
+function openMenu() { menuPop.hidden = false; btnMenu.setAttribute('aria-expanded', 'true'); updateSoundUI(); updateBadges(); updateQuestUI(); }
+function closeMenu() { menuPop.hidden = true; btnMenu.setAttribute('aria-expanded', 'false'); wipeArmed = false; $('#miWipe').textContent = '저장된 여정 지우기'; }
+function onMenuAction(act) {
+  if (act === 'explore') { closeMenu(); const back = G.phase === 'explore' ? G.exploreBack : (G.phase === 'title' || G.phase === 'pick' || G.phase === 'prologue' ? 'title' : G.phase); enterExplore(G.phase === 'explore' ? G.exploreCh : (['intro', 'scene', 'result', 'crisis'].includes(G.phase) ? displayViewIdx() : 0), back); return; }
+  if (act === 'ifbook') { closeMenu(); openIfBook(); return; }
+  if (act === 'quest') { closeMenu(); openQuestCard(); return; }
+  if (act === 'sound') { toggleSound(); return; }
+  if (act === 'reduce') { G.prefs.reduce = !G.prefs.reduce; savePrefs(); updateSoundUI(); return; }
+  if (act === 'rotate') { toggleRotate(); return; }
+  if (act === 'wipe') {
+    if (!wipeArmed) { wipeArmed = true; $('#miWipe').textContent = '한 번 더 누르면 지워집니다'; clearTimeout(wipeArmT); wipeArmT = setTimeout(() => { wipeArmed = false; $('#miWipe').textContent = '저장된 여정 지우기'; }, 3000); return; }
+    wipeArmed = false; wipeSave(); return;
+  }
+}
+
+/* ============================================================
+   tick loop — actor route/manual walking & NPCs
+   ============================================================ */
+const keys = new Set();
+function anyModalOpen() { return !ifModal.hidden || !menuPop.hidden || !pinCard.hidden || !npcCard.hidden || !questCard.hidden; }
+function tickActor(dt) {
+  if (!actorVisible()) return;
+  const now = performance.now();
+  const mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+  const my = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0);
+  if ((mx || my) && !anyModalOpen() && G.tab === 'story') {
+    const view = curView(); const sp = ACTOR_V * dt; const len = Math.hypot(mx, my);
+    const nx = actor.x + mx / len * sp / W * 100, ny = actor.y + my / len * sp / H * 100;
+    let p = projectWalk(view.id, nx, ny), moved = false;
+    if (p && p.dpx <= 30) { actor.x = p.x; actor.y = p.y; moved = true; }
+    else {
+      if (mx) { const q = projectWalk(view.id, nx, actor.y); if (q && q.dpx <= 30) { actor.x = q.x; actor.y = q.y; moved = true; } }
+      if (!moved && my) { const q = projectWalk(view.id, actor.x, ny); if (q && q.dpx <= 30) { actor.x = q.x; actor.y = q.y; moved = true; } }
+    }
+    if (moved) {
+      if (actor.moving) { actor.moving = null; actor.pendingAfter = null; }
+      if (mx) { actor.face = mx < 0 ? -1 : 1; }
+      setAnim('walk'); applyActorPos();
+      actor.walkAcc += sp; if (actor.walkAcc > STRIDE) { actor.walkAcc = 0; footStrike(false); }
+      actor.keyMoveUntil = now + 170;
+      return;
+    }
+  }
+  if (actor.keyMoveUntil && now > actor.keyMoveUntil && actorEl.dataset.anim === 'walk' && !actor.moving) { actor.keyMoveUntil = 0; setAnim('idle'); }
+  if (actor.moving) {
+    const m = actor.moving; m.s += ACTOR_V * dt; const p = routePos(m.rt, m.s);
+    const dx = p.x - actor.x; if (Math.abs(dx) > 0.12) { actor.face = dx < 0 ? -1 : 1; }
+    actor.x = p.x; actor.y = p.y; applyActorPos();
+    if (m.s - m.last > STRIDE) { m.last = m.s; footStrike(segClimb(p.seg)); }
+    if (m.s >= m.rt.total) {
+      actor.moving = null; actor.walkAcc = 0; const after = actor.pendingAfter; actor.pendingAfter = null; setAnim('idle');
+      if (after) { try { after(); } catch (e) {} }
+    }
+  }
+}
+function tickNpcs(t, dt) {
+  tickLangChaos(t);
+  const nearActor = actorVisible();
+  for (let ni = 0; ni < npcState.length; ni++) {
+    const st = npcState[ni];
+    const bb = st.el.querySelector('.npc-bubble');
+    if (bb && !bb.hidden && st.bubbleUntil && t >= st.bubbleUntil) {
+      bb.hidden = true; bb.classList.remove('lang'); st.bubbleUntil = 0;
+      if (bubbleOwner === st) bubbleOwner = null;
+      placeNpc(st);
+    }
+    if (!st.path) continue;
+    if (t < st.pauseUntil) { if (st.el.dataset.anim !== 'idle') st.el.dataset.anim = 'idle'; continue; }
+    /* head-on yield: pause briefly when the player (or a lower-index companion) is right in front */
+    if (nearActor && Math.abs(st.x - actor.x) < 5.2 && Math.abs(st.y - actor.y) < 3.0) { st.pauseUntil = t + 700; st.el.dataset.anim = 'idle'; continue; }
+    let yieldTo = false;
+    for (let oi = 0; oi < ni; oi++) { const o = npcState[oi]; if (o.path && Math.abs(st.x - o.x) < 3.8 && Math.abs(st.y - o.y) < 2.2) { yieldTo = true; break; } }
+    if (yieldTo) { st.pauseUntil = t + 480; st.el.dataset.anim = 'idle'; continue; }
+    let b = st.path[st.seg + st.dir];
+    if (!b) { st.dir *= -1; b = st.path[st.seg + st.dir]; if (!b) continue; }
+    const a = st.path[st.seg];
+    const ax = a[0] / 100 * W, ay = a[1] / 100 * H, bx = b[0] / 100 * W, by = b[1] / 100 * H;
+    const segLen = Math.hypot(bx - ax, by - ay) || 1;
+    const dist = (st.def.speed || 1.4) * 64 * dt;
+    const ustep = dist / segLen;
+    if (ustep >= (1 - st.u)) {
+      st.seg += st.dir; st.u = 0;
+      if (st.seg <= 0) { st.seg = 0; st.dir = 1; st.pauseUntil = t + (st.def.pause || 3600); st.el.dataset.anim = 'idle'; }
+      else if (st.seg >= st.path.length - 1) { st.seg = st.path.length - 2; st.dir = -1; st.pauseUntil = t + (st.def.pause || 3600); st.el.dataset.anim = 'idle'; }
+    } else { st.u += ustep; }
+    const pa = st.path[st.seg], pb = st.path[st.seg + st.dir] || pa;
+    const x = pa[0] + (pb[0] - pa[0]) * st.u, y = pa[1] + (pb[1] - pa[1]) * st.u;
+    if (Math.abs(pb[0] - pa[0]) > 0.2) { const f = pb[0] < pa[0] ? -1 : 1; if (f !== st.face) { st.face = f; st.el.dataset.face = String(f); } }
+    st.x = x; st.y = y; placeNpc(st);
+    if (t >= st.pauseUntil && st.el.dataset.anim !== 'walk') st.el.dataset.anim = 'walk';
+  }
+}
+/* soft actor-to-actor separation: side-step offsets (percent of stage) so figures never merge */
+const SEP_X = 7.0, SEP_Y = 6.8;              /* overlap band (percent of stage) */
+const SEP_MIN_X = 6.4, SEP_MIN_Y = 5.2;      /* figures need this gap on at least one axis */
+function tickSeparation(dt) {
+  const list = [];
+  if (actorVisible()) list.push(actor);
+  for (const st of npcState) list.push(st);
+  const n = list.length;
+  if (n < 2) { for (const o of list) { o.ox = 0; o.oy = 0; } applyActorPos(); for (const st of npcState) placeNpc(st); return; }
+  /* depth-first relaxation: companions sidestep in depth (y) so they pass each other cleanly, x only as fallback */
+  const vx = new Array(n), vy = new Array(n), isA = new Array(n), mx = new Array(n), my = new Array(n), touched = new Array(n).fill(false);
+  for (let i = 0; i < n; i++) {
+    const o = list[i];
+    vx[i] = o.x + (o.ox || 0); vy[i] = o.y + (o.oy || 0); isA[i] = o === actor;
+    mx[i] = SEP_X * (isA[i] ? 0.44 : 0.78); my[i] = SEP_Y * (isA[i] ? 0.45 : 0.68);
+  }
+  const clampI = i => { vx[i] = clamp(vx[i], list[i].x - mx[i], list[i].x + mx[i]); vy[i] = clamp(vy[i], list[i].y - my[i], list[i].y + my[i]); };
+  for (let it = 0; it < 6; it++) {
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const dx = vx[i] - vx[j], dy = vy[i] - vy[j];
+      const adx = Math.abs(dx), ady = Math.abs(dy);
+      if (adx >= SEP_X || ady >= SEP_Y) continue;
+      if (adx >= SEP_MIN_X || ady >= SEP_MIN_Y) continue;
+      touched[i] = touched[j] = true;
+      const sI = isA[i] ? 0.35 : (isA[j] ? 0.65 : 0.5), sJ = 1 - sI;
+      if (ady < SEP_MIN_Y) {
+        const short = SEP_MIN_Y - ady;
+        let dir;
+        if (ady > 0.2) dir = dy > 0 ? 1 : -1;
+        else { const po = (list[i].oy || 0) - (list[j].oy || 0); dir = Math.abs(po) > 0.05 ? (po > 0 ? 1 : -1) : ((i + j) % 2 ? 1 : -1); }
+        vy[i] += dir * short * sI; vy[j] -= dir * short * sJ; clampI(i); clampI(j);
+      }
+      const ndx = Math.abs(vx[i] - vx[j]), ndy = Math.abs(vy[i] - vy[j]);
+      if (ndx < SEP_MIN_X && ndy < SEP_MIN_Y - 0.1) {
+        const short = SEP_MIN_X - ndx;
+        let dir;
+        if (ndx > 0.25) dir = (vx[i] - vx[j]) > 0 ? 1 : -1;
+        else { const po = (list[i].ox || 0) - (list[j].ox || 0); dir = Math.abs(po) > 0.05 ? (po > 0 ? 1 : -1) : ((i + j) % 2 ? 1 : -1); }
+        vx[i] += dir * short * sI; vx[j] -= dir * short * sJ; clampI(i); clampI(j);
+      }
+    }
+  }
+  const k = Math.min(1, dt * 14);
+  for (let i = 0; i < n; i++) {
+    const o = list[i];
+    const txi = touched[i] ? clamp(vx[i] - o.x, -mx[i], mx[i]) : 0;
+    const tyi = touched[i] ? clamp(vy[i] - o.y, -my[i], my[i]) : 0;
+    o.ox = (o.ox || 0) + (txi - (o.ox || 0)) * k;
+    o.oy = (o.oy || 0) + (tyi - (o.oy || 0)) * k;
+    if (Math.abs(o.ox - txi) < 0.02) o.ox = txi;
+    if (Math.abs(o.oy - tyi) < 0.02) o.oy = tyi;
+  }
+  applyActorPos();
+  for (const st of npcState) placeNpc(st);
+}
+/* declutter: dim ✦ pins that a character, speech bubble or HUD chip currently covers */
+let declutterAcc = 0;
+function tickDeclutter(dt) {
+  declutterAcc += dt; if (declutterAcc < 0.14) return; declutterAcc = 0;
+  const blockers = [];
+  const add = el => { if (el && el.getClientRects().length) blockers.push(localRect(el)); };
+  add(actorEl);
+  for (const st of npcState) add(st.el);
+  add(actorBubble);
+  for (const st of npcState) add(st.el.querySelector('.npc-bubble'));
+  for (const el of $$('#hud .chap-badge, #hud .step-pill, #hud .stat, #hudBtns .icon-btn')) add(el);
+  const covers = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
+  for (const p of $$('#pins .pin')) {
+    const pr = localRect(p);
+    let dim = false;
+    for (const br of blockers) { if (covers(pr, br)) { dim = true; break; } }
+    if (p.classList.contains('dim') !== dim) p.classList.toggle('dim', dim);
+  }
+  /* keep the single active speech bubble inside the stage bounds and off other figures' faces */
+  const sr = localRect(stageWrap);
+  const fixBubble = (bb, ownEl) => {
+    if (!bb || !bb.getClientRects().length) return;
+    bb.style.setProperty('--bx', '0px'); bb.style.setProperty('--by', '0px');
+    let r = localRect(bb); const pad = 6;
+    let dx = 0, dy = 0;
+    for (let pass = 0; pass < 3; pass++) {
+      let moved = false;
+      for (const el of $$('#npcs .npc, #actor')) {
+        if (el === ownEl || !el.getClientRects().length) continue;
+        const im = el.querySelector('.actor-img'); if (!im) continue;
+        const ir = localRect(im);
+        const hb = { l: ir.left - 2, r: ir.right + 2, t: ir.top - 2, b: ir.top + (ir.bottom - ir.top) * 0.45 };
+        const ox = Math.min(r.right, hb.r) - Math.max(r.left, hb.l), oy = Math.min(r.bottom, hb.b) - Math.max(r.top, hb.t);
+        if (ox <= 0 || oy <= 0) continue;
+        const opts = [];
+        const needR = hb.r - r.left + 4; if (r.right + needR <= sr.right - pad) opts.push({ d: needR, up: false });
+        const needL = r.right - hb.l + 4; if (r.left - needL >= sr.left + pad) opts.push({ d: -needL, up: false });
+        const needU = r.bottom - (hb.t - 4); if (r.top - needU >= sr.top + pad) opts.push({ d: -needU, up: true });
+        if (!opts.length) continue;
+        opts.sort((a, b2) => Math.abs(a.d) - Math.abs(b2.d));
+        const pk = opts[0];
+        if (pk.up) { dy += pk.d; r = { left: r.left, right: r.right, top: r.top + pk.d, bottom: r.bottom + pk.d }; }
+        else { dx += pk.d; r = { left: r.left + pk.d, right: r.right + pk.d, top: r.top, bottom: r.bottom }; }
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    if (r.left < sr.left + pad) dx += sr.left + pad - r.left;
+    else if (r.right > sr.right - pad) dx += sr.right - pad - r.right;
+    if (r.top < sr.top + pad) dy += sr.top + pad - r.top;
+    else if (r.bottom > sr.bottom - pad) dy += sr.bottom - pad - r.bottom;
+    if (dx) bb.style.setProperty('--bx', dx.toFixed(1) + 'px');
+    if (dy) bb.style.setProperty('--by', dy.toFixed(1) + 'px');
+  };
+  fixBubble(actorBubble, actorEl);
+  for (const st of npcState) fixBubble(st.el.querySelector('.npc-bubble'), st.el);
+}
+let lastT = 0;
+function loop(t) {
+  const dt = Math.min(0.05, Math.max(0.001, (t - lastT) / 1000 || 0.016)); lastT = t;
+  tickActor(dt); tickNpcs(t, dt); tickSeparation(dt); tickSpots(dt); tickAuto(t); tickDeclutter(dt); updateCamera(dt);
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================
+   events
+   ============================================================ */
+function onPanelClick(e) {
+  const chBtn = e.target.closest('[data-choice]'); if (chBtn) { choose(chBtn.dataset.choice); return; }
+  const useBtn = e.target.closest('[data-use]'); if (useBtn) { useItem(useBtn.dataset.use); return; }
+  const actEl = e.target.closest('[data-act]'); if (!actEl) return;
+  const act = actEl.dataset.act;
+  switch (act) {
+    case 'newrun': newRunFlow(); break;
+    case 'resume': resumeSaved(); break;
+    case 'explore': {
+      if (G.phase === 'checkpoint') enterExplore(VIEWS.length - 1, 'checkpoint');
+      else if (['intro', 'scene', 'result', 'crisis'].includes(G.phase)) enterExplore(displayViewIdx(), G.phase);
+      else enterExplore(0, 'title');
+      break;
+    }
+    case 'ifbook': openIfBook(); break;
+    case 'pick-trait': pickTrait(actEl.dataset.trait); break;
+    case 'to-title': G.phase = 'title'; G.tab = 'story'; renderAll(); break;
+    case 'pro-skip': proSkip(); break;
+    case 'pro-next': proNext(); break;
+    case 'begin': beginChapter(); break;
+    case 'advance': advance(); break;
+    case 'next-book': if (CHAPTERS[G.ch + 1]) { enterChapter(G.ch + 1); } break;
+    case 'retry': retryChapter(); break;
+    case 'ex-go': enterExplore(+actEl.dataset.i, G.exploreBack); break;
+    case 'ex-exit': exitExplore(); break;
+  }
+}
+function onStageClick(e) {
+  if (e.target.closest('#proSub')) {
+    const pa = e.target.closest('[data-act]');
+    if (pa) { if (pa.dataset.act === 'pro-next') proNext(); else if (pa.dataset.act === 'pro-skip') proSkip(); }
+    return;
+  }
+  if (e.target.closest('#pinCard')) {
+    const a = e.target.closest('[data-act]'); if (a) { if (a.dataset.act === 'pin-claim') claimPin(); else if (a.dataset.act === 'pin-close') closePinCard(); } return;
+  }
+  if (e.target.closest('#npcCard')) {
+    const a = e.target.closest('[data-act]'); if (!a) return;
+    if (a.dataset.act === 'npc-close') closeNpcCard();
+    else if (a.dataset.act === 'npc-reply') npcReply(+a.dataset.i);
+    else if (a.dataset.act === 'npc-help') { const i = npcOpenIdx; closeNpcCard(); onHelpTap(i); }
+    return;
+  }
+  if (e.target.closest('#questCard')) {
+    const a = e.target.closest('[data-act]'); if (!a) return;
+    if (a.dataset.act === 'quest-close') closeQuestCard();
+    else if (a.dataset.act === 'quest-go') questGo(a.dataset.kind, a.dataset.i === '' ? -1 : +a.dataset.i);
+    return;
+  }
+  if (e.target.closest('#hud') || e.target.closest('#hudBtns') || e.target.closest('#spotPill') || e.target.closest('#btnExpand') || e.target.closest('#divine')) return;
+  if (auto.on) stopAuto('자동 탐험을 멈췄어요');
+  const pin = e.target.closest('.pin'); if (pin) { onPinTap(+pin.dataset.i); return; }
+  const hv = e.target.closest('.harv'); if (hv) { onHarvTap(+hv.dataset.i); return; }
+  if (e.target.closest('.npc')) return;
+  if (!pinCard.hidden) closePinCard(); if (!npcCard.hidden) closeNpcCard(); if (!questCard.hidden) closeQuestCard();
+  if (!actorVisible()) return;
+  const r = localRect(world), pt = localPoint(e.clientX, e.clientY);
+  if (pt.x < r.left || pt.x > r.right || pt.y < r.top || pt.y > r.bottom) return;
+  const x = (pt.x - r.left) / r.width * 100, y = (pt.y - r.top) / r.height * 100;
+  const t = nearestOnWalk(curView().id, x, y); actorWalkTo(t.x, t.y);
+}
+function onKeyDown(e) {
+  const tag = (e.target && e.target.tagName) || ''; if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  const k = e.key, code = e.code;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code) || k === ' ') { if (G.phase !== 'title') e.preventDefault(); }
+  if (k === 'm' || k === 'M') { e.preventDefault(); toggleSound(); return; }
+  if (k === 'Escape') {
+    if (!ifModal.hidden) { closeIf(); return; }
+    if (!menuPop.hidden) { closeMenu(); return; }
+    if (!pinCard.hidden) { closePinCard(); return; }
+    if (!npcCard.hidden) { closeNpcCard(); return; }
+    if (!questCard.hidden) { closeQuestCard(); return; }
+    return;
+  }
+  if (!ifModal.hidden) { if (code === 'Enter' || code === 'Space' || code === 'NumpadEnter') { e.preventDefault(); closeIf(); } return; }
+  if (!menuPop.hidden) return;
+  if (k === 'j' || k === 'J') { e.preventDefault(); toggleTab('journal'); return; }
+  if (k === 'b' || k === 'B') { e.preventDefault(); toggleTab('bag'); return; }
+  if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) { if (auto.on) stopAuto('자동 탐험을 멈췄어요'); keys.add(code); return; }
+  if (G.phase === 'scene' && G.tab === 'story' && pinCard.hidden && npcCard.hidden) {
+    if (k >= '1' && k <= '5') { const vc = visibleChoices(curScene()); const c = vc[(+k) - 1]; if (c) { e.preventDefault(); choose(c._id); } return; }
+  }
+  if (G.phase === 'result' && G.tab === 'story' && (code === 'Space' || code === 'Enter' || code === 'NumpadEnter')) { e.preventDefault(); advance(); return; }
+  if (G.phase === 'intro' && (code === 'Space' || code === 'Enter' || code === 'NumpadEnter')) { e.preventDefault(); beginChapter(); return; }
+  if (G.phase === 'prologue' && (code === 'Space' || code === 'Enter' || code === 'NumpadEnter')) { e.preventDefault(); proNext(); return; }
+  if (G.phase === 'title' && (code === 'Enter' || code === 'NumpadEnter')) { e.preventDefault(); if (G.hasSave) resumeSaved(); else newRunFlow(); return; }
+  if (G.phase === 'pick' && k >= '1' && k <= '5') { const t = TRAIT_KEYS[(+k) - 1]; if (t) { e.preventDefault(); pickTrait(t); } return; }
+}
+function onKeyUp(e) { keys.delete(e.code); }
+
+function bind() {
+  btnSound.innerHTML = svg('soundOn'); btnJournal.innerHTML = svg('journal'); btnBag.innerHTML = svg('bag'); btnIf.innerHTML = svg('ifbook'); btnMenu.innerHTML = svg('menu');
+  panelScroll.addEventListener('click', onPanelClick);
+  tabsEl.addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) toggleTab(b.dataset.tab); });
+  stageWrap.addEventListener('click', onStageClick);
+  btnSound.addEventListener('click', toggleSound);
+  btnJournal.addEventListener('click', () => toggleTab('journal'));
+  btnBag.addEventListener('click', () => toggleTab('bag'));
+  btnIf.addEventListener('click', () => openIfBook());
+  btnMenu.addEventListener('click', () => { if (menuPop.hidden) openMenu(); else closeMenu(); });
+  const btnRotate = $('#btnRotate'); if (btnRotate) btnRotate.addEventListener('click', toggleRotate);
+  btnExpand.addEventListener('click', () => toggleCollapse(false));
+  btnCollapse.addEventListener('click', () => toggleCollapse(true));
+  btnNextSpot.addEventListener('click', nextSpot);
+  if (btnAuto) btnAuto.addEventListener('click', toggleAuto);
+  if (btnQuest) btnQuest.addEventListener('click', () => { if (questCard.hidden) openQuestCard(); else closeQuestCard(); });
+  ifModal.addEventListener('click', e => { if (e.target === ifModal || e.target.closest('[data-if-close]')) closeIf(); });
+  menuPop.addEventListener('click', e => { const b = e.target.closest('[data-menu]'); if (b) onMenuAction(b.dataset.menu); });
+  document.addEventListener('keydown', onKeyDown);
+  document.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', () => keys.clear());
+  window.addEventListener('resize', () => requestAnimationFrame(syncRotate));
+  window.addEventListener('orientationchange', () => setTimeout(syncRotate, 120));
+  const unlock = () => sndUnlock();
+  window.addEventListener('pointerdown', unlock, { passive: true });
+  window.addEventListener('keydown', unlock);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (snd.cur) { try { snd.cur.pause(); } catch (e) {} } } else if (G.prefs.sound) syncBgm(); });
+}
+
+/* ============================================================
+   debug / inspection hooks (read-only helpers for automated checks)
+   ============================================================ */
+window.__clay = {
+  state: function () {
+    return { phase: G.phase, ch: G.ch, scene: G.scene, trait: G.trait, hp: G.hp, food: G.food, faith: G.faith, hasSave: G.hasSave,
+      completed: G.completed, pending: G.pending, tab: G.tab, collapsed: G.collapsed, layout: app.dataset.layout, picks: G.picks,
+      ifs: G.ifs.slice(), helped: G.helped.slice(), flags: Object.keys(G.flags), items: G.items.slice(), basket: Object.assign({}, G.basket),
+      found: Object.keys(G.found), harv: Object.keys(G.harv), journal: G.journal.length, proBeat: G.proBeat, prefs: Object.assign({}, G.prefs),
+      sound: G.prefs.sound, mood: app.dataset.mood, viewId: curView().id, rotated: app.dataset.rotate === '1', cinema: app.dataset.cinema === '1', compact: app.dataset.compact === '1', reduce: app.dataset.reduce === '1' };
+  },
+  views: function () { return { views: VIEWS.map(v => ({ id: v.id, num: v.num, name: v.name, scenes: (v.scenes || []).length, hotspots: (v.hotspots || []).length, harvest: (v.harvest || []).length, npcs: (v.npcs || []).length, walks: (v.walks || []).length })), ifs: IF_ORDER, ifCount: IF_ORDER.length, totalScenes: TOTAL_SCENES }; },
+  choices: function () { return G.phase === 'scene' ? visibleChoices(curScene()).map(c => ({ id: c._id, text: c.text, tag: c.tag, ifId: c.ifId || null, req: c.req || null })) : []; },
+  actor: function () { return { x: actor.x, y: actor.y, face: actor.face, moving: !!actor.moving, visible: actorVisible(), anim: actorEl.dataset.anim, shown: !actorEl.hidden, ox: actor.ox || 0, oy: actor.oy || 0 }; },
+  auto: function () { return { on: auto.on, viewId: auto.viewId, remain: autoTargets().length }; },
+  quest: function () { return questItems(); },
+  say: function (i, text, ms) { if (npcState[i]) npcSay(npcState[i], text || '안녕!', ms || 2500); return i; },
+  cam: function () { const t = camTarget(); return { x: cam.x, y: cam.y, tx: t.x, ty: t.y, sw: cam.sw, sh: cam.sh, ww: cam.ww, wh: cam.wh, cover: world.classList.contains('cover'), focus: camFocus() }; },
+  npcs: function () { return npcState.map(s => ({ id: s.def.id, fig: s.fig, x: s.x, y: s.y, ox: s.ox || 0, oy: s.oy || 0, z: s.el.style.zIndex, anim: s.el.dataset.anim, bubbleUntil: s.bubbleUntil || 0 })); },
+  walk: function (id, fx, fy, tx, ty) { return walkPath(id, { x: fx, y: fy }, { x: tx, y: ty }); },
+  project: function (id, x, y) { return projectWalk(id, x, y); },
+  bgm: function () { return { key: snd.key, src: snd.cur ? snd.cur.src.split('/').pop() : '', paused: snd.cur ? snd.cur.paused : null, vol: snd.cur ? snd.cur.volume : null, duck: snd.duck, sound: G.prefs.sound, blocked: !!snd.blocked }; },
+  sfx: function (k) { sfx(k); return String(k); },
+  audioCtx: function () { const c = ac(); return c ? c.state : 'none'; },
+  goto: function (ch, scene, phase) { if (typeof ch === 'number') { G.ch = clamp(ch, 0, CHAPTERS.length - 1); G.scene = clamp(scene | 0, 0, curChapter().scenes.length - 1); } G.phase = phase || 'scene'; G.tab = 'story'; renderAll(); if (G.phase === 'scene') sceneCues(); },
+  openIf: function (id) { openIf(id); }, openIfBook: function () { openIfBook(); },
+  explore: function (i, back) { enterExplore(i | 0, back || 'title'); },
+  checkpoint: function () { finishGenesis(); },
+  future: function () { return { enabled: !!(FUTURE_ENDINGS && FUTURE_ENDINGS.enabled), scenes: Object.keys((FUTURE_ENDINGS && FUTURE_ENDINGS.scenes) || {}), bg: ['heaven.webp', 'hell.webp'] }; },
+  rotate: function () { toggleRotate(); return app.dataset.rotate === '1'; },
+  walkInfo: function (id) { const g = walkGraph(id), wc = walkComp(id); let mx = -1; for (let i = 0; i < wc.comp.length; i++) if (wc.comp[i] > mx) mx = wc.comp[i]; return { nodes: g.nodes.length, lines: g.lines.length, comps: mx + 1 }; },
+  local: function (cx, cy) { return localPoint(cx, cy); },
+  pro: function () { const A = $('#proSegA'), B = $('#proSegB'), P = $('#proBar'); return { beat: G.proBeat, subHidden: !$('#proSub') || $('#proSub').hidden, a: A ? A.innerText.replace(/\s+/g, ' ').trim() : '', b: B ? B.innerText.replace(/\s+/g, ' ').trim() : '', showA: !!(A && A.classList.contains('show')), showB: !!(B && B.classList.contains('show')), bar: P ? P.style.transform : '', fxHidden: !$('#proFx') || $('#proFx').hidden, animVisible: !!$('#proAnim') && !$('#proAnim').hidden, videoVisible: !!$('#proVideo') && !$('#proVideo').hidden && app.dataset.screen === 'prologue' }; },
+  pins: function () { return Array.from(document.querySelectorAll('#pins .pin')).map(function (el) { return { i: +el.dataset.i, gone: el.classList.contains('gone'), opacity: getComputedStyle(el).opacity }; }); },
+  figs: function () { const vis = el => !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && +getComputedStyle(el).opacity > 0.01); return { npcs: $$('#npcs .npc').length, npcsVisible: $$('#npcs .npc').filter(vis).length, actorVisible: vis(actorEl), actorFigVisible: vis(actorFig), pins: $$('#pins .pin').length, bubbles: $$('.actor-bubble, .npc-bubble').filter(function (b) { return !b.hidden && b.getClientRects().length; }).length }; }
+};
+
+/* ============================================================
+   boot
+   ============================================================ */
+loadPrefs();
+loadSave();
+bind();
+try { if (window.matchMedia && (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(hover: none)').matches)) app.dataset.touch = '1'; } catch (e) {}
+layout();
+syncRotate();
+G.phase = 'title'; G.tab = 'story';
+renderAll();
+requestAnimationFrame(loop);
+
+})();
