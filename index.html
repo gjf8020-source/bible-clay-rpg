@@ -7,6 +7,10 @@
 <meta name="description" content="성경 3D 생존 RPG — 클레이 완결판. 창세기 1–50장을 16:9 둥글둥글 클레이 디오라마로 걷는 선택형 생존 스토리 RPG (PC·가로형).">
 <title>성경 3D 생존 RPG — 클레이 완결판</title>
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Jua&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="css/style.css">
@@ -24,6 +28,7 @@
       <div class="stat" data-k="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5c0-3.8 15-3.8 15 0v5.8h-15zM8 9v8.3M12 8.7v8.6M16 9v8.3"/></svg><span class="sn">식량</span><span class="bar"><i id="bFood"></i></span><b id="tFood">0</b></div>
       <div class="stat" data-k="faith"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c1.4 2.4 4.6 4 4.6 8a4.6 4.6 0 0 1-9.2 0c0-4 3.2-5.6 4.6-8z"/><path d="M12 8.5v9M12 21v-2"/></svg><span class="sn">믿음</span><span class="bar"><i id="bFaith"></i></span><b id="tFaith">0</b></div>
     </div>
+    <button id="questPill" type="button" hidden aria-label="현재 목표 카드 열기"><span class="qp-ic" aria-hidden="true">🎯</span><span id="questPillText">현재 목표</span></button>
   </header>
 
   <div id="hudBtns">
@@ -38,8 +43,10 @@
   <div id="stageWrap" aria-label="클레이 디오라마 무대">
     <div id="world">
       <img id="diorama" alt="" draggable="false" decoding="async">
-      <video id="proVideo" muted loop playsinline preload="auto" poster="bg/creation_opening.webp" aria-hidden="true" hidden><source src="video/creation_opening.mp4" type="video/mp4"></video>
+      <img id="sceneAnim" alt="" draggable="false" decoding="async" hidden>
+      <video id="sceneVideo" muted loop playsinline preload="auto" poster="bg/eden_loop.webp" aria-hidden="true" hidden><source src="video/eden_loop.mp4" type="video/mp4"></video>
       <img id="proAnim" alt="" draggable="false" decoding="async" hidden>
+      <video id="proVideo" muted loop playsinline preload="auto" poster="bg/creation_opening.webp" aria-hidden="true" hidden><source src="video/creation_opening.mp4" type="video/mp4"></video>
       <div id="proFx" aria-hidden="true" hidden>
         <div class="pro-rays"></div>
         <div class="pro-mist m1"></div><div class="pro-mist m2"></div><div class="pro-mist m3"></div>
@@ -48,7 +55,12 @@
         <div class="pro-veil"></div>
         <div class="pro-flash"></div>
       </div>
+      <div id="sceneFx" aria-hidden="true" hidden>
+        <div class="sf-sun"></div>
+        <div class="sf-mist m1"></div><div class="sf-mist m2"></div><div class="sf-mist m3"></div>
+      </div>
       <div id="puffs" aria-hidden="true"></div>
+      <div id="questHalo" aria-hidden="true" hidden></div>
       <div id="pins"></div>
       <div id="harv" aria-hidden="true"></div>
       <div id="npcs"></div>
@@ -95,6 +107,13 @@
     <div id="questCard" class="float-card" role="dialog" aria-label="퀘스트" hidden></div>
 
     <div id="sceneFade" aria-hidden="true"></div>
+    <div id="povBeat" hidden aria-hidden="true">
+      <div class="pov-hands"><span class="pov-hand l"></span><span class="pov-hand r"></span><span class="pov-breath"></span></div>
+      <div class="pov-mist m1"></div><div class="pov-mist m2"></div>
+      <div class="pov-lid top"></div><div class="pov-lid bot"></div>
+      <div class="pov-vig"></div>
+    </div>
+    <div id="objBanner" role="status" hidden><span class="ob-k">목표</span><span class="ob-t">에덴의 길을 걸으며 오늘의 선택을 이어 가세요</span></div>
     <div id="toast" role="status" hidden></div>
   </div>
 
@@ -117,7 +136,21 @@
     </nav>
   </aside>
 
-  <div id="ifModal" role="dialog" aria-modal="true" aria-label="만약의 선택" hidden></div>
+  <div id="titleScreen" role="dialog" aria-label="시작 화면" hidden>
+    <div class="ts-inner">
+      <div class="ts-kicker">ROUNDED CLAY EDITION · 창세기 1–50장</div>
+      <h1 class="ts-title">성경 클레이 생존 RPG</h1>
+      <p class="ts-sub">둥글둥글 클레이 디오라마 위를 걷는 선택형 생존 이야기</p>
+      <div class="ts-actions">
+        <button class="clay-btn clay-gold ts-btn" type="button" id="btnStart" data-sfx="start">시작하기</button>
+        <button class="clay-btn clay-sage ts-btn" type="button" id="btnResume" hidden>▶ 이어하기</button>
+        <button class="clay-btn clay-clay ts-btn" type="button" id="btnIfStore">IF 저장소<span class="ts-badge" id="tsIfCount">0/0</span></button>
+      </div>
+      <div class="ts-note" id="tsResumeNote" hidden></div>
+    </div>
+  </div>
+
+  <div id="ifModal" role="dialog" aria-modal="true" aria-label="IF 저장소 · 이런 선택을 했을 때 마주한 결말" hidden></div>
 
   <div id="menuPop" role="menu" hidden>
     <button class="menu-item" type="button" data-menu="explore"><span>장면 자유 탐험</span><small>서막 + 11장</small></button>

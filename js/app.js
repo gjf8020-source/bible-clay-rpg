@@ -151,6 +151,8 @@ const divine = $('#divine'), divSay = $('#divSay'), divRef = $('#divRef');
 const pinCard = $('#pinCard'), npcCard = $('#npcCard');
 const panelScroll = $('#panelScroll'), tabsEl = $('#tabs'), badgeBag = $('#badgeBag'), badgeJournal = $('#badgeJournal');
 const ifModal = $('#ifModal'), menuPop = $('#menuPop'), toastEl = $('#toast'), floatsEl = $('#floats'), sceneFade = $('#sceneFade');
+const titleScreen = $('#titleScreen'), btnStart = $('#btnStart'), btnResume = $('#btnResume'), btnIfStore = $('#btnIfStore'), tsIfCount = $('#tsIfCount'), tsResumeNote = $('#tsResumeNote');
+const sceneFxEl = $('#sceneFx'), povBeatEl = $('#povBeat'), questPill = $('#questPill'), questPillText = $('#questPillText'), questHalo = $('#questHalo');
 
 /* ============================================================
    layout — 16:9 world fits the stage area; cover camera on phones
@@ -196,6 +198,15 @@ function layout() {
   if (npcOpenIdx >= 0 && npcState[npcOpenIdx]) positionNpcCard(npcState[npcOpenIdx]);
   if (questCard && !questCard.hidden) positionQuestCard();
   if (G.phase === 'prologue') proCanvasSize();
+  syncHudSpace();
+}
+function syncHudSpace() {
+  /* wide/compact HUD: keep the stat pills strictly left of the top-right action buttons */
+  const hud = $('#hud'), btns = $('#hudBtns');
+  if (!hud || !btns || app.dataset.layout !== 'wide' || G.phase === 'title') { app.style.removeProperty('--hudMax'); return; }
+  const avail = Math.max(140, Math.round(btns.offsetLeft - hud.offsetLeft - 8));
+  const val = avail + 'px';
+  if (app.style.getPropertyValue('--hudMax') !== val) app.style.setProperty('--hudMax', val);
 }
 function camFocus() {
   if (pinOpen) { const v = VIEW_BY_ID[pinOpen.viewId]; const h = v && (v.hotspots || [])[pinOpen.i]; if (h) return { x: h.x, y: h.y }; }
@@ -330,7 +341,7 @@ function walkPath(id, from, to) {
   return chain;
 }
 function routeFrom(from, pts) {
-  const all = [from].concat(pts); const segs = []; let total = 0;
+  const all = filletPts([from].concat(pts), TURN_R); const segs = []; let total = 0;
   for (let i = 0; i < all.length - 1; i++) {
     const a = all[i], b = all[i + 1];
     const l = Math.hypot((b.x - a.x) / 100 * W, (b.y - a.y) / 100 * H);
@@ -346,6 +357,76 @@ function routePos(rt, s) {
 function segClimb(sg) {
   const dx = (sg.bx - sg.ax) / 100 * W, dy = (sg.by - sg.ay) / 100 * H;
   return Math.abs(dy) > Math.abs(dx) * 0.6 && Math.abs(dy) > 14;
+}
+/* ---------- natural motion helpers: ease-in/out, rounded corners, stride, idle life ---------- */
+function easeInOut(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+const TURN_R = 8;      /* px: gentle corner rounding on trail waypoints (≤ ~2.8px inside a 90° bend) */
+function filletPts(pts, r) {
+  if (!pts || pts.length < 3) return (pts || []).slice();
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const A = pts[i - 1], B = pts[i], C = pts[i + 1];
+    const abx = (B.x - A.x) / 100 * W, aby = (B.y - A.y) / 100 * H, bcx = (C.x - B.x) / 100 * W, bcy = (C.y - B.y) / 100 * H;
+    const lab = Math.hypot(abx, aby), lbc = Math.hypot(bcx, bcy);
+    if (lab < 0.01 || lbc < 0.01) { out.push(B); continue; }
+    const ang = Math.acos(clamp((abx * bcx + aby * bcy) / (lab * lbc), -1, 1));
+    if (ang < 0.12 || ang > 2.6) { out.push(B); continue; }
+    const d = Math.min(r, lab * 0.45, lbc * 0.45);
+    const u1x = abx / lab, u1y = aby / lab, u2x = bcx / lbc, u2y = bcy / lbc;
+    const p1 = { x: B.x - u1x * d / W * 100, y: B.y - u1y * d / H * 100 };
+    const p2 = { x: B.x + u2x * d / W * 100, y: B.y + u2y * d / H * 100 };
+    out.push(p1);
+    for (let k = 1; k <= 4; k++) {
+      const t = k / 5, mt = 1 - t;
+      out.push({ x: mt * mt * p1.x + 2 * mt * t * B.x + t * t * p2.x, y: mt * mt * p1.y + 2 * mt * t * B.y + t * t * p2.y });
+    }
+    out.push(p2);
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+function setStride(el, k) {
+  const kk = Math.round(clamp(k, 0, 1) * 20) / 20;
+  if (el._sk === kk) return; el._sk = kk;
+  el.style.setProperty('--strideDur', (0.54 - 0.17 * kk).toFixed(2) + 's');
+  el.style.setProperty('--bobK', (0.5 + 0.5 * kk).toFixed(2));
+}
+/* staggered organic idle: each figurine gets its own breath rhythm + look-around timing */
+function initLife(el) {
+  if (!el) return;
+  const dur = 3.1 + Math.random() * 1.5;
+  el.style.setProperty('--breathDur', dur.toFixed(2) + 's');
+  el.style.setProperty('--breathDelay', (-Math.random() * dur).toFixed(2) + 's');
+  el.style.setProperty('--lift', (-(1.0 + Math.random() * 1.0)).toFixed(2) + 'px');
+  el.style.setProperty('--sway', (0.35 + Math.random() * 0.5).toFixed(2) + 'deg');
+  el._breathDur = dur;
+}
+function startGlance(el, o, t) {
+  const dir = (Math.random() < 0.5 ? -1 : 1);
+  o._lookFace = (dir < 0 ? -1 : 1);
+  if (o.face) { o._lookFace = o._lookFace === o.face ? -o.face : o._lookFace; }
+  o._lookUntil = t + 1300 + Math.random() * 1200;
+  o._nextLook = t + 5200 + Math.random() * 6800;
+  el.style.setProperty('--lookDeg', (o._lookFace * 2.2).toFixed(1) + 'deg');
+  el.classList.add('look');
+}
+function endGlance(el, o) {
+  if (!o._lookFace) return;
+  o._lookFace = 0; el.classList.remove('look');
+}
+function tickIdleLife(t) {
+  if (proReduce()) { if (actor._lookFace) endGlance(actorEl, actor); return; }
+  if (actorVisible() && !actor.moving && actorEl.dataset.anim === 'idle' && !keys.size && !anyModalOpen()) {
+    if (!actor._lookFace && t >= (actor._nextLook || 0)) startGlance(actorEl, actor, t);
+    else if (actor._lookFace && t > (actor._lookUntil || 0)) endGlance(actorEl, actor);
+  } else if (actor._lookFace) endGlance(actorEl, actor);
+  if (!npcState.length) return;
+  for (let i = 0; i < npcState.length; i++) {
+    const st = npcState[i];
+    if (t < st.pauseUntil || st.el.dataset.anim === 'walk') { if (st._lookFace) endGlance(st.el, st); continue; }
+    if (!st._lookFace && !anyModalOpen() && t >= (st._nextLook || 0)) startGlance(st.el, st, t);
+    else if (st._lookFace && t > (st._lookUntil || 0)) endGlance(st.el, st);
+  }
 }
 
 /* ============================================================
@@ -386,6 +467,8 @@ function sfx(kind) {
   try {
     const t = c.currentTime + 0.005;
     switch (kind) {
+      case 'tick': tone(540, t, 0.055, 'triangle', 0.06, 340); noise(t, 0.03, 1700, 'bandpass', 0.028); break;
+      case 'start': tone(523.25, t, 0.17, 'sine', 0.075); tone(783.99, t + 0.11, 0.36, 'sine', 0.08); tone(1046.5, t + 0.11, 0.3, 'triangle', 0.026); break;
       case 'pluck': tone(660, t, 0.16, 'triangle', 0.07, 520); break;
       case 'bell': tone(880, t, 0.5, 'sine', 0.07); tone(1320, t, 0.42, 'sine', 0.035); break;
       case 'harvest': [660, 830, 990].forEach((f, i) => tone(f, t + i * 0.07, 0.22, 'triangle', 0.065)); break;
@@ -425,7 +508,8 @@ function switchTrack(key) {
 }
 function desiredBgm() {
   switch (G.phase) {
-    case 'title': case 'pick': case 'prologue': return 'creation_awe';
+    case 'title': return 'journey_hope';
+    case 'pick': case 'prologue': return 'creation_awe';
     case 'checkpoint': return 'journey_hope';
     case 'explore': return curView().bgm || '';
     case 'intro': return curChapter().bgm || '';
@@ -528,7 +612,7 @@ function tagLabel(c) {
 /* ============================================================
    actor
    ============================================================ */
-const actor = { x: 50, y: 80, ox: 0, oy: 0, face: 1, moving: null, pendingAfter: null, walkAcc: 0, keyMoveUntil: 0, _placedFor: null };
+const actor = { x: 50, y: 80, ox: 0, oy: 0, face: 1, moving: null, pendingAfter: null, walkAcc: 0, keyMoveUntil: 0, _placedFor: null, spd: 0, dirX: 1, dirY: 0, _lookFace: 0, _lookUntil: 0, _nextLook: 0 };
 let actionTimer = 0, bubbleTimer = 0, toastTimer = 0;
 function actorVisible() {
   return !!(G.trait && TRAITS[G.trait]) && ['intro', 'scene', 'result', 'crisis', 'explore'].includes(G.phase) && (curView().walks || []).length > 0;
@@ -540,14 +624,14 @@ function applyActorPos() {
   actorEl.style.left = vx.toFixed(3) + '%'; actorEl.style.top = vy.toFixed(3) + '%';
   actorEl.style.setProperty('--ds', ds.toFixed(3));
   actorEl.style.setProperty('--bubY', ((ds > 1 ? (ds - 1) * ah : 0) + 6).toFixed(1) + 'px');
-  actorEl.dataset.face = String(actor.face);
+  actorEl.dataset.face = String(actor._lookFace || actor.face);
   actorEl.style.zIndex = String(charZ(vy, actorBubble.hidden ? 100 : 14000));
 }
 function actorPlaceHome() {
   const walks = curView().walks || []; if (!walks.length) return;
   let best = walks[0]; for (const w of walks) if (w.length > best.length) best = w;
   const p = best[Math.floor(best.length / 2)];
-  actor.x = p[0]; actor.y = p[1]; actor.face = 1; actor.moving = null; actor.pendingAfter = null; actor.walkAcc = 0; actor.keyMoveUntil = 0;
+  actor.x = p[0]; actor.y = p[1]; actor.face = 1; actor.moving = null; actor.pendingAfter = null; actor.walkAcc = 0; actor.keyMoveUntil = 0; actor.spd = 0; actor._lookFace = 0; actorEl.classList.remove('look');
   setAnim('idle'); applyActorPos();
 }
 function syncActor() {
@@ -592,11 +676,12 @@ function actorWalkTo(tx, ty, opts) {
   }
   const first = rt.segs[0];
   if (Math.abs(first.bx - first.ax) > 0.3) { actor.face = first.bx < first.ax ? -1 : 1; actorEl.dataset.face = String(actor.face); }
+  if (actor._lookFace) { actor._lookFace = 0; actorEl.classList.remove('look'); }
   actor.pendingAfter = opts.after || null;
-  actor.moving = { rt: rt, s: 0, last: 0 };
+  actor.moving = { rt: rt, s: 0, spd: 0, last: 0 };
   actor.keyMoveUntil = 0;
   setAnim('walk');
-  return Math.round(rt.total / ACTOR_V * 1000) + 260;
+  return Math.round(rt.total / ACTOR_V * 1000) + 520;
 }
 function spawnPuff(x, y, kind) {
   if (!puffsEl || G.prefs.reduce) return;
@@ -632,8 +717,18 @@ function npcFigTraits(defs) {
   return out;
 }
 function figurinesAllowed() { return ['intro', 'scene', 'result', 'crisis', 'explore'].includes(G.phase); }
+function viewNpcs(view) {
+  const list = view.npcs || [];
+  if (view.id === 'eden') {
+    /* 창세기 원문 그대로: 에덴동산의 사람은 아담과 하와 둘 뿐.
+       하와는 지으신 장면(장면 2, index 1)부터 무대에 나타난다. */
+    const eveReady = G.phase === 'explore' || G.phase === 'checkpoint' || G.scene >= 1;
+    return list.filter(function (n) { return n.id !== 'eve' || eveReady; });
+  }
+  return list;
+}
 function buildNpcs(force) {
-  const view = curView(); const key = view.id + '|' + (G.trait || '');
+  const view = curView(); const vn = viewNpcs(view); const key = view.id + '|' + (G.trait || '') + '|' + vn.map(function (n) { return n.id; }).join(',');
   if (!figurinesAllowed()) {
     /* 서막 · 천지창조 / title / 피규어 선택: 사람은 아직 없습니다 — 무대에 피규어를 하나도 남기지 않습니다 */
     if (npcBuiltFor !== '__none__') {
@@ -645,7 +740,7 @@ function buildNpcs(force) {
   if (!force && npcBuiltFor === key) return;
   npcBuiltFor = key; npcsEl.innerHTML = ''; npcState = []; npcOpenIdx = -1; npcCard.hidden = true;
   bubbleOwner = null; langChaos.until = 0; langChaos.cur = null;
-  const defs = npcFigTraits(view.npcs || []);
+  const defs = npcFigTraits(vn);
   const now = performance.now();
   defs.forEach((def, idx) => {
     const el = document.createElement('div'); el.className = 'npc'; el.dataset.anim = 'idle'; el.dataset.face = '1';
@@ -656,14 +751,15 @@ function buildNpcs(force) {
     el.querySelector('.npc-name').textContent = def.name;
     el.addEventListener('click', (ev) => { ev.stopPropagation(); openNpc(idx); });
     npcsEl.appendChild(el);
-    const path = (def.path && def.path.length > 1) ? def.path : null;
+    const path = (def.path && def.path.length > 1) ? filletPts(def.path.map(function (p) { return { x: p[0], y: p[1] }; }), TURN_R).map(function (p) { return [p.x, p.y]; }) : null;
     /* stagger starting position / pause phase so companions never clump at one spot */
     const u0 = path ? rnd(0.06, 0.62) : 0;
     let sx = path ? path[0][0] : 50, sy = path ? path[0][1] : 70;
     if (path) { const a = path[0], b = path[1]; sx = a[0] + (b[0] - a[0]) * u0; sy = a[1] + (b[1] - a[1]) * u0; }
     const st = { def: def, fig: def.fig, el: el, x: sx, y: sy, ox: 0, oy: 0, path: path, seg: 0, u: u0, dir: 1, face: rnd(0, 1) < 0.5 ? -1 : 1,
-      pauseUntil: now + 250 + idx * 620 + rnd(0, 700), bubbleUntil: 0 };
+      pauseUntil: now + 250 + idx * 620 + rnd(0, 700), bubbleUntil: 0, v: 0, _lookFace: 0, _lookUntil: 0, _nextLook: now + 1800 + rnd(0, 5200) };
     el.dataset.face = String(st.face);
+    initLife(el);
     npcState.push(st);
     placeNpc(st);
   });
@@ -676,7 +772,7 @@ function placeNpc(st) {
   st.el.style.left = vx.toFixed(3) + '%'; st.el.style.top = vy.toFixed(3) + '%';
   st.el.style.setProperty('--ds', ds.toFixed(3));
   st.el.style.setProperty('--bubY', ((ds > 1 ? (ds - 1) * ah : 0) + 6).toFixed(1) + 'px');
-  st.el.dataset.face = String(st.face || 1);
+  st.el.dataset.face = String(st._lookFace || st.face || 1);
   st.el.style.zIndex = String(charZ(vy, (st.bubbleUntil > performance.now()) ? 14000 : 100));
 }
 /* only ONE speech bubble across the whole stage (actor or a single companion) */
@@ -737,16 +833,8 @@ function tickLangChaos(t) {
 let pinOpen = null;
 function pinsAllowed() { return ['scene', 'result', 'intro', 'explore'].includes(G.phase); }
 function renderPins() {
-  const view = curView(); pinsEl.innerHTML = '';
-  if (!pinsAllowed()) return;
-  (view.hotspots || []).forEach((h, i) => {
-    if (G.found[view.id + ':' + i]) return;      /* collected ✦ pins never come back on stage */
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'pin';
-    b.style.left = h.x + '%'; b.style.top = h.y + '%'; b.dataset.i = String(i);
-    b.setAttribute('aria-label', h.title + ' 발견 지점');
-    b.innerHTML = svg('star');
-    pinsEl.appendChild(b);
-  });
+  /* 탐험·선물 표시(✦ 핀)는 무대에 띄우지 않는다 — 가까이 걸어가면 조용히 발견된다 */
+  pinsEl.innerHTML = '';
 }
 /* harvest spots stay invisible on the stage (clean diorama) — walking near one auto-collects it (tickSpots) */
 function renderHarv() { harvEl.innerHTML = ''; }
@@ -871,6 +959,14 @@ function tickSpots(dt) {
     const d = Math.hypot((nw.x - actor.x) / 100 * W, (nw.y - actor.y) / 100 * H);
     if (d <= 34) { doHarvest(i, true); break; }
   }
+  /* 숨은 발견 지점: 눈에 보이는 표시 없이, 가까이 걸어가면 조용히 발견된다 */
+  const ps = view.hotspots || [];
+  for (let i = 0; i < ps.length; i++) {
+    if (G.found[view.id + ':' + i]) continue;
+    const nw = nearestOnWalk(view.id, ps[i].x, ps[i].y);
+    const d = Math.hypot((nw.x - actor.x) / 100 * W, (nw.y - actor.y) / 100 * H);
+    if (d <= 34) { collectPin(i); break; }
+  }
 }
 /* ============================================================
    자동 탐험 — walks to every unfound pin / harvest spot in the chapter
@@ -915,7 +1011,8 @@ function tickAuto(t) {
   const cand = ts.map(o => { const nw = nearestOnWalk(view.id, o.x, o.y); return { o: o, nw: nw, comp: pointComp(view.id, nw.x, nw.y) }; });
   const ac = pointComp(view.id, actor.x, actor.y);
   const same = cand.filter(e => e.comp >= 0 && e.comp === ac);
-  const pool = same.length ? same : cand;
+  if (!same.length) { stopAuto('이 길에서 걸어갈 수 있는 곳은 다 둘러봤어요 ✓ 남은 지점은 ‘다음 지점’으로 받아 주세요'); return; }
+  const pool = same;
   let best = null, bd = Infinity;
   for (const e of pool) { const d = Math.hypot((e.nw.x - actor.x) / 100 * W, (e.nw.y - actor.y) / 100 * H); if (d < bd) { bd = d; best = e; } }
   auto.nextAt = t + 360;
@@ -1097,6 +1194,70 @@ function sceneCues() {
   if (sc.divine && !_seenDivine[k]) { _seenDivine[k] = 1; setTimeout(() => { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === k) showDivine(sc.divine, 'c' + k); }, 520); }
   if (sc.thud && !_seenCue['t' + k]) { _seenCue['t' + k] = 1; setTimeout(() => { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === k) sfx('thud'); }, 420); }
   if (sc.langChaos && !_seenCue['l' + k]) { _seenCue['l' + k] = 1; setTimeout(() => { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === k) startLangChaos(); }, 560); }
+  /* 장면 연출: 인물이 먼저 서 있지 않아도, 지문 속 동작을 배경·인물이 함께 연기 */
+  if (G.ch === 0 && G.scene === 0) {
+    if (!_seenCue['pov0']) { _seenCue['pov0'] = 1; setTimeout(function () { if (G.phase === 'scene' && G.ch === 0 && G.scene === 0) startPovBeat(); }, 140); }
+    if (!_seenCue['cue0']) { _seenCue['cue0'] = 1; setTimeout(function () { if (G.phase === 'scene' && G.ch === 0 && G.scene === 0) sceneCue('eden_morning'); }, 140); }
+  }
+  if (sc.cue && !_seenCue['cue:' + k]) { _seenCue['cue:' + k] = 1; setTimeout(function () { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === k) sceneCue(sc.cue); }, 160); }
+}
+/* ============================================================
+   지문 연출 — 배경 대기(아침 안개·햇살) + 인물 동작 + 1인칭 기상 POV 비트
+   (순수 CSS/Canvas, reduce 설정 시 모두 생략, 플레이를 막지 않음)
+   ============================================================ */
+let sceneCueT = 0, sceneCueT2 = 0, povT = 0, povT2 = 0;
+function stopSceneFx(hard) {
+  clearTimeout(sceneCueT); clearTimeout(sceneCueT2); sceneCueT = sceneCueT2 = 0;
+  if (sceneFxEl) { sceneFxEl.classList.remove('on'); sceneFxEl.hidden = true; }
+  if (actorEl) actorEl.classList.remove('cue-hands');
+  if (hard) finishPov(true);
+}
+function sceneCue(kind) {
+  /* 아침 안개가 천천히 걷히고 아침 햇살이 스며드는 배경 연출 (~4.2–4.8s) */
+  if (sceneFxEl && !proReduce()) {
+    clearTimeout(sceneCueT);
+    sceneFxEl.hidden = false; sceneFxEl.classList.remove('on'); void sceneFxEl.offsetWidth; sceneFxEl.classList.add('on');
+    sceneCueT = setTimeout(function () { sceneFxEl.classList.remove('on'); sceneFxEl.hidden = true; }, 5050);
+  }
+  /* 인물 동작: 고개 숙여 손을 내려다보다가 깊은 첫 숨을 들이쉰다 */
+  const act = function () {
+    if (!actorVisible() || proReduce()) return;
+    actorEl.classList.remove('cue-hands'); void actorEl.offsetWidth; actorEl.classList.add('cue-hands');
+    clearTimeout(sceneCueT2);
+    sceneCueT2 = setTimeout(function () { actorEl.classList.remove('cue-hands'); }, 3500);
+    const bx = actor.x, by = actor.y - 3;
+    [120, 620, 1150, 1700].forEach(function (d) { setTimeout(function () { if (actorVisible()) spawnPuff(bx + rnd(-2.4, 2.4), by + rnd(-1.6, 1.0), 'breath'); }, d); });
+  };
+  if (povBeatEl && !povBeatEl.hidden) setTimeout(act, 2500); else act();
+}
+function startPovBeat() {
+  if (!povBeatEl || proReduce() || G.phase !== 'scene' || G.ch !== 0 || G.scene !== 0) return;
+  clearTimeout(povT); clearTimeout(povT2);
+  povBeatEl.hidden = false; povBeatEl.classList.remove('open', 'out');
+  void povBeatEl.offsetWidth; povBeatEl.classList.add('open');
+  povT = setTimeout(function () { finishPov(false); }, 3100);
+}
+function finishPov(silent) {
+  if (!povBeatEl || povBeatEl.hidden) return;
+  clearTimeout(povT); clearTimeout(povT2);
+  if (silent) { povBeatEl.hidden = true; povBeatEl.classList.remove('open', 'out'); return; }
+  if (povBeatEl.classList.contains('out')) return;
+  povBeatEl.classList.add('out');
+  povT2 = setTimeout(function () { povBeatEl.hidden = true; povBeatEl.classList.remove('open', 'out'); }, 950);
+  setTimeout(edenArrivalBeat, 780);
+}
+/* 1인칭 기상 → 3인칭 디오라마에 따디딛는 순간, 단 한 번의 독백 + 2.5초 목표 배너 */
+let objT = 0;
+function edenArrivalBeat() {
+  if (_seenCue['arrive:eden:0'] || proReduce()) return; _seenCue['arrive:eden:0'] = 1;
+  const bn = $('#objBanner');
+  if (bn) {
+    bn.hidden = false; bn.classList.remove('on'); void bn.offsetWidth; bn.classList.add('on');
+    clearTimeout(objT); objT = setTimeout(function () { bn.classList.remove('on'); bn.hidden = true; }, 3000);
+  }
+  setTimeout(function () {
+    if (actorVisible() && G.phase === 'scene' && G.ch === 0 && G.scene === 0) showActorBubble('…숨이 느껴진다. 저 앞 길을 따라 둘러볼까.', 3400);
+  }, 450);
 }
 /* ============================================================
    서막 · 천지창조 — cinematic opening engine
@@ -1342,7 +1503,7 @@ function warmTransition(fn) {
   setTimeout(() => { fn(); requestAnimationFrame(() => sceneFade.classList.remove('on')); }, 340);
 }
 function proNext() {
-  if (G.phase !== 'prologue') return; sfx('pluck');
+  if (G.phase !== 'prologue') return;
   proStopAuto();
   if ((G.proBeat | 0) < PROLOGUE_BEATS.length - 1) { G.proBeat = (G.proBeat | 0) + 1; G._proFx = -1; renderPanel(); proBeatFx(); }
   else { hideDivine(); warmTransition(function () { G.phase = 'pick'; G._proFx = -1; renderAll(); }); }
@@ -1424,16 +1585,18 @@ function titleHTML() {
     '<div class="tl-sub">클레이 완결판 · 제1권 창세기 1–50장</div></div>';
   h += '<p class="title-lead">둥글둥글 찰흙으로 빚은 디오라마 위를 걸으며, 창세기 1장 천지창조부터 50장 요셉의 유언까지 — '
     + CHAPTERS.length + '개 장 · ' + TOTAL_SCENES + '개 장면의 선택을 직접 써 내려가는 이야기.</p>';
-  if (G.hasSave) h += '<button class="btn-primary" type="button" data-act="resume" id="btnResume">▶ ' + esc(resumeLabel()) + '</button><div style="height:8px"></div>';
-  h += '<button class="' + (G.hasSave ? 'btn-ghost' : 'btn-primary') + '" type="button" data-act="newrun" id="btnNewRun">✦ 새 여정 시작</button>';
-  h += '<div class="btn-row"><button class="btn-ghost" type="button" data-act="explore" id="btnExploreTitle">🧭 장면 자유 탐험</button>' +
-    '<button class="btn-ghost" type="button" data-act="ifbook" id="btnIfTitle">📖 만약의 선택 <b style="color:var(--gold-hi)">' + ifCount() + '/' + IF_ORDER.length + '</b></button></div>';
+  if (G.hasSave) h += '<button class="btn-primary" type="button" data-act="resume" id="tpResume">▶ ' + esc(resumeLabel()) + '</button><div style="height:8px"></div>';
+  h += '<button class="' + (G.hasSave ? 'btn-ghost' : 'btn-primary') + '" type="button" data-act="newrun" id="tpNewRun">✦ 새 여정 시작</button>';
+  h += '<div class="btn-row"><button class="btn-ghost" type="button" data-act="explore" id="tpExplore">🧭 장면 자유 탐험</button>' +
+    '<button class="btn-ghost" type="button" data-act="ifbook" id="tpIf">📖 만약의 선택 <b style="color:var(--gold-hi)">' + ifCount() + '/' + IF_ORDER.length + '</b></button></div>';
   h += '<hr class="divider"><div class="p-kicker">성경 권 허브</div>' + booksHubHTML(false);
   h += '<div class="keys-help"><b>PC 키보드</b> — <kbd>1</kbd>~<kbd>5</kbd> 선택 · <kbd>Space</kbd>/<kbd>Enter</kbd> 계속 · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>/방향키 이동 · <kbd>M</kbd> 소리 · <kbd>J</kbd> 일지 · <kbd>B</kbd> 가방<br><b>터치·마우스</b> — ✦ 핀·동행 탭, 흙길 탭 이동 · 자동 탐험 ▶ · 지나가면 숨은 열매를 주워요</div>';
   return h;
 }
 function pickHTML() {
-  let h = '<div class="p-kicker">새 여정 · 피규어 선택</div><div class="p-title">어떤 클레이 피규어로 걸을까요?</div>' +
+  let h = '';
+  if (G.hasSave) h += '<button class="btn-ghost" type="button" data-act="resume" id="btnPickResume" style="margin-bottom:10px">▶ ' + esc(resumeLabel()) + '</button>';
+  h += '<div class="p-kicker">새 여정 · 피규어 선택</div><div class="p-title">어떤 클레이 피규어로 걸을까요?</div>' +
     '<div class="p-sub">피규어마다 시작 능력치와 열리는 선택지가 달라요. 5종 피규어는 무대 위를 걷는 클레이 인형으로 그대로 등장합니다.</div><div class="trait-list">';
   TRAIT_KEYS.forEach((k, i) => {
     const t = TRAITS[k];
@@ -1617,16 +1780,55 @@ function storyHTML() {
    render
    ============================================================ */
 let curImgSrc = '', curViewId = '';
+let sceneKeyCur = '';
 function renderStage() {
   const view = curView();
   if (curImgSrc !== view.image) { curImgSrc = view.image; diorama.src = 'bg/' + view.image; }
   app.dataset.mood = currentMood(); app.dataset.screen = G.phase;
-  const cine = G.phase === 'prologue' ? '1' : '0';
+  const cine = (G.phase === 'prologue' || G.phase === 'title') ? '1' : '0';
   if (app.dataset.cinema !== cine) { app.dataset.cinema = cine; layout(); }   /* cinema mode: panel hidden, stage fills the screen */
   if (curViewId !== view.id) { curViewId = view.id; actor._placedFor = null; closePinCard(); closeNpcCard(); closeQuestCard(); npcBuiltFor = ''; cam.init = false; if (auto.on) stopAuto(); }
   if (G.phase !== 'scene' && G.phase !== 'prologue') hideDivine();
+  const sk = G.ch + '-' + G.scene;
+  if (sceneKeyCur !== sk) { sceneKeyCur = sk; if (G.phase === 'scene') { hideDivine(); } }
+  if (!(G.phase === 'scene' && G.ch === 0 && G.scene === 0)) stopSceneFx(true);
   syncProStage();
-  syncActor(); buildNpcs(false); renderPins(); renderHarv(); renderSpotPill();
+  syncSceneMedia();
+  syncActor(); buildNpcs(false); renderPins(); renderHarv(); renderSpotPill(); renderOccluders();
+}
+/* 에덴동산을 살아 움직이게: 미니앱은 애니메이션 WebP, PC/웹은 eden_loop.mp4 (재생 실패 시 WebP로 자동 폴백) */
+let edenVidState = 0, edenVidT = 0;
+function syncSceneMedia() {
+  const anim = $('#sceneAnim'), video = $('#sceneVideo');
+  const inEden = curView().id === 'eden' && figurinesAllowed() && G.phase !== 'pick' && !proReduce();
+  if (!video) {
+    if (!anim) return;
+    const h = !inEden;
+    if (!h) { const src = 'bg/eden_loop.webp'; if (anim.getAttribute('src') !== src) anim.src = src; }
+    if (anim.hidden !== h) anim.hidden = h;
+    return;
+  }
+  if (!video._bound) {
+    video._bound = true;
+    const fail = function () { if (edenVidState === 2) return; edenVidState = 2; try { video.pause(); } catch (e) {} video.hidden = true; syncSceneMedia(); };
+    video.addEventListener('error', fail, true);
+    const srcEl = video.querySelector('source'); if (srcEl) srcEl.addEventListener('error', fail);
+    video.addEventListener('loadeddata', function () { edenVidState = 1; });
+  }
+  const useAnim = !inEden || edenVidState === 2;
+  if (anim) {
+    if (inEden && useAnim) { const src = 'bg/eden_loop.webp'; if (anim.getAttribute('src') !== src) anim.src = src; }
+    const h = !(inEden && useAnim);
+    if (anim.hidden !== h) anim.hidden = h;
+  }
+  if (!inEden || edenVidState === 2) { try { video.pause(); } catch (e) {} if (!video.hidden) video.hidden = true; clearTimeout(edenVidT); return; }
+  if (video.error || video.networkState === 3) { edenVidState = 2; video.hidden = true; syncSceneMedia(); return; }
+  if (video.hidden) video.hidden = false;
+  if (video.paused) {
+    try { const pr = video.play(); if (pr && pr.catch) pr.catch(function () { if (edenVidState !== 1) { edenVidState = 2; video.hidden = true; syncSceneMedia(); } }); } catch (e) { edenVidState = 2; video.hidden = true; syncSceneMedia(); }
+  }
+  clearTimeout(edenVidT);
+  edenVidT = setTimeout(function () { if (edenVidState !== 1 && video.readyState < 2 && curView().id === 'eden' && figurinesAllowed()) { edenVidState = 2; video.hidden = true; syncSceneMedia(); } }, 1300);
 }
 function renderHUD() {
   const view = curView();
@@ -1639,11 +1841,13 @@ function renderHUD() {
   else if (G.phase === 'prologue') step = '서막';
   else if (G.phase === 'pick') step = '피규어 선택';
   else step = '시작 전';
+  if (G.phase !== 'explore' && G.phase !== 'checkpoint' && G.phase !== 'prologue' && G.phase !== 'pick' && G.phase !== 'title' && G.ch === 0) step = '아담 · ' + step;
   hudStep.textContent = step;
   const hp = G.hasSave ? G.hp : 0, food = G.hasSave ? G.food : 0, faith = G.hasSave ? G.faith : 0;
   bHp.style.width = clamp(hp, 0, 100) + '%'; bFood.style.width = clamp(food, 0, 100) + '%'; bFaith.style.width = clamp(faith, 0, 100) + '%';
   tHp.textContent = Math.round(hp); tFood.textContent = Math.round(food); tFaith.textContent = Math.round(faith);
   const hs = $('#hudStats'); if (hs) hs.hidden = !G.hasSave;
+  renderQuestPill();
 }
 function renderPanel(keepScroll) {
   const sc = panelScroll; const top = keepScroll ? sc.scrollTop : 0;
@@ -1657,6 +1861,7 @@ function renderPanel(keepScroll) {
 function renderAll() {
   app.dataset.collapsed = G.collapsed ? '1' : '0';
   renderStage(); renderHUD(); renderPanel(); updateSoundUI(); updateBadges(); syncBgm();
+  renderTitleScreen(); syncHudSpace(); syncSceneMedia();
   if (G.phase === 'scene') sceneCues();
   if (G.phase === 'prologue') proBeatFx();
 }
@@ -1689,8 +1894,92 @@ function useItem(id) {
 function toggleCollapse(force) {
   G.collapsed = force === undefined ? !G.collapsed : !!force;
   app.dataset.collapsed = G.collapsed ? '1' : '0';
-  requestAnimationFrame(() => { layout(); });
+  requestAnimationFrame(() => { layout(); syncHudSpace(); });
+  renderQuestPill();
   if (!G.collapsed) renderPanel(true);
+}
+
+/* ============================================================
+   깊이·가림 — 2.5D 구조물 뒤로 지날 때만 앞쪽 배경 조각이 인물을 덮음
+   z = 구조물 앞단(feet y) 기준: feet y >= base 이면 항상 인물이 위에 그려짐
+   ============================================================ */
+const OCCLUDERS = {
+  eden: [
+    /* 아치 문(닫힌 문짝은 걷지 않음): 기둥과 윗아치만 가림 */
+    { base: 35.6, clip: 'polygon(50.1% 32.7%, 50.0% 22%, 50.4% 15.5%, 51.6% 11.4%, 53.6% 9.2%, 55.6% 8.7%, 57.6% 9.8%, 59.3% 12.4%, 60.5% 16.5%, 61.3% 21%, 61.7% 27%, 62.3% 35.6%, 58.6% 35.6%, 58.6% 20%, 57.9% 15.5%, 56.2% 12.2%, 54.6% 12.6%, 53.5% 15.8%, 53.4% 20%, 53.3% 32.7%)' },
+    /* 나무는 넓은 잎이 아니라 단단한 줄기만 장애물 */
+    { base: 27.6, clip: 'polygon(42.6% 15%, 47.2% 15%, 47.2% 27.6%, 42.6% 27.6%)' },
+    { base: 32.4, clip: 'polygon(31.6% 22%, 35.8% 22%, 35.8% 32.4%, 31.6% 32.4%)' }
+  ],
+  babel: [ { base: 81.2, clip: 'polygon(48.5% 81.0%, 44% 81.0%, 40% 78%, 37.5% 72%, 36.5% 64%, 38% 56%, 64% 56%, 65.5% 62%, 64% 70%, 61% 77%, 56.5% 80.5%, 52.0% 81.0%, 52.0% 75.5%, 51.0% 73.8%, 50.2% 73.3%, 49.3% 73.8%, 48.5% 75.5%)' } ],
+  ark: [ { base: 53.5, clip: 'polygon(53.4% 50.2%, 50% 51.5%, 48.5% 44%, 48.5% 32%, 68% 32%, 69% 40%, 66.5% 49%, 61% 53.8%, 57.2% 51.8%, 57.2% 44.3%, 56.3% 43.1%, 55.2% 42.8%, 54.2% 43.2%, 53.5% 44.2%)' } ],
+  joseph: [ { base: 71.4, clip: 'polygon(57.2% 71.4%, 56.9% 62%, 57.6% 57.5%, 60.5% 55.5%, 66.8% 53.7%, 67.0% 56.5%, 66.3% 64%, 66.0% 68.6%, 63.4% 68.4%, 63.4% 58.6%, 60.2% 58.9%, 60.2% 71.4%)' } ],
+  cain_abel: [ { base: 44.5, clip: 'polygon(53.1% 35.9%, 58% 35%, 64% 33.6%, 68% 33.6%, 68% 42.5%, 64% 43.3%, 58% 43.8%, 55.4% 44.2%, 53.1% 43.8%)' } ]
+};
+let occBuiltFor = '';
+function renderOccluders() {
+  const view = curView();
+  const on = figurinesAllowed() && G.phase !== 'pick';
+  const list = on ? (OCCLUDERS[view.id] || []) : [];
+  const key = view.id + '|' + (on ? '1' : '0') + '|' + (proReduce() ? 'r' : 'n');
+  if (occBuiltFor === key) return; occBuiltFor = key;
+  $$('#world > .fgocc').forEach(e => e.remove());
+  if (!list.length) return;
+  const animSrc = (view.id === 'eden' && !proReduce()) ? 'bg/eden_loop.webp' : ('bg/' + view.image);
+  list.forEach(function (o) {
+    const d = document.createElement('div'); d.className = 'fgocc';
+    d.style.zIndex = String(charZ(o.base, 100) - 1);
+    d.style.clipPath = o.clip; d.style.webkitClipPath = o.clip;
+    d.innerHTML = '<img src="' + animSrc + '" alt="" aria-hidden="true">';
+    world.appendChild(d);
+  });
+}
+/* ---------- 시작 화면(타이틀) ---------- */
+function renderTitleScreen() {
+  if (!titleScreen) return;
+  const on = G.phase === 'title';
+  if (titleScreen.hidden === on) titleScreen.hidden = !on;
+  if (!on) return;
+  if (btnResume) btnResume.hidden = !G.hasSave;
+  if (tsResumeNote) { tsResumeNote.hidden = !G.hasSave; tsResumeNote.textContent = G.hasSave ? ('저장된 여정 · ' + resumeLabel().replace(/^이어하기 · /, '')) : ''; }
+  if (tsIfCount) tsIfCount.textContent = ifCount() + '/' + IF_ORDER.length;
+  if (btnIfStore) btnIfStore.setAttribute('aria-label', 'IF 저장소 · 발견한 갈래 ' + ifCount() + ' / ' + IF_ORDER.length);
+}
+function startFromTitle() {
+  if (G.phase !== 'title') return;
+  closeMenu(); closePinCard(); closeNpcCard(); hideDivine();
+  sndUnlock();
+  G.phase = 'prologue'; G.proBeat = 0; G._proFx = -1; G.tab = 'story';
+  renderAll(); proBeatFx();
+  if (G.prefs.sound) syncBgm();
+}
+/* ---------- 접힌 패널: 현재 목표 1줄 칩 + 맵 위 금빛 목표 링 ---------- */
+function activeQuestTarget() {
+  const view = curView(); const items = questItems();
+  for (let i = 0; i < items.length; i++) {
+    const q = items[i]; if (q.done) continue;
+    if (q.kind === 'help' && npcState[q.i]) return { q: q, npc: npcState[q.i] };
+    if (q.kind === 'pins') { const hs = view.hotspots || []; for (let k = 0; k < hs.length; k++) if (!G.found[view.id + ':' + k]) return { q: q, x: hs[k].x, y: hs[k].y }; }
+    if (q.kind === 'harv') { const hs = view.harvest || []; for (let k = 0; k < hs.length; k++) if (!G.harv[view.id + ':' + k]) return { q: q, x: hs[k].x, y: hs[k].y }; }
+  }
+  return null;
+}
+function questPillOn() { return !!G.collapsed && ['intro', 'scene', 'result', 'crisis', 'explore'].includes(G.phase) && actorVisible(); }
+function renderQuestPill() {
+  if (!questPill) return;
+  const tg = questPillOn() ? activeQuestTarget() : null;
+  const wantHidden = !tg;
+  if (questPill.hidden !== wantHidden) questPill.hidden = wantHidden;
+  if (tg) questPillText.textContent = tg.q.title + (tg.q.sub ? ' · ' + tg.q.sub : '');
+}
+function tickQuestHalo(t) {
+  if (!questHalo) return;
+  const tg = (questPillOn() && !anyModalOpen()) ? activeQuestTarget() : null;
+  if (!tg) { if (!questHalo.hidden) questHalo.hidden = true; return; }
+  if (questHalo.hidden) questHalo.hidden = false;
+  let x = tg.x, y = tg.y;
+  if (tg.npc) { x = tg.npc.x + (tg.npc.ox || 0); y = tg.npc.y + (tg.npc.oy || 0) - 6.4; }
+  questHalo.style.left = x.toFixed(2) + '%'; questHalo.style.top = y.toFixed(2) + '%';
 }
 
 /* ============================================================
@@ -1746,19 +2035,35 @@ function openIf(id) {
   if (G.phase === 'scene' || G.phase === 'result') playActorAction('hop', '이런 길도 있었구나…');
 }
 function openIfBook() {
-  let h = '<div class="if-sheet"><div class="if-head"><span class="if-kicker">만약의 선택 (IF) 도감</span><button class="if-x" type="button" data-if-close aria-label="닫기">×</button></div>' +
-    '<p class="if-count">발견한 만약의 결말 <b>' + ifCount() + ' / ' + IF_ORDER.length + '</b> · 실제 성경과 다른 갈래를 살펴보며 채워 가요.</p>';
-  CHAPTERS.forEach(ch => {
-    const ids = IF_ORDER.filter(id => IFS[id] && IFS[id].ch === ch.id); if (!ids.length) return;
-    h += '<div class="if-group"><div class="if-group-head">' + esc(ch.num) + ' · ' + esc(ch.name) + '</div>';
-    ids.forEach(id => {
+  const found = ifCount(), total = IF_ORDER.length;
+  let h = '<div class="if-sheet"><div class="if-head"><span class="if-kicker">IF 저장소</span><button class="if-x" type="button" data-if-close aria-label="닫기">×</button></div>' +
+    '<h3 class="if-title">이런 선택을 했을 때 마주한 결말</h3>' +
+    '<p class="if-count">발견한 갈래 <b>' + found + ' / ' + total + '</b> · 저장된 기록에서 불러왔어요. 만나지 못한 갈래는 이 장의 ✦ IF 선택지에서 열립니다.</p>';
+  const groups = [];
+  VIEWS.forEach(function (v) { const ids = IF_ORDER.filter(id => IFS[id] && IFS[id].ch === v.id && !IFS[id]._shown); if (ids.length) { ids.forEach(id => { IFS[id]._shown = 1; }); groups.push({ num: v.num, name: v.name, ids: ids }); } });
+  const rest = IF_ORDER.filter(id => IFS[id] && !IFS[id]._shown);
+  if (rest.length) groups.push({ num: '기타', name: '', ids: rest });
+  IF_ORDER.forEach(id => { if (IFS[id]) delete IFS[id]._shown; });
+  groups.forEach(function (g) {
+    const gotN = g.ids.filter(id => G.ifs.includes(id)).length;
+    h += '<div class="if-group"><div class="if-group-head"><span>' + esc(g.num) + (g.name ? ' · ' + esc(g.name) : '') + '</span><small>' + gotN + ' / ' + g.ids.length + '</small></div>';
+    g.ids.forEach(function (id) {
       const b = IFS[id], got = G.ifs.includes(id);
-      h += '<div class="if-item ' + (got ? 'got' : '') + '"><b>' + (got ? esc(b.q) : '아직 만나지 못한 갈래') + '</b><span>' + (got ? esc(b.compare) : '이 장의 선택지 곁에 숨어 있는 ✦ IF 갈래를 찾아보세요.') + '</span></div>';
+      if (got) {
+        h += '<article class="if-card got">' +
+          '<div class="if-q">만약, ' + esc(b.q) + '</div>' +
+          '<p class="if-story">' + esc(b.story || '') + '</p>' +
+          '<div class="if-compare"><div class="if-compare-head">실제 성경은 이렇게 흘렀습니다</div><p>' + esc(b.compare || '') + '</p>' +
+          (b.verse ? '<blockquote class="verse">' + esc(b.verse) + '</blockquote>' : '') + '</div></article>';
+      } else {
+        h += '<div class="if-card locked"><span class="if-lock" aria-hidden="true">?</span>' +
+          '<span class="if-lock-body"><b>아직 만나지 못한 갈래</b><span>' + esc(g.num) + (g.name ? ' · ' + esc(g.name) : '') + '에 숨어 있는 ✦ IF 선택지를 골라 보세요.</span></span></div>';
+      }
     });
     h += '</div>';
   });
   h += '<button class="btn-primary" type="button" data-if-close>닫기</button></div>';
-  ifModal.innerHTML = h; ifModal.hidden = false; ifModal.scrollTop = 0; sfx('bell');
+  ifModal.innerHTML = h; ifModal.hidden = false; ifModal.scrollTop = 0;
 }
 function closeIf() { ifModal.hidden = true; ifModal.innerHTML = ''; }
 
@@ -1788,34 +2093,55 @@ function tickActor(dt) {
   const now = performance.now();
   const mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
   const my = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0);
-  if ((mx || my) && !anyModalOpen() && G.tab === 'story') {
-    const view = curView(); const sp = ACTOR_V * dt; const len = Math.hypot(mx, my);
-    const nx = actor.x + mx / len * sp / W * 100, ny = actor.y + my / len * sp / H * 100;
-    let p = projectWalk(view.id, nx, ny), moved = false;
-    if (p && p.dpx <= 30) { actor.x = p.x; actor.y = p.y; moved = true; }
-    else {
-      if (mx) { const q = projectWalk(view.id, nx, actor.y); if (q && q.dpx <= 30) { actor.x = q.x; actor.y = q.y; moved = true; } }
-      if (!moved && my) { const q = projectWalk(view.id, actor.x, ny); if (q && q.dpx <= 30) { actor.x = q.x; actor.y = q.y; moved = true; } }
-    }
-    if (moved) {
-      if (actor.moving) { actor.moving = null; actor.pendingAfter = null; }
-      if (mx) { actor.face = mx < 0 ? -1 : 1; }
-      setAnim('walk'); applyActorPos();
-      actor.walkAcc += sp; if (actor.walkAcc > STRIDE) { actor.walkAcc = 0; footStrike(false); }
-      actor.keyMoveUntil = now + 170;
-      return;
-    }
+  const wantKey = !!(mx || my) && !anyModalOpen() && G.tab === 'story';
+  if (wantKey) {
+    if (actor.moving) { actor.moving = null; actor.pendingAfter = null; actor.spd = 0; }
+    const len = Math.hypot(mx, my); actor.dirX = mx / len; actor.dirY = my / len;
+    actor.keyMoveUntil = now + 130;
+    if (actor._lookFace) endGlance(actorEl, actor);
+    setAnim('walk');
   }
-  if (actor.keyMoveUntil && now > actor.keyMoveUntil && actorEl.dataset.anim === 'walk' && !actor.moving) { actor.keyMoveUntil = 0; setAnim('idle'); }
-  if (actor.moving) {
-    const m = actor.moving; m.s += ACTOR_V * dt; const p = routePos(m.rt, m.s);
-    const dx = p.x - actor.x; if (Math.abs(dx) > 0.12) { actor.face = dx < 0 ? -1 : 1; }
-    actor.x = p.x; actor.y = p.y; applyActorPos();
-    if (m.s - m.last > STRIDE) { m.last = m.s; footStrike(segClimb(p.seg)); }
-    if (m.s >= m.rt.total) {
-      actor.moving = null; actor.walkAcc = 0; const after = actor.pendingAfter; actor.pendingAfter = null; setAnim('idle');
-      if (after) { try { after(); } catch (e) {} }
+  /* keyboard walk: eased ramp-up, soft glide-out (no robotic instant start/stop) */
+  if (!actor.moving) {
+    const gliding = !wantKey && actor.spd > 0.02 && now < actor.keyMoveUntil;
+    if (wantKey) actor.spd = Math.min(1, (actor.spd || 0) + dt / 0.20);
+    else actor.spd = Math.max(0, (actor.spd || 0) - dt / 0.24);
+    if (wantKey || gliding) {
+      const view = curView(); const k = easeInOut(actor.spd); const sp = ACTOR_V * k * dt;
+      const nx = actor.x + actor.dirX * sp / W * 100, ny = actor.y + actor.dirY * sp / H * 100;
+      let p = projectWalk(view.id, nx, ny), moved = false;
+      if (p && p.dpx <= 30) { actor.x = p.x; actor.y = p.y; moved = true; }
+      else {
+        if (actor.dirX) { const q = projectWalk(view.id, nx, actor.y); if (q && q.dpx <= 30) { actor.x = q.x; actor.y = q.y; moved = true; } }
+        if (!moved && actor.dirY) { const q = projectWalk(view.id, actor.x, ny); if (q && q.dpx <= 30) { actor.x = q.x; actor.y = q.y; moved = true; } }
+      }
+      if (moved) {
+        if (Math.abs(actor.dirX) > 0.2) actor.face = actor.dirX < 0 ? -1 : 1;
+        setAnim('walk'); setStride(actorEl, k); applyActorPos();
+        actor.walkAcc += sp; if (actor.walkAcc > STRIDE) { actor.walkAcc = 0; footStrike(false); }
+        if (!wantKey) actor.keyMoveUntil = now + 130;
+        return;
+      }
+      actor.spd = 0; actor.keyMoveUntil = 0;
     }
+    if (actor.spd <= 0.02 && actorEl.dataset.anim === 'walk' && now >= actor.keyMoveUntil) { actor.spd = 0; actor.keyMoveUntil = 0; setAnim('idle'); }
+    return;
+  }
+  /* route walk (tap / 자동 탐험 / 이웃 돕기): ease-in at start, ease-out into the arrival point */
+  const m = actor.moving; const remain = Math.max(0, m.rt.total - m.s);
+  m.spd = Math.min(1, (m.spd || 0) + dt / 0.24);
+  const k = easeInOut(m.spd) * (0.16 + 0.84 * easeInOut(clamp(remain / 46, 0, 1)));
+  m.k = k;
+  m.s = Math.min(m.rt.total, m.s + ACTOR_V * k * dt);
+  const p = routePos(m.rt, m.s);
+  const dx = p.x - actor.x; if (Math.abs(dx) > 0.05) actor.face = dx < 0 ? -1 : 1;
+  actor.x = p.x; actor.y = p.y; actor.spd = 0;
+  setStride(actorEl, k); applyActorPos();
+  if (m.s - m.last > STRIDE) { m.last = m.s; footStrike(segClimb(p.seg)); }
+  if (actor.moving && (m.rt.total - m.s <= 0.6 || remain <= 0.6)) {
+    const pe = routePos(m.rt, m.rt.total); actor.x = pe.x; actor.y = pe.y; applyActorPos();
+    actor.moving = null; actor.walkAcc = 0; actor.spd = 0; const after = actor.pendingAfter; actor.pendingAfter = null; setAnim('idle');
+    if (after) { try { after(); } catch (e) {} }
   }
 }
 function tickNpcs(t, dt) {
@@ -1830,29 +2156,47 @@ function tickNpcs(t, dt) {
       placeNpc(st);
     }
     if (!st.path) continue;
-    if (t < st.pauseUntil) { if (st.el.dataset.anim !== 'idle') st.el.dataset.anim = 'idle'; continue; }
+    if (t < st.pauseUntil) { if (st.el.dataset.anim !== 'idle') st.el.dataset.anim = 'idle'; st.v = Math.max(0, (st.v || 0) - dt / 0.18); continue; }
     /* head-on yield: pause briefly when the player (or a lower-index companion) is right in front */
     if (nearActor && Math.abs(st.x - actor.x) < 5.2 && Math.abs(st.y - actor.y) < 3.0) { st.pauseUntil = t + 700; st.el.dataset.anim = 'idle'; continue; }
     let yieldTo = false;
     for (let oi = 0; oi < ni; oi++) { const o = npcState[oi]; if (o.path && Math.abs(st.x - o.x) < 3.8 && Math.abs(st.y - o.y) < 2.2) { yieldTo = true; break; } }
     if (yieldTo) { st.pauseUntil = t + 480; st.el.dataset.anim = 'idle'; continue; }
-    let b = st.path[st.seg + st.dir];
-    if (!b) { st.dir *= -1; b = st.path[st.seg + st.dir]; if (!b) continue; }
-    const a = st.path[st.seg];
-    const ax = a[0] / 100 * W, ay = a[1] / 100 * H, bx = b[0] / 100 * W, by = b[1] / 100 * H;
-    const segLen = Math.hypot(bx - ax, by - ay) || 1;
-    const dist = (st.def.speed || 1.4) * 64 * dt;
-    const ustep = dist / segLen;
-    if (ustep >= (1 - st.u)) {
-      st.seg += st.dir; st.u = 0;
-      if (st.seg <= 0) { st.seg = 0; st.dir = 1; st.pauseUntil = t + (st.def.pause || 3600); st.el.dataset.anim = 'idle'; }
-      else if (st.seg >= st.path.length - 1) { st.seg = st.path.length - 2; st.dir = -1; st.pauseUntil = t + (st.def.pause || 3600); st.el.dataset.anim = 'idle'; }
-    } else { st.u += ustep; }
-    const pa = st.path[st.seg], pb = st.path[st.seg + st.dir] || pa;
-    const x = pa[0] + (pb[0] - pa[0]) * st.u, y = pa[1] + (pb[1] - pa[1]) * st.u;
-    if (Math.abs(pb[0] - pa[0]) > 0.2) { const f = pb[0] < pa[0] ? -1 : 1; if (f !== st.face) { st.face = f; st.el.dataset.face = String(f); } }
-    st.x = x; st.y = y; placeNpc(st);
-    if (t >= st.pauseUntil && st.el.dataset.anim !== 'walk') st.el.dataset.anim = 'walk';
+    if (st._lookFace) endGlance(st.el, st);
+    st.v = Math.min(1, (st.v || 0) + dt / 0.30);
+    /* distance left before the next turn-around → ease out into the stop */
+    const lastIdx = st.path.length - 1;
+    let endRemain = Infinity;
+    if (st.dir > 0 && st.seg + 1 === lastIdx) endRemain = (1 - st.u) * Math.hypot((st.path[lastIdx][0] - st.path[st.seg][0]) / 100 * W, (st.path[lastIdx][1] - st.path[st.seg][1]) / 100 * H);
+    else if (st.dir < 0 && st.seg === 0) endRemain = st.u * Math.hypot((st.path[1][0] - st.path[0][0]) / 100 * W, (st.path[1][1] - st.path[0][1]) / 100 * H);
+    const endK = isFinite(endRemain) ? clamp(endRemain / 22, 0, 1) : 1;
+    const k = easeInOut(st.v) * (0.22 + 0.78 * easeInOut(endK));
+    let remPx = (st.def.speed || 1.4) * 64 * k * dt;
+    let reachedEnd = false;
+    let guard = 0;
+    while (remPx > 0.0001 && guard++ < 80) {
+      let b = st.path[st.seg + st.dir];
+      if (!b) { st.dir *= -1; b = st.path[st.seg + st.dir]; if (!b) break; }
+      const a = st.path[st.seg];
+      const segLen = Math.hypot((b[0] - a[0]) / 100 * W, (b[1] - a[1]) / 100 * H) || 0.001;
+      const left = segLen * (1 - st.u);
+      if (remPx < left) { st.u += remPx / segLen; remPx = 0; break; }
+      remPx -= left; st.seg += st.dir; st.u = 0;
+      if (st.seg <= 0 || st.seg >= lastIdx) {
+        const atBack = st.seg <= 0;
+        const node = atBack ? st.path[0] : st.path[lastIdx];
+        if (atBack) { st.seg = 0; st.dir = 1; } else { st.seg = lastIdx - 1; st.dir = -1; }
+        st.x = node[0]; st.y = node[1]; st.pauseUntil = t + (st.def.pause || 3600) + rnd(0, 800);
+        st.v = 0; st.el.dataset.anim = 'idle'; reachedEnd = true; remPx = 0; break;
+      }
+    }
+    if (!reachedEnd) {
+      const pa = st.path[st.seg], pb = st.path[st.seg + st.dir] || pa;
+      if (Math.abs(pb[0] - pa[0]) > 0.05) { const f = pb[0] < pa[0] ? -1 : 1; if (f !== st.face) st.face = f; }
+      st.x = pa[0] + (pb[0] - pa[0]) * st.u; st.y = pa[1] + (pb[1] - pa[1]) * st.u;
+      st.el.dataset.anim = 'walk'; setStride(st.el, k);
+    }
+    placeNpc(st);
   }
 }
 /* soft actor-to-actor separation: side-step offsets (percent of stage) so figures never merge */
@@ -1970,7 +2314,7 @@ function tickDeclutter(dt) {
 let lastT = 0;
 function loop(t) {
   const dt = Math.min(0.05, Math.max(0.001, (t - lastT) / 1000 || 0.016)); lastT = t;
-  tickActor(dt); tickNpcs(t, dt); tickSeparation(dt); tickSpots(dt); tickAuto(t); tickDeclutter(dt); updateCamera(dt);
+  tickActor(dt); tickNpcs(t, dt); tickSeparation(dt); tickSpots(dt); tickAuto(t); tickDeclutter(dt); updateCamera(dt); tickIdleLife(t); tickQuestHalo(t);
   requestAnimationFrame(loop);
 }
 
@@ -2042,7 +2386,7 @@ function onKeyDown(e) {
   const tag = (e.target && e.target.tagName) || ''; if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   const k = e.key, code = e.code;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code) || k === ' ') { if (G.phase !== 'title') e.preventDefault(); }
-  if (k === 'm' || k === 'M') { e.preventDefault(); toggleSound(); return; }
+  if (k === 'm' || k === 'M') { e.preventDefault(); sfx('tick'); toggleSound(); return; }
   if (k === 'Escape') {
     if (!ifModal.hidden) { closeIf(); return; }
     if (!menuPop.hidden) { closeMenu(); return; }
@@ -2061,14 +2405,27 @@ function onKeyDown(e) {
   }
   if (G.phase === 'result' && G.tab === 'story' && (code === 'Space' || code === 'Enter' || code === 'NumpadEnter')) { e.preventDefault(); advance(); return; }
   if (G.phase === 'intro' && (code === 'Space' || code === 'Enter' || code === 'NumpadEnter')) { e.preventDefault(); beginChapter(); return; }
-  if (G.phase === 'prologue' && (code === 'Space' || code === 'Enter' || code === 'NumpadEnter')) { e.preventDefault(); proNext(); return; }
-  if (G.phase === 'title' && (code === 'Enter' || code === 'NumpadEnter')) { e.preventDefault(); if (G.hasSave) resumeSaved(); else newRunFlow(); return; }
+  if (G.phase === 'prologue' && (code === 'Space' || code === 'Enter' || code === 'NumpadEnter')) { e.preventDefault(); sfx('tick'); proNext(); return; }
+  if (G.phase === 'title' && (code === 'Enter' || code === 'NumpadEnter')) { e.preventDefault(); sfx('start'); startFromTitle(); return; }
   if (G.phase === 'pick' && k >= '1' && k <= '5') { const t = TRAIT_KEYS[(+k) - 1]; if (t) { e.preventDefault(); pickTrait(t); } return; }
 }
 function onKeyUp(e) { keys.delete(e.code); }
 
 function bind() {
   btnSound.innerHTML = svg('soundOn'); btnJournal.innerHTML = svg('journal'); btnBag.innerHTML = svg('bag'); btnIf.innerHTML = svg('ifbook'); btnMenu.innerHTML = svg('menu');
+  initLife(actorEl);
+  if (btnStart) btnStart.addEventListener('click', startFromTitle);
+  if (btnResume) btnResume.addEventListener('click', resumeSaved);
+  if (btnIfStore) btnIfStore.addEventListener('click', openIfBook);
+  if (povBeatEl) povBeatEl.addEventListener('click', function () { finishPov(false); });
+  if (questPill) questPill.addEventListener('click', function () { closeMenu(); openQuestCard(); });
+  /* 손맛 있는 UI 클릭음: 모든 버튼에 부드러운 클레이 ‘톡’ (시작하기는 두 음 차임) */
+  document.addEventListener('click', function (e) {
+    const b = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (!b || b.disabled) return;
+    if (b.dataset && b.dataset.sfx === 'none') return;
+    if (b.id === 'btnStart') sfx('start'); else sfx('tick');
+  }, true);
   panelScroll.addEventListener('click', onPanelClick);
   tabsEl.addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) toggleTab(b.dataset.tab); });
   stageWrap.addEventListener('click', onStageClick);
@@ -2109,10 +2466,13 @@ window.__clay = {
   },
   views: function () { return { views: VIEWS.map(v => ({ id: v.id, num: v.num, name: v.name, scenes: (v.scenes || []).length, hotspots: (v.hotspots || []).length, harvest: (v.harvest || []).length, npcs: (v.npcs || []).length, walks: (v.walks || []).length })), ifs: IF_ORDER, ifCount: IF_ORDER.length, totalScenes: TOTAL_SCENES }; },
   choices: function () { return G.phase === 'scene' ? visibleChoices(curScene()).map(c => ({ id: c._id, text: c.text, tag: c.tag, ifId: c.ifId || null, req: c.req || null })) : []; },
-  actor: function () { return { x: actor.x, y: actor.y, face: actor.face, moving: !!actor.moving, visible: actorVisible(), anim: actorEl.dataset.anim, shown: !actorEl.hidden, ox: actor.ox || 0, oy: actor.oy || 0 }; },
+  actor: function () { return { x: actor.x, y: actor.y, face: actor.face, moving: !!actor.moving, visible: actorVisible(), anim: actorEl.dataset.anim, shown: !actorEl.hidden, ox: actor.ox || 0, oy: actor.oy || 0, spd: Math.round((actor.moving ? (actor.moving.k || 0) : (actor.spd || 0)) * 100) / 100, look: actor._lookFace || 0 }; },
   auto: function () { return { on: auto.on, viewId: auto.viewId, remain: autoTargets().length }; },
   quest: function () { return questItems(); },
   say: function (i, text, ms) { if (npcState[i]) npcSay(npcState[i], text || '안녕!', ms || 2500); return i; },
+  walkTo: function (x, y) { return actorWalkTo(x, y); },
+  put: function (x, y) { actor.moving = null; actor.pendingAfter = null; actor.x = x; actor.y = y; applyActorPos(); return { x: actor.x, y: actor.y, z: actorEl.style.zIndex }; },
+  npcPut: function (i, x, y) { const st = npcState[i]; if (!st) return null; st.pauseUntil = performance.now() + 99999; st.x = x; st.y = y; placeNpc(st); return { x: st.x, y: st.y, z: st.el.style.zIndex }; },
   cam: function () { const t = camTarget(); return { x: cam.x, y: cam.y, tx: t.x, ty: t.y, sw: cam.sw, sh: cam.sh, ww: cam.ww, wh: cam.wh, cover: world.classList.contains('cover'), focus: camFocus() }; },
   npcs: function () { return npcState.map(s => ({ id: s.def.id, fig: s.fig, x: s.x, y: s.y, ox: s.ox || 0, oy: s.oy || 0, z: s.el.style.zIndex, anim: s.el.dataset.anim, bubbleUntil: s.bubbleUntil || 0 })); },
   walk: function (id, fx, fy, tx, ty) { return walkPath(id, { x: fx, y: fy }, { x: tx, y: ty }); },
@@ -2130,6 +2490,9 @@ window.__clay = {
   local: function (cx, cy) { return localPoint(cx, cy); },
   pro: function () { const A = $('#proSegA'), B = $('#proSegB'), P = $('#proBar'); return { beat: G.proBeat, subHidden: !$('#proSub') || $('#proSub').hidden, a: A ? A.innerText.replace(/\s+/g, ' ').trim() : '', b: B ? B.innerText.replace(/\s+/g, ' ').trim() : '', showA: !!(A && A.classList.contains('show')), showB: !!(B && B.classList.contains('show')), bar: P ? P.style.transform : '', fxHidden: !$('#proFx') || $('#proFx').hidden, animVisible: !!$('#proAnim') && !$('#proAnim').hidden, videoVisible: !!$('#proVideo') && !$('#proVideo').hidden && app.dataset.screen === 'prologue' }; },
   pins: function () { return Array.from(document.querySelectorAll('#pins .pin')).map(function (el) { return { i: +el.dataset.i, gone: el.classList.contains('gone'), opacity: getComputedStyle(el).opacity }; }); },
+  title: function () { const ts = $('#titleScreen'); return { visible: !!(ts && !ts.hidden), buttons: Array.from(document.querySelectorAll('#titleScreen button')).filter(function (b) { return !b.hidden && getComputedStyle(b).display !== 'none'; }).map(function (b) { const r = b.getBoundingClientRect(); return { id: b.id, text: b.innerText.replace(/\s+/g, ' ').trim(), w: Math.round(Math.min(r.width, r.height)), visible: !!(b.getClientRects().length) }; }).filter(function (b) { return b.visible; }) }; },
+  occ: function () { return Array.from(document.querySelectorAll('#world > .fgocc')).map(function (e) { return { z: e.style.zIndex, clip: e.style.clipPath.slice(0, 48) }; }); },
+  cue: function () { const fx = $('#sceneFx'); const pb = $('#povBeat'); const ob = $('#objBanner'); return { fxOn: !!(fx && !fx.hidden && fx.classList.contains('on')), fxHidden: !fx || fx.hidden, actorCue: actorEl.classList.contains('cue-hands'), povOn: !!(pb && !pb.hidden), povOpen: !!(pb && pb.classList.contains('open')), banner: ob && !ob.hidden ? ob.innerText.replace(/\s+/g, ' ').trim() : null, bubble: !actorBubble.hidden ? actorBubble.textContent : null, questPill: questPill ? (!questPill.hidden ? questPill.innerText.trim() : null) : null, qhalo: questHalo && !questHalo.hidden ? { x: questHalo.style.left, y: questHalo.style.top } : null, sceneAnim: (function () { const a = $('#sceneAnim'); return a ? { hidden: a.hidden, src: (a.getAttribute('src') || '') } : null; })() }; },
   figs: function () { const vis = el => !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && +getComputedStyle(el).opacity > 0.01); return { npcs: $$('#npcs .npc').length, npcsVisible: $$('#npcs .npc').filter(vis).length, actorVisible: vis(actorEl), actorFigVisible: vis(actorFig), pins: $$('#pins .pin').length, bubbles: $$('.actor-bubble, .npc-bubble').filter(function (b) { return !b.hidden && b.getClientRects().length; }).length }; }
 };
 
