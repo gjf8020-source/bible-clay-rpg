@@ -107,6 +107,10 @@ img{-webkit-user-drag:none}
 .actor-bubble,.npc-bubble{position:absolute;left:50%;bottom:calc(100% + var(--bubY, 6px));transform:translateX(calc(-50% + var(--bx,0px))) translateY(var(--by,0px));white-space:normal;width:max-content;max-width:min(72vw,260px);text-align:center;line-height:1.35;
   background:rgba(20,14,8,.94);border:1px solid var(--line);color:var(--gold-hi);padding:5px 11px;border-radius:14px;font-size:12.5px;box-shadow:0 4px 12px rgba(0,0,0,.45);z-index:3;pointer-events:none;word-break:keep-all}
 .npc-bubble{font-size:max(12.5px,calc(15px*var(--k)));padding:5px 12px;letter-spacing:.02em}
+/* 주인공 말풍선은 #world 최상위 레이어(#actor 밖)에 떠서, 인물의 y-정렬 z를 건드리지 않는다 */
+#world > .actor-bubble.float-bubble{left:var(--ax,50%);top:var(--ay,80%);bottom:auto;z-index:15000;
+  transform:translateX(calc(-50% + var(--bx,0px))) translateY(calc(-100% - var(--bubTop,100px) + var(--by,0px)))}
+#app[data-view="pov"] #world > .actor-bubble{display:none !important}
 .npc-bubble.lang{background:rgba(30,16,8,.95);color:#ffd27a;font-weight:700;border-color:rgba(255,180,90,.5)}
 .npc-name{position:absolute;left:50%;top:calc(100% + 1px);transform:translateX(-50%);white-space:nowrap;font-size:10.5px;line-height:1.2;color:#f3e4c4;background:rgba(12,8,5,.72);border:1px solid var(--line-soft);border-radius:999px;padding:1px 7px;pointer-events:none;letter-spacing:.01em}
 .npc-badge{position:absolute;left:50%;top:calc(var(--ah)*-0.16);transform:translateX(-50%);background:linear-gradient(180deg,#fff0c8,#e9c57c);color:#2a1a06;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:700;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.5);animation:pinPulse 1.8s ease-in-out infinite;z-index:4;pointer-events:none}
@@ -269,7 +273,13 @@ img{-webkit-user-drag:none}
 /* scene & choices */
 .echo-box{font-size:12.5px;color:var(--ink-dim);background:rgba(147,189,230,.08);border:1px solid rgba(147,189,230,.22);border-radius:10px;padding:7px 10px;margin-bottom:10px;line-height:1.55}
 .echo-box b{color:#bcd9f2;font-weight:700;margin-right:4px}
-.choices{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.choices{display:flex;flex-direction:column;gap:8px;margin-top:4px;transition:opacity .42s ease,transform .42s ease}
+/* 질문 먼저 → 선택지 나중에: 질문/상황이 먼저 보이고 짧은 호흡 뒤 선택지 버튼이 부드럽게 나타난다 */
+.choices.pending{opacity:0;transform:translateY(10px);pointer-events:none}
+#panelScroll.ask-first .p-title{animation:askIn .34s ease both}
+#panelScroll.ask-first .p-text{animation:askIn .42s ease .06s both}
+@keyframes askIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#app[data-reduce="1"] .choices{transition:none}
 .choice{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:10px 11px 10px 10px;border-radius:13px;border:1px solid var(--line-soft);background:var(--card);transition:border-color .15s,background .15s,transform .1s;min-height:48px}
 .choice:hover{border-color:var(--gold);background:var(--card2)} .choice:active{transform:scale(.992)}
 .choice .cnum{flex:none;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#2b1a06;background:linear-gradient(180deg,#f3d38f,#d9ad5d);margin-top:1px}
@@ -676,19 +686,17 @@ img{-webkit-user-drag:none}
 /* ============================================================
    2.5D 구조물 가림 조각 (fgocc) · 장면 연출 (sceneFx) · 1인칭 기상 (povBeat)
    ============================================================ */
-#world .fgocc{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#world .fgocc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
-#world .fgocc::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(8,6,4,.30) 0%,rgba(8,6,4,0) 18%,rgba(8,6,4,0) 76%,rgba(8,6,4,.42) 100%)}
-#app[data-mood="storm"] #world .fgocc img{filter:saturate(.82) brightness(.82) contrast(1.06)}
-#app[data-mood="storm"] #world .fgocc::after{background:linear-gradient(180deg,rgba(18,30,48,.34),rgba(8,12,22,.08) 45%,rgba(12,18,30,.42)),radial-gradient(ellipse at 50% 45%,transparent 34%,rgba(4,8,14,.42) 100%)}
-#app[data-mood="tension"] #world .fgocc img{filter:saturate(.96) brightness(.94) contrast(1.04)}
-#app[data-mood="tension"] #world .fgocc::after{background:linear-gradient(180deg,rgba(20,10,8,.30),transparent 30%,rgba(16,8,6,.42))}
-#app[data-mood="night"] #world .fgocc img{filter:saturate(1.02) brightness(.97)}
-#app[data-mood="night"] #world .fgocc::after{background:radial-gradient(ellipse at 50% 30%,transparent 46%,rgba(4,6,16,.42) 100%)}
-#app[data-mood="dawn"] #world .fgocc img{filter:saturate(1.04) brightness(1.02)}
-#app[data-mood="awe"] #world .fgocc img{filter:saturate(1.05) brightness(1.04)}
-#app[data-mood="warm"] #world .fgocc img{filter:saturate(1.05) brightness(1.02) sepia(.05)}
-#app[data-mood="calm"] #world .fgocc img{filter:saturate(1.03) brightness(1.01)}
+/* 가림 조각 = 같은 프레임을 알파 마스크(bg/occ/*.png)로 잘라 복사한 캔버스. 마스크 가장자리는 실루엣 안쪽에서 부드럽게 사라져
+   사각형/하드 클립 경계가 보이지 않는다. 무대 배경(#diorama)과 같은 무드 필터를 입힌다. */
+#world .fgocc{position:absolute;pointer-events:none;display:block}
+#world .fgocc[hidden]{display:none !important}
+#app[data-mood="storm"] #world .fgocc{filter:saturate(.82) brightness(.82) contrast(1.06)}
+#app[data-mood="tension"] #world .fgocc{filter:saturate(.96) brightness(.94) contrast(1.04)}
+#app[data-mood="night"] #world .fgocc{filter:saturate(1.02) brightness(.97)}
+#app[data-mood="dawn"] #world .fgocc{filter:saturate(1.04) brightness(1.02)}
+#app[data-mood="awe"] #world .fgocc{filter:saturate(1.05) brightness(1.04)}
+#app[data-mood="warm"] #world .fgocc{filter:saturate(1.05) brightness(1.02) sepia(.05)}
+#app[data-mood="calm"] #world .fgocc{filter:saturate(1.03) brightness(1.01)}
 
 /* animated Eden loop (mini-app: WebP <img>, PC: <video> with WebP fallback) */
 #sceneAnim,#sceneVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:1;background:#0b0806}
@@ -745,7 +753,7 @@ img{-webkit-user-drag:none}
   background:radial-gradient(ellipse at 50% 62%,rgba(255,228,168,.8),rgba(255,206,130,.3) 46%,rgba(255,206,130,0) 72%)}
 #povBeat.open .pov-breath{animation:povBreath 2.6s ease-in-out .5s both}
 @keyframes povBreath{0%{opacity:0;scale:.7}22%{opacity:.9}45%{opacity:.55;scale:1.06}70%{opacity:.85;scale:1.12}100%{opacity:0;scale:1.2}}
-#povBeat.out{opacity:0;transform:scale(1.1);transition:opacity .85s ease,transform .95s ease}
+#povBeat.out{opacity:0;transform:scale(1.045);transition:opacity 1.05s ease 1.72s,transform 2.8s cubic-bezier(.22,1,.36,1)}
 
 /* collapsed panel: compact 1-line current objective pill + golden target halo */
 #questPill{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;align-self:flex-start;max-width:100%;min-height:0;padding:5px 11px 5px 9px;border-radius:999px;border:1px solid rgba(255,224,163,.32);background:rgba(14,10,6,.72);backdrop-filter:blur(6px);color:#ffe7b8;font-family:var(--round);font-size:12.5px;line-height:1.25;letter-spacing:.01em;box-shadow:0 3px 10px rgba(0,0,0,.35)}
@@ -932,15 +940,27 @@ img{-webkit-user-drag:none}
 #povBeat .pov-qa-say{margin:0;font-family:var(--serif);font-weight:700;font-size:clamp(19px,2.5vw,31px);line-height:1.4;color:#fff7e6;text-shadow:0 2px 16px rgba(0,0,0,.95),0 0 26px rgba(255,190,110,.16)}
 #povBeat .pov-qa-sub{margin:0 0 8px;font-size:clamp(12.5px,1.4vw,15px);line-height:1.5;color:#f1dfc0;text-shadow:0 1px 6px rgba(0,0,0,.9);word-break:keep-all}
 #povBeat .pov-qa-btn{pointer-events:auto;min-height:50px;padding:11px 24px;font-size:clamp(15px,1.7vw,18px);animation:povQaPulse 2.4s ease-in-out infinite}
+#povBeat .pov-qa-replay{pointer-events:auto;margin-top:2px;min-height:36px;padding:5px 14px;border-radius:999px;border:1px solid rgba(255,224,163,.34);background:rgba(16,12,8,.52);color:#ffe9bd;font-family:var(--round);font-size:clamp(12px,1.25vw,13.5px);letter-spacing:.02em;cursor:pointer}
+#povBeat .pov-qa-replay:active{transform:translateY(1px)}
 @keyframes povQaPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,214,138,0)}50%{box-shadow:0 0 0 6px rgba(255,214,138,.22)}}
 /* 탭하는 순간 — 시점이 천천히 상승하며 발밑·손·문답이 물러나고 에덴 전경이 펼쳐짐 */
-#povBeat.out .pov-ground-wrap{animation:none;transform:scale(1.02) translateY(26%);opacity:0;transition:transform 1.05s cubic-bezier(.32,.08,.3,1),opacity 1s ease .1s}
-#povBeat.out img.pov-hands{animation:none;transform:translateX(-50%) translateY(48%) scale(.80);opacity:0;transition:transform .95s cubic-bezier(.35,.05,.3,1),opacity .7s ease .15s}
-#povBeat.out .pov-qa{opacity:0;transform:translateY(14px);transition:opacity .4s ease,transform .4s ease;pointer-events:none}
-#povBeat.out .pov-vig{opacity:.55;transition:opacity .9s ease}
-#povBeat.out .pov-glow{opacity:0;transition:opacity .8s ease}
-#world.pov-reveal > #diorama,#world.pov-reveal > #sceneAnim,#world.pov-reveal > #sceneVideo{animation:povBgSettle 1.2s cubic-bezier(.3,.1,.3,1) both}
-@keyframes povBgSettle{0%{transform:scale(1.14)}100%{transform:scale(1)}}
+/* 탭 → 사람이 시선을 천천히 올리듯(2.75초, 부드러운 감속): 발밑 풀밭이 아래로·작아지며 초점이 먼 곳으로 넘어가고(블러), 손도 함께 아래로 물러난다 */
+#povBeat.out .pov-ground-wrap{animation:povGroundOut 2.75s cubic-bezier(.22,1,.36,1) both;
+  -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.55) 7%,rgba(0,0,0,1) 20%);mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.55) 7%,rgba(0,0,0,1) 20%)}
+@keyframes povGroundOut{0%{transform:scale(1.085) translateY(3%);opacity:1}30%{opacity:.84}60%{transform:scale(1.0) translateY(17%);opacity:.45}100%{transform:scale(.92) translateY(34%);opacity:0}}
+/* 초점이 먼 풍경으로 넘어가는 느낌: 미리 블러된 같은 풀밭 레이어가 선명한 발밑 위로 천천히 덮인다 (필터 애니메이션 없이 opacity만) */
+#povBeat .pov-ground-wrap::after{content:"";position:absolute;inset:0;pointer-events:none;background:url(../bg/eden_pov_ground.webp) center/cover;filter:blur(8px) saturate(.95);opacity:0}
+#povBeat.out .pov-ground-wrap::after{animation:povFocusOut 2.3s ease both}
+@keyframes povFocusOut{0%{opacity:0}100%{opacity:1}}
+#povBeat.out img.pov-hands{animation:povHandsOut 2.5s cubic-bezier(.22,1,.36,1) both}
+@keyframes povHandsOut{0%{opacity:1;transform:translateX(-50%) translateY(10%) scale(.84)}30%{opacity:.85}100%{opacity:0;transform:translateX(-50%) translateY(72%) scale(.78)}}
+#povBeat.out .pov-contact{opacity:0;transition:opacity 1.6s ease}
+#povBeat.out .pov-qa{opacity:0;transform:translateY(16px);transition:opacity .55s ease,transform .55s ease;pointer-events:none}
+#povBeat.out .pov-vig{opacity:.5;transition:opacity 2.2s ease}
+#povBeat.out .pov-glow{opacity:0;transition:opacity 1.8s ease}
+#povBeat.out .pov-mist{opacity:0;transition:opacity 1.2s ease}
+#world.pov-reveal > #diorama,#world.pov-reveal > #sceneAnim,#world.pov-reveal > #sceneVideo{animation:povBgSettle 2.8s cubic-bezier(.22,1,.36,1) both}
+@keyframes povBgSettle{0%{opacity:.3}55%{opacity:.85}100%{opacity:1}}
 #app[data-reduce="1"] #world.pov-reveal > #diorama,#app[data-reduce="1"] #world.pov-reveal > #sceneAnim,#app[data-reduce="1"] #world.pov-reveal > #sceneVideo{animation:none !important}
 /* 모션 줄이기에서도 손+문답은 보이고, 탭하면 즉시 에덴 전경으로 */
 #app[data-reduce="1"] #povBeat .pov-ground-wrap,#app[data-reduce="1"] #povBeat img.pov-hands,#app[data-reduce="1"] #povBeat .pov-qa,#app[data-reduce="1"] #povBeat .pov-glow,#app[data-reduce="1"] #povBeat .pov-lid{animation:none !important;transition:none !important}
