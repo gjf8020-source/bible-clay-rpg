@@ -558,8 +558,8 @@ img{-webkit-user-drag:none}
 #proSub .pro-ui{position:relative;width:100%;max-width:980px;padding:0 clamp(16px,4vw,46px) calc(16px + env(safe-area-inset-bottom,0px))}
 #proSub .pro-kicker{font-size:12px;letter-spacing:.24em;color:#f0cf8a;font-weight:800;margin-bottom:7px;text-shadow:0 1px 3px #000}
 #proSub .pro-lines{display:grid;margin-bottom:12px}
-#proSub .pro-seg{grid-area:1/1;opacity:0;transform:translateY(6px);transition:opacity .55s ease,transform .55s ease}
-#proSub .pro-seg.show{opacity:1;transform:none}
+#proSub .pro-seg{grid-area:1/1;opacity:0;transform:translateY(6px);transition:opacity .3s ease,transform .3s ease}
+#proSub .pro-seg.show{opacity:1;transform:none;transition:opacity .56s ease .14s,transform .56s ease .14s}   /* 새 자막이 먼저 떠오르고 이전 자막은 같은 자리에서 짧게 사라짐 — 겹침·깜박임 최소 */
 #proSub .pro-main{font-family:var(--serif);font-weight:700;font-size:clamp(19px,2.6vw,31px);line-height:1.45;color:#fff8e8;margin:0 0 8px;word-break:keep-all;text-shadow:0 2px 12px rgba(0,0,0,.98),0 1px 2px #000}
 #proSub .pro-main.pro-say{font-size:clamp(24px,3.6vw,46px);color:#ffe8b0;line-height:1.3;letter-spacing:.01em;text-shadow:0 2px 18px rgba(0,0,0,.98),0 0 26px rgba(255,200,110,.32)}
 #proSub .pro-sub{font-size:clamp(17px,1.9vw,21px);line-height:1.62;color:#f6eddc;font-weight:600;word-break:keep-all;text-shadow:0 1px 8px rgba(0,0,0,.98),0 1px 2px #000}
@@ -1299,3 +1299,142 @@ img{-webkit-user-drag:none}
 #app[data-ifstage="1"] #questPill,#app[data-ifstage="1"] #objBanner,#app[data-ifstage="1"] #monologue,#app[data-ifstage="1"] #actionCue{display:none !important}
 /* IF 무대 동안에는 인물 말풍선도 잠시 숨겨 IF 자막과 겹치지 않게 */
 #app[data-ifstage="1"] #world .actor-bubble,#app[data-ifstage="1"] #npcs .npc-bubble{display:none !important}
+#app[data-ifstage="1"] #btnDubReplay{display:none !important}
+
+/* ============================================================
+   2차 통합 패치 — 무대 연출 큐 v2(ambient_fx·mood_palette) · 핵심 명장면 더빙/다시 듣기
+   · 장 마무리 말씀 오버레이 · 큰 전환점 IF 마음 남기기 · 창세기 50장 열린 마무리 엔딩
+   ============================================================ */
+#moodFx{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;background-color:transparent;transition:opacity .7s ease,background-color .7s ease}
+#moodVig{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .7s ease}
+#ambientFx{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
+#ambientFx[hidden]{display:none}
+#app[data-reduce="1"] #moodFx,#app[data-reduce="1"] #moodVig{transition:none}
+#app[data-reduce="1"] #ambientFx{display:none !important}
+
+/* 50장 엔딩: 고센 저녁 → 새벽빛 */
+#endingFx{position:absolute;inset:0;z-index:5;pointer-events:none;display:none}
+#app[data-ending="1"] #endingFx{display:block}
+#endingFx::before,#endingFx::after{content:"";position:absolute;inset:0;pointer-events:none}
+#endingFx::before{background:linear-gradient(180deg,rgba(255,150,80,.18) 0%,rgba(255,170,100,.09) 42%,rgba(140,70,36,.24) 100%)}
+#endingFx::after{background:linear-gradient(180deg,rgba(150,180,235,.17) 0%,rgba(255,214,150,.11) 48%,rgba(255,200,140,.19) 100%);opacity:0}
+#app[data-ending="1"] #endingFx::after{animation:endingDawn 8s ease both}
+@keyframes endingDawn{0%{opacity:0}100%{opacity:1}}
+#app[data-reduce="1"] #endingFx::after{animation:none;opacity:.55}
+#app[data-ending="1"] #cardScrim{background:radial-gradient(ellipse at 50% 46%,rgba(6,4,2,.10) 0%,rgba(6,4,2,.42) 100%);backdrop-filter:none;-webkit-backdrop-filter:none}
+#app[data-ending="1"] #hudStats{opacity:.62}
+#app[data-ending="1"] #tabs,#app[data-ending="1"] #panelTop #btnQuest{display:none !important}
+#app[data-ending="1"] #panelScroll{padding-top:12px}
+/* 720p에서도 열린 끝맺음과 세 버튼까지 한 화면에 들어오게 — 엔딩 카드만 촘촘히 */
+#app[data-ending="1"] .cp-title{font-size:22px;line-height:1.22}
+#app[data-ending="1"] .cp-sub{margin-bottom:8px;font-size:12px}
+#app[data-ending="1"] .cp-stage-tag{margin-bottom:6px;padding:2px 9px;font-size:10.5px}
+#app[data-ending="1"] .cp-verse-hero{margin:6px 0 8px;padding:9px 12px}
+#app[data-ending="1"] .cp-verse-hero p{font-size:clamp(14.5px,1.55vw,17px);line-height:1.6;margin-bottom:3px}
+#app[data-ending="1"] .cp-journey{gap:5px;margin:6px 0 8px}
+#app[data-ending="1"] .cp-journey .cp-stat{padding:5px 4px}
+#app[data-ending="1"] .cp-journey .cp-stat b{font-size:13.5px}
+#app[data-ending="1"] .cp-ifstore-row{margin:0 0 6px}
+#app[data-ending="1"] .cp-ifstore-row .btn-ghost{min-height:38px}
+#app[data-ending="1"] .cp-sec{margin-top:8px}
+#app[data-ending="1"] .cp-sec h4{margin-bottom:4px}
+#app[data-ending="1"] .cp-open-end{margin:8px 0 4px;padding:6px 10px;font-size:clamp(12.5px,1.4vw,14.5px)}
+#app[data-ending="1"] .cp-actions{gap:5px;margin-top:7px}
+#app[data-ending="1"] .cp-actions .btn-ghost,#app[data-ending="1"] .cp-actions .btn-primary{min-height:38px}
+#app[data-ending="1"] .cp-end-more button{min-height:30px;font-size:11.5px}
+
+/* ---------- 장 마무리 말씀 오버레이 (#chVerse) ---------- */
+#chVerse{position:absolute;inset:0;z-index:47;display:flex;align-items:center;justify-content:center;padding:clamp(24px,6vh,70px) clamp(20px,7vw,90px);opacity:0;transition:opacity .55s ease;cursor:pointer;pointer-events:auto}
+#chVerse[hidden]{display:none}
+#chVerse.on{opacity:1}
+#chVerse.out{opacity:0;transition:opacity .28s ease}
+#chVerse .cv-scrim{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,rgba(6,4,2,.32) 0%,rgba(6,4,2,.66) 100%)}
+#chVerse .cv-inner{position:relative;z-index:1;max-width:min(900px,100%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.6vh,16px)}
+#chVerse .cv-kicker{font-family:var(--round);font-size:clamp(11px,1.3vw,14px);letter-spacing:.2em;color:#ffd992;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+#chVerse .cv-quote{margin:0;font-family:var(--serif);font-weight:700;font-size:clamp(17px,2.45vw,31px);line-height:1.66;color:#fff7e6;word-break:keep-all;text-shadow:0 2px 18px rgba(0,0,0,.96),0 0 30px rgba(255,196,120,.14);opacity:0;transform:translateY(8px);transition:opacity .8s ease .12s,transform .8s ease .12s}
+#chVerse.on .cv-quote{opacity:1;transform:none}
+#chVerse .cv-ref{margin:0;font-family:var(--sans);font-size:clamp(12px,1.4vw,15.5px);font-weight:800;letter-spacing:.13em;color:#f0cf8a;text-shadow:0 1px 5px rgba(0,0,0,.9)}
+#chVerse .cv-hint{position:absolute;left:0;right:0;bottom:clamp(10px,2.6vh,24px);margin:0;text-align:center;font-size:clamp(10.5px,1.15vw,12.5px);letter-spacing:.08em;color:rgba(255,236,196,.66);text-shadow:0 1px 4px rgba(0,0,0,.9)}
+#app[data-chverse="1"] #panel,#app[data-chverse="1"] #btnExpand,#app[data-chverse="1"] #spotPill,#app[data-chverse="1"] #questPill,#app[data-chverse="1"] #objBanner,#app[data-chverse="1"] #monologue,#app[data-chverse="1"] #actionCue,#app[data-chverse="1"] #btnDubReplay{display:none !important}
+#app[data-chverse="1"] #world .actor-bubble,#app[data-chverse="1"] #npcs .npc-bubble,#app[data-chverse="1"] #npcs .npc-name,#app[data-chverse="1"] #pins,#app[data-chverse="1"] #harv{display:none !important}
+#app[data-chverse="1"] #stageWrap{height:100% !important;bottom:0 !important}
+#app[data-chverse="1"] #hudBtns{opacity:.4}
+#app[data-reduce="1"] #chVerse .cv-quote{transition:none;opacity:1;transform:none}
+
+/* ---------- 하단 도크 위 🔊 다시 듣기 (핵심 명장면 10개) ---------- */
+#btnDubReplay{position:absolute;right:12px;bottom:10px;z-index:47;display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:5px 12px;border-radius:999px;
+  border:1px solid rgba(255,224,163,.36);background:rgba(16,12,8,.62);color:#ffe9bd;font-family:var(--round);font-size:12px;letter-spacing:.02em;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#btnDubReplay:hover{background:rgba(52,37,19,.82)}
+#btnDubReplay:active{transform:translateY(1px)}
+#btnDubReplay[hidden]{display:none}
+@media (orientation:portrait),(max-height:470px){ #btnDubReplay{right:8px;bottom:7px;min-height:30px;padding:3px 10px;font-size:11px} }
+@media (pointer:coarse){ #btnDubReplay{min-height:38px} }
+
+/* ---------- 마음 남기기 직후 다음 장면의 짧은 여운 배너 ---------- */
+#afterBanner{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);z-index:46;display:flex;flex-direction:column;align-items:center;gap:2px;max-width:min(560px,calc(100% - 30px));padding:8px 16px 9px;border-radius:16px;pointer-events:none;text-align:center;
+  background:linear-gradient(180deg,rgba(34,26,42,.9),rgba(14,11,18,.94));border:1px solid rgba(214,190,255,.36);box-shadow:0 10px 26px rgba(0,0,0,.45),inset 0 1px 0 rgba(236,224,255,.12)}
+#afterBanner[hidden]{display:none}
+#afterBanner.on{animation:afterIn 3.5s ease both}
+#afterBanner .ab-k{font-family:var(--round);font-size:11px;letter-spacing:.1em;color:#d9c8ff}
+#afterBanner .ab-t{font-family:var(--serif);font-weight:700;font-size:clamp(13px,1.6vw,16px);line-height:1.5;color:#f6f1ff;word-break:keep-all}
+@keyframes afterIn{0%{opacity:0;transform:translate(-50%,8px)}8%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-4px)}}
+#app[data-reduce="1"] #afterBanner.on{animation:none;opacity:1}
+
+/* ---------- 큰 전환점 IF — 선택형 마음 남기기(기억·후회·기도) ---------- */
+.ifs-back-link{pointer-events:auto;min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid rgba(255,224,163,.22);background:rgba(14,10,6,.5);color:#e8d7b6;font-family:var(--round);font-size:12.5px;letter-spacing:.02em;cursor:pointer;align-self:center}
+.ifs-memory-open small{font-size:.82em;opacity:.85;font-weight:600}
+#ifStage.composing .ifs-caption{display:none}
+#ifMemory{position:absolute;inset:0;z-index:14;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+#ifMemory[hidden]{display:none}
+#ifMemory::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,6,8,0) 0%,rgba(5,6,8,.5) 34%,rgba(5,6,8,.9) 100%);pointer-events:none}
+.ifm-inner{position:relative;z-index:1;pointer-events:auto;width:min(640px,calc(100% - 24px));margin-bottom:calc(clamp(12px,3vh,28px) + env(safe-area-inset-bottom,0px));padding:14px 16px 12px;border-radius:20px;
+  background:linear-gradient(180deg,rgba(38,27,15,.97),rgba(15,10,6,.985));border:1px solid rgba(233,197,124,.42);box-shadow:0 18px 48px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,236,190,.14);display:flex;flex-direction:column;gap:8px}
+.ifm-head{display:flex;align-items:center;gap:8px}
+.ifm-kicker{font-family:var(--round);font-size:15px;color:#ffe2a6;letter-spacing:.03em}
+.ifm-sub{flex:1;min-width:0;font-size:11.5px;color:#cbb58c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ifm-x{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,224,163,.28);background:rgba(255,255,255,.05);color:#ffe9bd;font-size:18px;line-height:1;cursor:pointer}
+.ifm-tabs{display:flex;gap:6px}
+.ifm-tab{flex:1 1 0;min-height:40px;border-radius:999px;border:1px solid rgba(233,197,124,.26);background:rgba(255,255,255,.04);color:#e6d4b0;font-family:var(--round);font-size:14px;letter-spacing:.06em;cursor:pointer}
+.ifm-tab.on{background:linear-gradient(180deg,#f4d593,#d7aa58);color:#2b1a06;border-color:transparent;font-weight:700}
+.ifm-prompt{margin:0;font-size:12.5px;line-height:1.5;color:#e4d3b6;word-break:keep-all}
+.ifm-rec{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;min-height:44px;padding:8px 12px;border-radius:12px;border:1px dashed rgba(233,197,124,.42);background:rgba(255,214,120,.08);color:#fff0d2;cursor:pointer}
+.ifm-rec[hidden]{display:none}
+.ifm-rec-k{font-size:10.5px;letter-spacing:.08em;color:#f0cf8a;font-weight:800}
+.ifm-rec-t{font-family:var(--serif);font-weight:700;font-size:13.5px;line-height:1.5;word-break:keep-all}
+.ifm-inputrow{display:flex;gap:8px;align-items:stretch}
+.ifm-input{flex:1 1 auto;min-width:0;height:46px;padding:0 13px;border-radius:12px;border:1px solid rgba(233,197,124,.36);background:rgba(8,6,4,.62);color:#fff5df;font-size:14px;font-family:var(--sans)}
+.ifm-input::placeholder{color:rgba(236,220,190,.45)}
+.ifm-save{flex:0 0 auto;min-height:46px;padding:0 16px;font-size:13.5px;white-space:nowrap}
+.ifm-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ifm-cancel{width:auto;min-height:34px;padding:0 12px;font-size:12px;flex:none}
+.ifm-note{font-size:11px;color:#b7a587;text-align:right;line-height:1.4}
+@media (orientation:portrait),(max-height:470px){
+  .ifm-inner{padding:10px 12px 9px;gap:6px;border-radius:16px;margin-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+  .ifm-kicker{font-size:13.5px}.ifm-prompt{font-size:11.5px}.ifm-rec-t{font-size:12.5px}
+  .ifm-input{height:40px;font-size:12.5px}.ifm-save{min-height:40px;padding:0 10px;font-size:12px}
+  .ifm-tab{min-height:36px;font-size:12.5px}.ifm-note{display:none}.ifm-cancel{min-height:30px}
+}
+
+/* ---------- 창세기 50장 열린 마무리 엔딩 (중앙 클레이 엔딩 카드) ---------- */
+.cp-verse-hero{margin:8px 0 10px;padding:12px 14px}
+.cp-verse-hero p{font-size:clamp(15.5px,1.75vw,19px);line-height:1.68;margin-bottom:4px}
+.cp-verse-hero small{text-align:right;font-weight:800;letter-spacing:.12em}
+.cp-journey{margin:8px 0}
+.cp-journey .cp-stat b{font-size:14.5px}
+.cp-ifstore-row{margin:2px 0 8px}
+.cp-ifstore-row .btn-ghost{width:100%;min-height:42px}
+.cp-mem-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.cp-mem{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;padding:8px 10px;border-radius:12px;border:1px solid rgba(214,190,255,.26);background:rgba(214,190,255,.07)}
+.cp-mem .cpm-k{flex:none;font-family:var(--round);font-size:11px;padding:1px 8px;border-radius:999px;background:rgba(214,190,255,.18);color:#e6dbff;border:1px solid rgba(214,190,255,.34)}
+.cp-mem.k-regret .cpm-k{background:rgba(255,170,140,.16);color:#ffd3c4;border-color:rgba(255,170,140,.36)}
+.cp-mem.k-pray .cpm-k{background:rgba(255,224,140,.18);color:#ffe9b8;border-color:rgba(255,224,140,.4)}
+.cp-mem .cpm-t{flex:1 1 auto;min-width:0;font-family:var(--serif);font-weight:700;font-size:13.5px;line-height:1.55;color:#fbf6ff;word-break:keep-all}
+.cp-mem .cpm-w{flex:none;font-size:10.5px;color:#bfae90}
+.cp-open-end{margin:12px 0 8px;padding:10px 12px;text-align:center;font-family:var(--serif);font-weight:700;font-size:clamp(13.5px,1.6vw,16px);letter-spacing:.02em;color:#ffe9c2;word-break:keep-all}
+.cp-end-actions{margin-bottom:6px}
+.cp-end-more{margin-top:2px}
+.cp-end-more button{font-size:12px;min-height:36px}
+/* 오프닝 A/B 겹침 크로스페이드 — 모션 줄이기에서는 즉시 */
+#app[data-reduce="1"] #proVideo,#app[data-reduce="1"] #proVideoB{transition:none !important}
+

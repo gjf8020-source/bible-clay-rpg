@@ -80,6 +80,23 @@
 
     <button id="btnExpand" type="button" aria-label="이야기 대화창 열기"><span class="lbl-wide">📖 이야기</span><span class="lbl-tall">📖 이야기</span></button>
 
+    <!-- 2차 통합 패치: 10개 무대 Canvas 경량 연출(ambient_fx) · 무드 팔레트 · 50장 엔딩 새벽빛 · 장 마무리 말씀 · 핵심 명장면 다시 듣기 · 마음 남기기 여운 -->
+    <div id="moodFx" aria-hidden="true"></div>
+    <div id="moodVig" aria-hidden="true"></div>
+    <div id="endingFx" aria-hidden="true"></div>
+    <canvas id="ambientFx" aria-hidden="true" hidden></canvas>
+    <div id="afterBanner" role="status" hidden></div>
+    <div id="chVerse" hidden aria-hidden="true" role="dialog" aria-label="장 마무리 말씀">
+      <div class="cv-scrim" aria-hidden="true"></div>
+      <div class="cv-inner">
+        <div class="cv-kicker" id="chVerseKicker"></div>
+        <p class="cv-quote" id="chVerseText"></p>
+        <p class="cv-ref" id="chVerseRef"></p>
+      </div>
+      <p class="cv-hint" id="chVerseHint">탭하면 다음 장으로 이어집니다</p>
+    </div>
+    <button id="btnDubReplay" type="button" hidden aria-label="더빙 다시 듣기"><span aria-hidden="true">🔊</span> 다시 듣기</button>
+
     <div id="floats" aria-hidden="true"></div>
 
     <div id="spotPill" hidden>
@@ -148,6 +165,19 @@
         <p class="ifs-story" id="ifStageStory"></p>
         <p class="ifs-end" id="ifStageEnd" hidden></p>
         <div class="ifs-actions" id="ifStageActions"></div>
+      </div>
+      <div id="ifMemory" hidden aria-hidden="true">
+        <div class="ifm-inner" role="dialog" aria-label="마음 남기기">
+          <div class="ifm-head"><span class="ifm-kicker">마음 남기기</span><span class="ifm-sub" id="ifmSub"></span><button class="ifm-x" type="button" data-ifmem="close" aria-label="마음 남기기 닫기">×</button></div>
+          <div class="ifm-tabs" id="ifmTabs" role="tablist" aria-label="마음의 결"></div>
+          <p class="ifm-prompt" id="ifmPrompt"></p>
+          <button class="ifm-rec" type="button" id="ifmRec" data-ifmem="rec" hidden></button>
+          <div class="ifm-inputrow">
+            <input type="text" id="ifmInput" class="ifm-input" maxlength="80" autocomplete="off" placeholder="한 줄로 마음을 남겨 보세요 (선택)">
+            <button class="clay-btn clay-gold ifm-save" type="button" data-ifmem="save">남기고 계속 걷기</button>
+          </div>
+          <div class="ifm-foot"><button class="btn-ghost ifm-cancel" type="button" data-ifmem="cancel">← 돌아가기</button><span class="ifm-note">남긴 마음은 내 여정 일지와 창세기 50장 회고에 남아요.</span></div>
+        </div>
       </div>
     </div>
     <div id="quietPause" hidden aria-hidden="true"><div class="qp-rays"></div><p class="qp-line" id="quietPauseLine"></p></div>
@@ -219,6 +249,8 @@
 <script src="data/if_catalog.js"></script>
 <script src="data/if_store.js"></script>
 <script src="data/stage_cues.js"></script>
+<script src="data/chapter_closure.js"></script>
+<script src="data/stage_direction.js"></script>
 <script src="data/endings.js"></script>
 <script src="js/app.js"></script>
 </body>
