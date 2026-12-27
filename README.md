@@ -187,3 +187,18 @@ clay-pc/
 - `data/if_store.js` — `window.CLAY_IFSTORE` (50장 · 100 IF)
 - `data/stage_cues.js` — `window.CLAY_CUES` (57 큐 + 장면 매핑 `map`)
 - `bg/eden_pov_ground.webp` · `bg/pov_hands_clay.webp` · `bg/creation_day2_3.webp` · `bg/creation_day2_3_poster.webp` · `bg/creation_day2_3_still.webp`
+
+## 2026-12-27 통합 패치 (오프닝 6편 분리 · 하와 창조 영상 · 1인칭 문답 · 에덴 10장면 · IF 무대 연출)
+
+- **오프닝 6편 순차 재생(`loop=false`, 각 8초)** → `사람을 지으시다` 카드(창 1:27 · 2:7) → 에덴 아담 1인칭 기상:
+  1. `creation_opening.mp4` (창 1:1–5 빛) · 2. `creation_day2_3.mp4` (창 1:6–10 궁창 · 바다 → 맨흙·바위 뭍만, 풀 0) · 3. `creation_day3_plants.mp4` (창 1:11–13 풀싹 → 채소 → 열매 맺는 나무) · 4. `creation_day4_sky.mp4` (창 1:14–19 해만 → 노을 → 달·별만) · 5. `creation_day5_creatures.mp4` (창 1:20–23 물고기만 → 수면 틸트업 → 새만) · 6. `creation_day6_animals.mp4` (창 1:24–25 들의 짐승).
+  - 컨택트 시트: `downloads/opening_day2_3_contact_sheet.png` · `opening_day3_plants_contact_sheet.png` · `opening_day4_sky_contact_sheet.png` · `opening_day5_creatures_contact_sheet.png` · `eden_eve_creation_contact_sheet.png` · 2편 끝 프레임 `downloads/creation-day2-3-land-endframe.png`.
+  - 구 `creation_day4_5` 자산은 제거. 새 클립마다 미니앱용 `bg/<clip>.webp`(640×360·8fps·64프레임·loop=1) + `_poster.webp` + `_still.webp`.
+- **에덴 1인칭 기상(`#povBeat`)**: 자동 타이머 제거 — 눈꺼풀 열림 → 발밑 초근접(윗부분 아웃포커스, 아래 잔디 선명) → 클레이 두 손이 화면 아래(손목이 아래 가장자리)에 낮게·작게 올라와 호흡하듯 머무름 → 하단 스크림 위 첫 문답(“숨이… 내 안으로 들어왔다.” + `두 손을 천천히 펼쳐 보기`) → 탭하면 시점 상승 → 목표/독백 배너 → 중앙 이야기 카드. 모션 줄이기에서도 손+문답이 보이고 탭 시 즉시 에덴 전경으로.
+- **하와 창조 영상**: `video/eden_eve_creation.mp4`(8초, loop=false, 건너뛰기) · 미니앱 `bg/eden_eve_creation.webp` — 에덴 장면 5(`깊은 잠, 갈비뼈로 지으신 하와`) 진입 시 1회 재생 → 카드.
+- **에덴 1장 10장면(총 68장면)**: 첫 아침 → **동산을 맡기심(창 2:15)** → **선악을 알게 하는 나무의 말씀(창 2:16–17)** → **짐승과 새의 이름 짓기(창 2:19–20)** → 하와 창조(장면 5부터 하와 등장) → … · `stage_cues.js` map `1:{1:0,2:1,3:57,4:2,5:3,6:4,10:5}`.
+- **에덴 첫 장면 조용한 UI**: 장면 1에서는 🎯 퀘스트·현재 목표·숨은 지점·자동 탐험·목표 배너 숨김(`#app[data-quiet="1"]`), 장면 2부터 켜짐.
+- **IF 무대 연출**: IF 선택지는 카드 대신 무대 전체 분위기(`#stageWrap[data-if-mood="grace|warn|wonder"]`)·`⚡ 만약의 장면 IF` 배지·하단 자막·버튼(`갈림길로 돌아가기` / `이대로 계속 걷기`, 독립 결말 `eden_no_fruit`은 `타이틀로` + `— 에덴의 평안한 이야기 끝 —`). 어두운 IF는 끝에 작은 새벽빛. IF 저장소 각 카드에 `🎭 무대로 보기`. 무대에는 성경 장절·비교 문구를 띄우지 않음.
+- **고요한 쉼표**(이름 짓기·광야의 하갈·얍복 나루): 3초간 BGM을 낮추고 빛줄기 + 한 줄 잔향. 각 장 인트로 카드에 ‘이어지는 약속’ 한 줄.
+- **움직임**: 걸음 바운스·기울기 완화, 출발/정지 가감속, `dt` 0.04 클램프, 방향 전환은 18px 히스테리시스 + 발밑 축 0.27s 3D 회전(종이 뒤집기 제거).
+- **닫힌 문 차단**(`DOOR_BLOCKS`): 에덴 문·바벨탑 입구·방주 문·소돔 성문 안쪽으로는 걷지 않고 문 앞 안전 지점에서 정지. **나무 수관 가림**(`OCCLUDERS.eden`): 나무 뒤(발 y < 밑동)에 있으면 수관이 캐릭터를 덮음.

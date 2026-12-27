@@ -630,14 +630,28 @@ window.CLAY_CUES = {
    "one_time_monologue": "하나님은 그 일을 선으로 바꾸셨습니다.",
    "objective_banner": "형들을 위로하고 약속을 남기자",
    "no": 57
+  },
+  {
+   "chapter": 1,
+   "scene": "1-2b 선악을 알게 하는 나무 (창 2:16-17)",
+   "protagonist": "아담",
+   "camera_mode": "third",
+   "bg_cue": "day",
+   "actor_action": "동산 한가운데 나무 앞에 멈춰 서서 그 열매를 오래 올려다본다",
+   "one_time_monologue": "모두 내 것이라 하셨지만, 저 열매만은 손대지 말라 하셨다.",
+   "objective_banner": "금지된 나무의 말씀을 마음에 새기자",
+   "no": 58
   }
  ],
  "map": {
   "1": {
    "1": 0,
-   "2": 3,
-   "3": 4,
-   "7": 5
+   "2": 1,
+   "3": 57,
+   "4": 2,
+   "5": 3,
+   "6": 4,
+   "10": 5
   },
   "2": {
    "1": 6,

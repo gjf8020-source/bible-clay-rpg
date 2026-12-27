@@ -112,13 +112,42 @@
 
     <div id="sceneFade" aria-hidden="true"></div>
     <div id="povBeat" hidden aria-hidden="true">
-      <img class="pov-ground" src="bg/eden_pov_ground.webp" alt="" draggable="false" decoding="async">
+      <div class="pov-ground-wrap">
+        <img class="pov-ground" src="bg/eden_pov_ground.webp" alt="" draggable="false" decoding="async">
+        <img class="pov-ground-far" src="bg/eden_pov_ground.webp" alt="" draggable="false" decoding="async">
+      </div>
       <div class="pov-glow"></div>
+      <div class="pov-contact" aria-hidden="true"></div>
       <img class="pov-hands" src="bg/pov_hands_clay.webp" alt="" draggable="false" decoding="async">
       <div class="pov-mist m1"></div><div class="pov-mist m2"></div>
-      <div class="pov-lid top"></div><div class="pov-lid bot"></div>
       <div class="pov-vig"></div>
+      <div class="pov-qa" id="povQa" role="group" aria-label="아담의 첫 문답">
+        <div class="pov-qa-inner">
+          <p class="pov-qa-kicker">아담의 첫 문답</p>
+          <p class="pov-qa-say">“숨이… 내 안으로 들어왔다.”</p>
+          <p class="pov-qa-sub">방금 흙으로 빚어진 내 두 손을 내려다보며</p>
+          <button class="clay-btn clay-gold pov-qa-btn" type="button" id="btnPovAnswer" data-act="pov-answer">두 손을 천천히 펼쳐 보기</button>
+        </div>
+      </div>
+      <div class="pov-lid top"></div><div class="pov-lid bot"></div>
     </div>
+    <div id="eveBeat" hidden aria-hidden="true">
+      <video id="eveVideo" muted playsinline preload="auto" poster="bg/eden_eve_creation_poster.webp" hidden></video>
+      <img id="eveAnim" alt="" draggable="false" decoding="async" hidden>
+      <div class="eve-scrim" aria-hidden="true"></div>
+      <button class="eve-skip" type="button" id="btnEveSkip">건너뛰기 <span>›</span></button>
+    </div>
+    <div id="ifStage" hidden aria-hidden="true">
+      <div class="ifs-fx" aria-hidden="true"><i class="ifs-rays"></i><i class="ifs-glow"></i><i class="ifs-mist"></i><i class="ifs-dawn"></i></div>
+      <div class="ifs-badge"><span aria-hidden="true">⚡</span> 만약의 장면 <em>IF</em></div>
+      <div class="ifs-caption">
+        <p class="ifs-q" id="ifStageQ"></p>
+        <p class="ifs-story" id="ifStageStory"></p>
+        <p class="ifs-end" id="ifStageEnd" hidden></p>
+        <div class="ifs-actions" id="ifStageActions"></div>
+      </div>
+    </div>
+    <div id="quietPause" hidden aria-hidden="true"><div class="qp-rays"></div><p class="qp-line" id="quietPauseLine"></p></div>
     <div id="objBanner" role="status" hidden><span class="ob-k">목표</span><span class="ob-t">에덴의 길을 걸으며 오늘의 선택을 이어 가세요</span></div>
     <div id="monologue" role="status" hidden></div>
     <div id="actionCue" aria-hidden="true" hidden><span class="ac-k">연출</span><span class="ac-t"></span></div>
