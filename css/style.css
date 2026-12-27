@@ -78,11 +78,13 @@ img{-webkit-user-drag:none}
 .actor-img{display:block;height:var(--ah);width:auto;opacity:1 !important;filter:none;transform-origin:50% 94%;-webkit-user-drag:none;image-rendering:auto;transition:rotate .5s ease}
 #actor[data-face="-1"] .actor-img,.npc[data-face="-1"] .actor-img{transform:scaleX(-1)}
 /* 종이 뒤집기 대신 발밑을 축으로 제자리에서 디디며 도는 클레이 회전 (0.27s) */
-#actor.turn .actor-imgwrap,.npc.turn .actor-imgwrap{animation:clayTurnR .27s cubic-bezier(.45,.05,.55,.95) both !important}
-#actor.turn.turn-l .actor-imgwrap,.npc.turn.turn-l .actor-imgwrap{animation:clayTurnL .27s cubic-bezier(.45,.05,.55,.95) both !important}
+#actor.turn .actor-imgwrap,.npc.turn .actor-imgwrap{animation:clayTurnR .27s cubic-bezier(.42,.05,.5,.95) both !important}
+#actor.turn.turn-l .actor-imgwrap,.npc.turn.turn-l .actor-imgwrap{animation:clayTurnL .27s cubic-bezier(.42,.05,.5,.95) both !important}
 #actor.turn .actor-shadow,.npc.turn .actor-shadow{animation:shadowTurn .27s ease-in-out both}
-@keyframes clayTurnR{0%{transform:perspective(420px) rotateY(0deg) scaleY(1)}42%{transform:perspective(420px) rotateY(78deg) translateY(calc(var(--ah)*.014)) scaleY(.955)}58%{transform:perspective(420px) rotateY(102deg) translateY(calc(var(--ah)*.014)) scaleY(.955)}100%{transform:perspective(420px) rotateY(180deg) scaleY(1)}}
-@keyframes clayTurnL{0%{transform:perspective(420px) rotateY(0deg) scaleY(1)}42%{transform:perspective(420px) rotateY(-78deg) translateY(calc(var(--ah)*.014)) scaleY(.955)}58%{transform:perspective(420px) rotateY(-102deg) translateY(calc(var(--ah)*.014)) scaleY(.955)}100%{transform:perspective(420px) rotateY(-180deg) scaleY(1)}}
+/* 방향 전환: 180도 회전(→ 중간에 종이처럼 얇게 보임) 대신 발밑을 축으로 38도만 돌았다가
+   50% 지점에서 좌우(data-face)를 맞바꿔 되돌아온다 — 최소 폭 ≈ 85% 유지 (turnFace가 TURN_MS/2에 data-face 교체) */
+@keyframes clayTurnR{0%{transform:perspective(720px) rotateY(0deg) translateY(0) scaleY(1)}48%,52%{transform:perspective(720px) rotateY(30deg) translateY(calc(var(--ah)*.014)) scaleY(.955)}100%{transform:perspective(720px) rotateY(0deg) translateY(0) scaleY(1)}}
+@keyframes clayTurnL{0%{transform:perspective(720px) rotateY(0deg) translateY(0) scaleY(1)}48%,52%{transform:perspective(720px) rotateY(-30deg) translateY(calc(var(--ah)*.014)) scaleY(.955)}100%{transform:perspective(720px) rotateY(0deg) translateY(0) scaleY(1)}}
 @keyframes shadowTurn{0%,100%{transform:translateX(-50%) scale(1,1);opacity:1}50%{transform:translateX(-50%) scale(.84,.86);opacity:.8}}
 #actor.look .actor-img,.npc.look .actor-img{rotate:var(--lookDeg,1.6deg)}
 #actor[data-anim="walk"] .actor-imgwrap,.npc[data-anim="walk"] .actor-imgwrap{animation:walkStride var(--strideDur,.46s) ease-in-out infinite}
@@ -557,22 +559,20 @@ img{-webkit-user-drag:none}
   background:linear-gradient(to top,rgba(2,2,3,.985) 0%,rgba(2,2,3,.96) 24%,rgba(2,2,3,.84) 44%,rgba(2,2,3,.56) 66%,rgba(2,2,3,.2) 84%,rgba(2,2,3,0) 100%)}
 #proSub .pro-ui{position:relative;width:100%;max-width:980px;padding:0 clamp(16px,4vw,46px) calc(16px + env(safe-area-inset-bottom,0px))}
 #proSub .pro-kicker{font-size:12px;letter-spacing:.24em;color:#f0cf8a;font-weight:800;margin-bottom:7px;text-shadow:0 1px 3px #000}
-#proSub .pro-lines{display:grid;margin-bottom:12px}
+#proSub .pro-lines{display:grid;margin-bottom:18px}
 #proSub .pro-seg{grid-area:1/1;opacity:0;transform:translateY(6px);transition:opacity .24s ease,transform .24s ease}
 #proSub .pro-seg.show{opacity:1;transform:none;transition:opacity .42s ease,transform .42s ease}   /* 이전 자막 페이드아웃(240ms) → 교체 → 새 자막 페이드인(420ms): 같은 자리에서 겹치지 않고 차례로 바뀐다 */
 #proSub .pro-main{font-family:var(--serif);font-weight:700;font-size:clamp(19px,2.6vw,31px);line-height:1.45;color:#fff8e8;margin:0 0 8px;word-break:keep-all;text-shadow:0 2px 12px rgba(0,0,0,.98),0 1px 2px #000}
 #proSub .pro-main.pro-say{font-size:clamp(24px,3.6vw,46px);color:#ffe8b0;line-height:1.3;letter-spacing:.01em;text-shadow:0 2px 18px rgba(0,0,0,.98),0 0 26px rgba(255,200,110,.32)}
 #proSub .pro-sub{font-size:clamp(17px,1.9vw,21px);line-height:1.62;color:#f6eddc;font-weight:600;word-break:keep-all;text-shadow:0 1px 8px rgba(0,0,0,.98),0 1px 2px #000}
-#proSub .pro-bar{height:4px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden;margin:0 0 10px}
-#proSub .pro-bar i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#b98a40,#ffe2a0);transform-origin:0 50%;transform:scaleX(0)}
 #proSub .pro-ctrl{display:flex;align-items:center;gap:12px;pointer-events:auto}
 #proSub .pro-dots{display:flex;gap:6px;align-items:center;flex:1 1 auto;min-height:16px}
 #proSub .pro-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.3)}
 #proSub .pro-dots i.on{width:24px;border-radius:99px;background:#ffd98f}
 #proSub .pro-btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid rgba(233,197,124,.55);background:rgba(14,10,6,.78);color:#ffe7b0;font-weight:800;font-size:14px;backdrop-filter:blur(6px);white-space:nowrap}
 #proSub .pro-btn:hover{background:rgba(52,37,19,.9)}
-#proSub .pro-skip{position:absolute;top:12px;right:12px;min-height:44px;padding:0 15px;border-radius:999px;border:1px solid rgba(255,255,255,.26);background:rgba(8,8,10,.6);color:#f5ebd8;font-size:13px;font-weight:700;pointer-events:auto;backdrop-filter:blur(6px);z-index:2}
-#app[data-layout="portrait"] #proSub .pro-skip{top:8px;right:8px}
+#proSub .pro-skip{position:absolute;top:12px;right:var(--skip-right,116px);min-height:44px;padding:0 15px;border-radius:999px;border:1px solid rgba(255,255,255,.26);background:rgba(8,8,10,.6);color:#f5ebd8;font-size:13px;font-weight:700;pointer-events:auto;backdrop-filter:blur(6px);z-index:2}
+#app[data-layout="portrait"] #proSub .pro-skip{top:8px}
 
 /* discovered ✦ pin leaves the stage at once (fade + shrink, then removed) */
 .pin.gone{animation:pinGone .3s ease-in forwards;pointer-events:none}
@@ -753,7 +753,7 @@ img{-webkit-user-drag:none}
   background:radial-gradient(ellipse at 50% 62%,rgba(255,228,168,.8),rgba(255,206,130,.3) 46%,rgba(255,206,130,0) 72%)}
 #povBeat.open .pov-breath{animation:povBreath 2.6s ease-in-out .5s both}
 @keyframes povBreath{0%{opacity:0;scale:.7}22%{opacity:.9}45%{opacity:.55;scale:1.06}70%{opacity:.85;scale:1.12}100%{opacity:0;scale:1.2}}
-#povBeat.out{opacity:0;transform:scale(1.045);transition:opacity 1.05s ease 1.72s,transform 2.8s cubic-bezier(.22,1,.36,1)}
+#povBeat.out{opacity:0;transform:scale(1.045);transition:opacity .6s ease 2.15s,transform 2.8s cubic-bezier(.22,1,.36,1)}
 
 /* collapsed panel: compact 1-line current objective pill + golden target halo */
 #questPill{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;align-self:flex-start;max-width:100%;min-height:0;padding:5px 11px 5px 9px;border-radius:999px;border:1px solid rgba(255,224,163,.32);background:rgba(14,10,6,.72);backdrop-filter:blur(6px);color:#ffe7b8;font-family:var(--round);font-size:12.5px;line-height:1.25;letter-spacing:.01em;box-shadow:0 3px 10px rgba(0,0,0,.35)}
@@ -945,22 +945,29 @@ img{-webkit-user-drag:none}
 @keyframes povQaPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,214,138,0)}50%{box-shadow:0 0 0 6px rgba(255,214,138,.22)}}
 /* 탭하는 순간 — 시점이 천천히 상승하며 발밑·손·문답이 물러나고 에덴 전경이 펼쳐짐 */
 /* 탭 → 사람이 시선을 천천히 올리듯(2.75초, 부드러운 감속): 발밑 풀밭이 아래로·작아지며 초점이 먼 곳으로 넘어가고(블러), 손도 함께 아래로 물러난다 */
-#povBeat.out .pov-ground-wrap{animation:povGroundOut 2.75s cubic-bezier(.22,1,.36,1) both;
+#povBeat.out .pov-ground-wrap{animation:povGroundOut 2.75s cubic-bezier(.3,.1,.3,1) both;
   -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.55) 7%,rgba(0,0,0,1) 20%);mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.55) 7%,rgba(0,0,0,1) 20%)}
-@keyframes povGroundOut{0%{transform:scale(1.085) translateY(3%);opacity:1}30%{opacity:.84}60%{transform:scale(1.0) translateY(17%);opacity:.45}100%{transform:scale(.92) translateY(34%);opacity:0}}
+/* 고개를 들면 발밑 풀밭이 화면 아래로 미끄러져 나간다 (제자리 페이드아웃이 아니라 아래로 충분히 이동) */
+@keyframes povGroundOut{0%{transform:scale(1.085) translateY(3%);opacity:1}55%{opacity:.86}100%{transform:scale(.9) translateY(66%);opacity:0}}
 /* 초점이 먼 풍경으로 넘어가는 느낌: 미리 블러된 같은 풀밭 레이어가 선명한 발밑 위로 천천히 덮인다 (필터 애니메이션 없이 opacity만) */
 #povBeat .pov-ground-wrap::after{content:"";position:absolute;inset:0;pointer-events:none;background:url(../bg/eden_pov_ground.webp) center/cover;filter:blur(8px) saturate(.95);opacity:0}
-#povBeat.out .pov-ground-wrap::after{animation:povFocusOut 2.3s ease both}
+#povBeat.out .pov-ground-wrap::after{animation:povFocusOut 1.9s ease both}
 @keyframes povFocusOut{0%{opacity:0}100%{opacity:1}}
-#povBeat.out img.pov-hands{animation:povHandsOut 2.5s cubic-bezier(.22,1,.36,1) both}
-@keyframes povHandsOut{0%{opacity:1;transform:translateX(-50%) translateY(10%) scale(.84)}30%{opacity:.85}100%{opacity:0;transform:translateX(-50%) translateY(72%) scale(.78)}}
+/* 양손은 제자리에서 사라지지 않고, 고개를 드는 속도(2.6s)에 맞춰 화면 아래 프레임 밖으로 내려가고 맨 끝에서만 부드럽게 숨김
+   (내려가는 거리 --pov-hand-out 은 레이아웃별로: 가로는 62%, 세로는 손이 더 아래에 떠 있어 136%) */
+#povBeat{--pov-hand-out:62%}
+#app[data-layout="portrait"] #povBeat{--pov-hand-out:136%}
+#povBeat.out img.pov-hands{animation:povHandsOut 2.6s cubic-bezier(.33,0,.67,1) both}
+@keyframes povHandsOut{0%{opacity:1;transform:translateX(-50%) translateY(10%) scale(.84)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(var(--pov-hand-out,62%)) scale(.82)}}
 #povBeat.out .pov-contact{opacity:0;transition:opacity 1.6s ease}
 #povBeat.out .pov-qa{opacity:0;transform:translateY(16px);transition:opacity .55s ease,transform .55s ease;pointer-events:none}
 #povBeat.out .pov-vig{opacity:.5;transition:opacity 2.2s ease}
 #povBeat.out .pov-glow{opacity:0;transition:opacity 1.8s ease}
 #povBeat.out .pov-mist{opacity:0;transition:opacity 1.2s ease}
-#world.pov-reveal > #diorama,#world.pov-reveal > #sceneAnim,#world.pov-reveal > #sceneVideo{animation:povBgSettle 2.8s cubic-bezier(.22,1,.36,1) both}
-@keyframes povBgSettle{0%{opacity:.3}55%{opacity:.85}100%{opacity:1}}
+#world.pov-reveal > #diorama,#world.pov-reveal > #sceneAnim,#world.pov-reveal > #sceneVideo{animation:povBgSettle 2.8s cubic-bezier(.28,.24,.3,1) both}
+/* 첫 문답 → 고개 들기: 에덴 1인칭 배경이 위→아래로 부드럽게 패닝하며 자리 잡고, 근접 블러가 서서히 풀리며 1.18 → 1.0 미세 줌아웃 */
+/* (translateY=-9%·scale=1.18 처럼 -(s-1)/2 비율을 지켜야 아래·위 가장자리에 빈 틈이 생기지 않는다) */
+@keyframes povBgSettle{0%{opacity:.26;transform:translateY(-9%) scale(1.18);filter:blur(11px) brightness(1.06) saturate(.95)}55%{opacity:.92;filter:blur(2.5px) brightness(1.03) saturate(1)}100%{opacity:1;transform:none;filter:none}}
 #app[data-reduce="1"] #world.pov-reveal > #diorama,#app[data-reduce="1"] #world.pov-reveal > #sceneAnim,#app[data-reduce="1"] #world.pov-reveal > #sceneVideo{animation:none !important}
 /* 모션 줄이기에서도 손+문답은 보이고, 탭하면 즉시 에덴 전경으로 */
 #app[data-reduce="1"] #povBeat .pov-ground-wrap,#app[data-reduce="1"] #povBeat img.pov-hands,#app[data-reduce="1"] #povBeat .pov-qa,#app[data-reduce="1"] #povBeat .pov-glow,#app[data-reduce="1"] #povBeat .pov-lid{animation:none !important;transition:none !important}
@@ -972,6 +979,15 @@ img{-webkit-user-drag:none}
 #app[data-reduce="1"] #povBeat.open .pov-vig{opacity:.2}
 #app[data-reduce="1"] #povBeat.out{opacity:0;transition:none}
 
+/* ---------- 깊은 잠(창 2:21): 눈꺼풀이 부드럽게 내려앉아 어두워진 뒤, 하와 창조 영상이 떠오른다 ---------- */
+#sleepLid{position:absolute;inset:0;z-index:46;pointer-events:none;overflow:hidden}
+#sleepLid[hidden]{display:none}
+#sleepLid i{position:absolute;left:0;right:0;height:54%;will-change:transform;transition:transform 1.05s cubic-bezier(.38,.04,.3,1)}
+#sleepLid .sl-top{top:0;background:linear-gradient(180deg,#030405 0%,#04060a 62%,rgba(4,6,10,0) 100%);transform:translateY(-100%)}
+#sleepLid .sl-bot{bottom:0;background:linear-gradient(0deg,#030405 0%,#04060a 62%,rgba(4,6,10,0) 100%);transform:translateY(100%)}
+#sleepLid.on .sl-top{transform:translateY(0)}
+#sleepLid.on .sl-bot{transform:translateY(0)}
+#app[data-reduce="1"] #sleepLid{display:none !important}
 /* ---------- 하와 창조 장면 영상(창 2:21–22): #eveBeat ---------- */
 #eveBeat{position:absolute;inset:0;z-index:48;background:#050608;opacity:0;transition:opacity .55s ease;overflow:hidden;pointer-events:auto}
 #eveBeat.open{opacity:1}

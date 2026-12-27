@@ -273,6 +273,14 @@ function layout(snap) {
   if (G.phase === 'prologue') proCanvasSize();
   if (SD.on) ambientSize();
   syncHudSpace();
+  syncProSkipSpace();
+}
+/* 오프닝 '건너뛰기'는 우상단 버튼 묶음(#hudBtns — 사운드·메뉴…)의 왼쪽으로 비켜 배치 — 어떤 해상도·회전에서도 절대 겹치지 않는다 */
+function syncProSkipSpace() {
+  const sub = $('#proSub'), hb = $('#hudBtns'); if (!sub || !hb) return;
+  let right = 12;
+  if (hb.getClientRects().length) right = Math.max(12, Math.round((app.clientWidth || 0) - hb.offsetLeft + 10));
+  sub.style.setProperty('--skip-right', right + 'px');
 }
 function syncFloatsPos() {
   /* 왼쪽 위 알림 칩(+식량·+생명나무 열매)은 HUD(장 배지·능력치·목표 배지) 바로 아래에 쌓이도록 — 목표 배지와 겹침 0 */
@@ -513,7 +521,9 @@ function setStride(el, k) {
   el.style.setProperty('--bobK', (0.3 + 0.55 * kk).toFixed(2));
 }
 /* 클레이 인형이 제자리에서 디디며 도는 방향 전환 (scaleX 즉시 뒤집기 대신 0.27s 3D 회전 + 살짝 숙임)
-   작은 좌우 변화(<18px)는 호출부의 히스테리시스로 걸러지고, 실제로 돌 때만 애니메이션이 돌아간다 */
+   작은 좌우 변화(<18px)는 호출부의 히스테리시스로 걸러지고, 실제로 돌 때만 애니메이션이 돌아간다
+   3차 패치: 180° 회전은 중간에 스프라이트가 종이처럼 얇아지므로(하와 얆게 보임) — 발밑을 축으로 38°만 기울였다가
+   한가운데(TURN_MS/2)에서 좌우(data-face)를 맞바꿔 되돌아온다 (최소 폭 ≈ 79% 유지) */
 const TURN_PX = 18, TURN_MS = 272;
 function turnFace(o, el, f) {
   if (!el || !o || o.face === f || o._turning) return;
@@ -522,6 +532,9 @@ function turnFace(o, el, f) {
   o._turning = 1;
   el.classList.remove('turn', 'turn-l', 'turn-r'); void el.offsetWidth;
   el.classList.add('turn', f > old ? 'turn-r' : 'turn-l');
+  /* 한가운데에서 좌우를 맞바꿔 — 양쪽 회전이 거울처럼 이어져 한 번에 돌아선 것처럼 보인다 */
+  clearTimeout(o._turnM);
+  o._turnM = setTimeout(function () { if (o._turning) { o.face = f; el.dataset.face = String(f); } }, TURN_MS * 0.5);
   clearTimeout(o._turnT);
   o._turnT = setTimeout(function () {
     o.face = f; o._turning = 0; el.dataset.face = String(f); el.classList.remove('turn', 'turn-l', 'turn-r');
@@ -1043,8 +1056,9 @@ function finishChapterOutro(clicked) {
   outro.on = false; outro.clicked = !!clicked; outro.auto = !clicked;
   clearTimeout(outro.tm);
   const el = $('#chVerse');
-  if (el) { el.classList.remove('on'); el.classList.add('out'); outro.tm2 = setTimeout(function () { if (!outro.on) { el.hidden = true; el.classList.remove('out'); } }, 340); el.setAttribute('aria-hidden', 'true'); }
-  app.dataset.chverse = '0';
+  if (el) { el.classList.remove('on'); el.classList.add('out'); outro.tm2 = setTimeout(function () { if (!outro.on) { el.hidden = true; el.classList.remove('out'); app.dataset.chverse = '0'; } }, 340); el.setAttribute('aria-hidden', 'true'); }
+  /* data-chverse는 페이드아웃(340ms)이 끝난 뒤에 끈다 — 말씀 자막이 사라지는 동안에도 캐릭터 이름표·말풍선이 절대 겹치지 않도록 */
+  if (!el) app.dataset.chverse = '0';
   SD.lastOutro = { ch: outro.ch, clicked: !!clicked, auto: !clicked, ms: Math.round(performance.now() - outro.t0) };
   const fn = outro.next; outro.next = null;
   if (fn) fn();
@@ -1210,7 +1224,7 @@ function applyActorPos() {
   actorEl.style.left = vx.toFixed(3) + '%'; actorEl.style.top = vy.toFixed(3) + '%';
   actorEl.style.setProperty('--ds', ds.toFixed(3));
   actorEl.style.setProperty('--bubY', ((ds > 1 ? (ds - 1) * ah : 0) + 6).toFixed(1) + 'px');
-  actorEl.dataset.face = String(actor.face);
+  if (!actor._turning) actorEl.dataset.face = String(actor.face);   /* 회전 중에는 turnFace가 한가운데에서 맞바꾼 data-face를 유지 */
   actorEl.style.zIndex = String(charZ(vy, 100));
   if (actorBubble) { actorBubble.style.setProperty('--ax', vx.toFixed(3) + '%'); actorBubble.style.setProperty('--ay', vy.toFixed(3) + '%'); actorBubble.style.setProperty('--bubTop', (ah + 6).toFixed(1) + 'px'); }
 }
@@ -1370,7 +1384,7 @@ function placeNpc(st) {
   st.el.style.left = vx.toFixed(3) + '%'; st.el.style.top = vy.toFixed(3) + '%';
   st.el.style.setProperty('--ds', ds.toFixed(3));
   st.el.style.setProperty('--bubY', ((ds > 1 ? (ds - 1) * ah : 0) + 6).toFixed(1) + 'px');
-  st.el.dataset.face = String(st.face || 1);
+  if (!st._turning) st.el.dataset.face = String(st.face || 1);   /* 회전 중에는 turnFace가 한가운데에서 맞바꾼 data-face 유지 */
   st.el.style.zIndex = String(charZ(vy, 100));
 }
 /* only ONE speech bubble across the whole stage (actor or a single companion) */
@@ -1804,7 +1818,7 @@ function sceneCues() {
     if (!_seenCue['cue0']) { _seenCue['cue0'] = 1; setTimeout(function () { if (G.phase === 'scene' && G.ch === 0 && G.scene === 0) sceneCue('eden_morning'); }, 140); }
   }
   /* 장면 5(깊은 잠, 갈비뼈로 지으신 하와) 진입 시 1회: 하와 창조 클레이 영상 → 중앙 이야기 카드 */
-  if (G.ch === 0 && G.scene === 4 && !_seenCue['eve:shown']) { _seenCue['eve:shown'] = 1; startEveBeat(); }
+  if (G.ch === 0 && G.scene === 4 && !_seenCue['eve:shown']) { _seenCue['eve:shown'] = 1; startSleepBeforeEve(); }
   if (sc.cue && !_seenCue['cue:' + k]) { _seenCue['cue:' + k] = 1; setTimeout(function () { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === k) sceneCue(sc.cue); }, 160); }
   /* 핵심 순간 3초의 고요한 쉼표 (대표 장면에서 한 번): BGM 잔잔히 낮아지며 빛줄기 + 짧은 한 줄 */
   if (QP_LINES[k] && !_seenCue['qp:' + k] && !proReduce()) { _seenCue['qp:' + k] = 1; setTimeout(function () { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === k) showQuietPause(QP_LINES[k]); }, 900); }
@@ -2056,6 +2070,31 @@ function startEveBeat() {
   try { pr = ev.play(); } catch (e) { useAnim(); return; }
   if (pr && pr.catch) pr.catch(function () { if (!ev.dataset.playing) useAnim(); });
   eveFallbackT = setTimeout(function () { if (!ev.dataset.playing && ev.dataset.on === '1' && !eb.hidden && !eb.classList.contains('out')) useAnim(); }, 1800);
+}
+/* 깊은 잠으로 눈을 감는 연출 → 어둠 속에서 3인칭 전환 → 하와 창조 영상 (장면 5 진입 시 1회) */
+let sleepT = 0, sleepT2 = 0;
+const SLEEP_CLOSE_MS = 1000;          /* 눈꺼풀이 다 감길 때까지 (CSS transition 1.05s) */
+function hideSleepLid(instant) {
+  clearTimeout(sleepT); clearTimeout(sleepT2); sleepT = 0; sleepT2 = 0;
+  const lid = $('#sleepLid'); if (!lid) return;
+  lid.classList.remove('on');
+  if (instant) lid.hidden = true;
+  else setTimeout(function () { if (!lid.classList.contains('on')) lid.hidden = true; }, 1150);
+}
+function startSleepBeforeEve() {
+  if (proReduce()) { _seenCue['sleep:dark'] = 1; syncNarrativeView(); startEveBeat(); return; }
+  const lid = $('#sleepLid');
+  _seenCue['sleep:at'] = Math.round(performance.now());
+  if (lid) { lid.hidden = false; lid.classList.remove('on'); void lid.offsetWidth; lid.classList.add('on'); }
+  clearTimeout(sleepT); clearTimeout(sleepT2);
+  sleepT = setTimeout(function () {
+    sleepT = 0;
+    if (!(G.phase === 'scene' && G.ch === 0 && G.scene === 4)) { hideSleepLid(true); return; }
+    _seenCue['sleep:dark'] = Math.round(performance.now());
+    syncNarrativeView();               /* 눈을 감은 어둠 속에서 3인칭으로 전환 — 화면에 티 나지 않는다 */
+    startEveBeat();                    /* 어둠 위로 창조 영상이 떠오름 (잠든 아담을 바깥 3인칭에서) */
+    sleepT2 = setTimeout(function () { sleepT2 = 0; hideSleepLid(false); }, 1550);
+  }, SLEEP_CLOSE_MS);
 }
 /* 1인칭 기상 → 3인칭 디오라마에 다다닷는 순간, 연출 큐의 목표 배너 + 1회 독백 → 그 뒤 중앙 클레이 카드 */
 function edenArrivalBeat() {
@@ -2309,12 +2348,11 @@ function renderProSub(showSecond, optBeat) {
   else swap();
 }
 function proStopAuto() { if (proAutoRaf) { cancelAnimationFrame(proAutoRaf); proAutoRaf = 0; } clearTimeout(proSwapT); proSwapT = 0; clearTimeout(proFallbackT); proFallbackT = 0; }
-/* rAF 루프: 진행 바(전체 44.5s 기준) · 구간 판정(beat 0~5) · beat 0 두 번째 자막 · 카드(2.8s) → 에덴 */
+/* rAF 루프: 구간 판정(beat 0~5) · beat 0 두 번째 자막 · 카드(2.8s) → 에덴 (3차 패치: 진행선 .pro-bar 제거) */
 function proStartAuto() {
   proStopAuto();
   if (G.phase !== 'prologue') return;
   const beat = G.proBeat | 0, card = proIsCard(beat), dur = proBeatMs(beat);
-  const bar = $('#proBar');
   const v = proVideoEl();
   let el = 0, lastT = 0;
   const step = function (t) {
@@ -2328,7 +2366,6 @@ function proStartAuto() {
     }
     if (proVideoUsable() && v && !v.hidden) {
       const ct = v.currentTime || 0;
-      if (bar) bar.style.transform = 'scaleX(' + clamp(ct / PRO_FULL_DUR, 0, 1).toFixed(4) + ')';
       if (v.seeking || performance.now() < proSeekLockUntil) { proAutoRaf = requestAnimationFrame(step); return; }
       const b = proBeatAt(ct);
       if (b !== beat && !proIsCard(b)) { proSetBeat(b, 'video'); return; }   /* 새 beat의 proBeatFx가 루프를 다시 시작한다 */
@@ -2339,11 +2376,6 @@ function proStartAuto() {
       if (!v.ended && b === beat && el > dur + PRO_HARD_GRACE) { proAutoRaf = 0; proLog('stall-skip', { beat: beat, ct: Math.round(ct * 100) / 100 }); proNext(); return; }
     } else {
       /* WebP 폴백(영상 없음/실패·미니앱): 구간 타이머로 진행 */
-      const frac = clamp(el / dur, 0, 1);
-      if (bar) {
-        const t0s = PRO_BEAT_TS[clamp(beat, 0, 5)], t1s = beat < 5 ? PRO_BEAT_TS[beat + 1] : PRO_BEAT_END;
-        bar.style.transform = 'scaleX(' + clamp((t0s + frac * (t1s - t0s)) / PRO_FULL_DUR, 0, 1).toFixed(4) + ')';
-      }
       if (beat === 0) { const sec = el >= PRO_DARK_SWITCH * 1000; if (proSubWant !== ('0|' + (sec ? 1 : 0))) renderProSub(sec); }
       if (el >= dur + PRO_FALLBACK_GRACE) { proAutoRaf = 0; proNext(); return; }
     }
@@ -2818,7 +2850,7 @@ function startNewRun(trait, opts) {
   G.ch = 0; G.scene = 0; G.pending = null; G.pendingDelta = null; G.completed = false; G.hasSave = true; G.snap = null;
   G.memories = []; G.afterglow = null; Object.keys(_seenCue).forEach(function (k) { if (k.indexOf('kd:') === 0) delete _seenCue[k]; });
   try { localStorage.removeItem(LSK.memories); } catch (e) {}
-  G.pickBack = null; choicesShownFor = '';
+  G.pickBack = null; choicesShownFor = ''; narrViewKey = '';   /* 새 여정: 서사 시점을 다시 1인칭부터 */
   if (t.start && ITEMS[t.start] && !G.items.includes(t.start)) G.items.push(t.start);
   enterChapter(0);
   if (opts && opts.skipIntro) beginChapter();     /* 서막 → 사람 창조 카드 → 곧바로 제1장 에덴동산 · 아담 1인칭 기상 */
@@ -2952,6 +2984,7 @@ function wipeSave() {
   G.flags = {}; G.ifs = []; G.helped = []; G.basket = {}; G.harv = {}; G.items = []; G.used = []; G.journal = []; G.found = {}; G.npcs = [];
   G.picks = 0; G.completed = false; G.tags = { kind: 0, bold: 0, faith: 0, wise: 0 }; G.resumePhase = 'scene'; G.phase = 'title'; G.tab = 'story';
   G.memories = []; G.afterglow = null; try { localStorage.removeItem(LSK.memories); } catch (e) {}
+  narrViewKey = '';
   if (voice.el) voiceStop('wipe');
   closeMenu(); renderAll(); toast('저장된 여정을 지웠습니다');
 }
@@ -3210,6 +3243,7 @@ function renderStage() {
   const view = curView();
   if (curImgSrc !== view.image) { curImgSrc = view.image; diorama.src = 'bg/' + view.image; }
   app.dataset.mood = currentMood(); app.dataset.screen = G.phase;
+  syncProSkipSpace();
   app.dataset.ending = (G.phase === 'checkpoint' && G.tab === 'story') ? '1' : '0';
   setTone(toneForState());
   applyStagePalette(); ambientEnsure(); updateKeyDubUI();
@@ -3222,7 +3256,7 @@ function renderStage() {
   if (sceneKeyCur !== sk) { sceneKeyCur = sk; if (G.phase === 'scene') { hideDivine(); } if (voice.key && voice.key.indexOf('key_') === 0) voiceStop('scene-change'); resetSceneCue(); const qp0 = $('#quietPause'); if (qp0 && !qp0.hidden) { qp0.classList.remove('on'); qp0.hidden = true; } }
   if (G.phase !== 'scene') { resetSceneCue(); if (voice.key && voice.key.indexOf('key_') === 0) voiceStop('leave-scene'); }
   if (!(G.phase === 'scene' && G.ch === 0 && G.scene === 0)) stopSceneFx(true);
-  if (!(G.phase === 'scene' && G.ch === 0 && G.scene === 4)) { const eb0 = $('#eveBeat'); if (eb0 && !eb0.hidden) finishEveBeat(true); }
+  if (!(G.phase === 'scene' && G.ch === 0 && G.scene === 4)) { const eb0 = $('#eveBeat'); if (eb0 && !eb0.hidden) finishEveBeat(true); hideSleepLid(true); }
   syncProStage();
   syncSceneMedia();
   syncActor(); buildNpcs(false); renderPins(); renderHarv(); renderSpotPill(); renderOccluders();
@@ -3333,6 +3367,7 @@ function renderAll() {
     /* 하와 창조 장면은 영상(또는 WebP) 1회 재생 뒤에 카드를 연다 */
     if (evePending()) G.cardOpen = false;
   }
+  syncNarrativeView();                      /* 장1 장면 0~3=1인칭 · 깊은 잠 이후=3인칭 (수동 선택은 유지) */
   syncCardChrome();
   app.dataset.quiet = edenQuiet() ? '1' : '0';
   renderStage(); renderHUD(); renderPanel(); updateSoundUI(); updateBadges(); syncBgm();
@@ -3443,6 +3478,25 @@ function toggleView() {
   G.prefs.view = G.prefs.view === 'pov' ? 'third' : 'pov';
   savePrefs(); syncViewUI(); layout(); sfx('page');
   toast(G.prefs.view === 'pov' ? '👁 1인칭 시점 — 내 피규어를 숨기고 눈으로 걷습니다' : '👁 3인칭 시점 — 피규어와 함께 걷습니다');
+}
+/* ---------- 서사 시점 (3차 패치): 아담이 혼자인 제1장 장면 0~3은 1인칭 에덴 시점을 기본 유지,
+   깊은 잠(장면 5, index 4)에서 눈을 감은 뒤 처음으로 3인칭(잠든 아담을 바깥에서) → 하와와 함께 3인칭 무대.
+   사용자가 👁 시점 전환으로 마음 누르면 그 구간에서는 수동 선택이 그대로 유지된다. ---------- */
+let narrViewKey = '';
+function narrativeDesiredView() {
+  if (!(G.phase === 'scene' || G.phase === 'result' || G.phase === 'crisis')) return null;
+  if ((G.ch | 0) !== 0) return null;
+  if ((G.scene | 0) <= 3) return 'pov';                              /* 기상·동산을 맡기심·선악과 말씀·이름 짓기 — 아담 혼자 */
+  if ((G.scene | 0) === 4) return _seenCue['sleep:dark'] ? 'third' : 'pov';   /* 눈을 감은 어둠 속에서 3인칭으로 전환 */
+  return null;
+}
+function syncNarrativeView() {
+  const want = narrativeDesiredView();
+  if (!want) { narrViewKey = ''; return; }
+  const key = 'narr|' + G.ch + '|' + want;
+  if (key === narrViewKey) return;            /* 같은 구간에서는 수동으로 바꾼 시점을 건드리지 않는다 */
+  narrViewKey = key;
+  if (G.prefs.view !== want) { G.prefs.view = want; savePrefs(); syncViewUI(); layout(); }
 }
 function toggleCollapse(force) {
   /* force=true → 카드 닫고 풀스크린 무대 / force=false → 카드 열기 / undefined → 토글 */
@@ -4517,14 +4571,14 @@ window.__clay = {
   walkInfo: function (id) { const g = walkGraph(id), wc = walkComp(id); let mx = -1; for (let i = 0; i < wc.comp.length; i++) if (wc.comp[i] > mx) mx = wc.comp[i]; return { nodes: g.nodes.length, lines: g.lines.length, comps: mx + 1 }; },
   local: function (cx, cy) { return localPoint(cx, cy); },
   pro: function () {
-    const A = $('#proSegA'), B = $('#proSegB'), P = $('#proBar'), v = proVideoEl(), an = $('#proAnim'), pc = $('#proCard');
+    const A = $('#proSegA'), B = $('#proSegB'), v = proVideoEl(), an = $('#proAnim'), pc = $('#proCard');
     const curBeat = G.proBeat | 0, ct = v ? Math.round((v.currentTime || 0) * 100) / 100 : null;
     const dotsEl = $('#proDots');
     return { beat: G.proBeat, beats: PROLOGUE_BEATS.length, clips: PRO_CLIPS.length, card: proIsCard(curBeat), cardShown: !!(pc && getComputedStyle(pc).display !== 'none'),
       cardText: (pc && getComputedStyle(pc).display !== 'none') ? pc.innerText.replace(/\s+/g, ' ').trim() : '', subHidden: !$('#proSub') || $('#proSub').hidden,
       a: A ? A.innerText.replace(/\s+/g, ' ').trim() : '', b: B ? B.innerText.replace(/\s+/g, ' ').trim() : '', showA: !!(A && A.classList.contains('show')), showB: !!(B && B.classList.contains('show')),
       aOp: A ? Math.round((+getComputedStyle(A).opacity) * 100) / 100 : null, bOp: B ? Math.round((+getComputedStyle(B).opacity) * 100) / 100 : null,
-      bar: P ? P.style.transform : '', fxHidden: !$('#proFx') || $('#proFx').hidden, animVisible: !!an && !an.hidden, animSrc: an ? (an.getAttribute('src') || '') : '',
+      bar: document.querySelector('#proSub .pro-bar') ? 'present' : '', hasBar: !!document.querySelector('#proSub .pro-bar'), fxHidden: !$('#proFx') || $('#proFx').hidden, animVisible: !!an && !an.hidden, animSrc: an ? (an.getAttribute('src') || '') : '',
       videoCount: document.querySelectorAll('#proVideo, #proVideoB').length, allVideos: document.querySelectorAll('video').length, videoVisible: !!v && !v.hidden && app.dataset.screen === 'prologue',
       videoSrc: v ? String(v.currentSrc || v.src || '').split('/').pop() : '', videoTime: ct, videoDuration: v && isFinite(v.duration) ? Math.round(v.duration * 100) / 100 : null,
       videoEnded: v ? v.ended : null, videoPaused: v ? v.paused : null, videoReady: v ? v.readyState : null, videoMuted: v ? v.muted : null, videoSeeking: v ? v.seeking : null, videoErr: v && v.error ? v.error.code : 0,
