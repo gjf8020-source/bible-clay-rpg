@@ -675,11 +675,24 @@ function syncBgm() {
 function sndUnlock() {
   const c = ac(); if (c && c.state === 'suspended') { try { c.resume().catch(() => {}); } catch (e) {} }
   if (G.prefs.sound && snd.key && (!snd.cur || snd.cur.paused)) syncBgm();
+  /* 모바일: 첫 탭에서 소리 있는 <video> 재생이 막혔었다면 이번 제스처에서 소리를 되살린다 */
+  if (G.prefs.sound && G.phase === 'prologue') {
+    const pv = proVideoEl();
+    if (pv && pv.muted && pv.getAttribute('src') && !proVidFailed && !proIsCard(G.proBeat | 0)) { pv.muted = false; pv.defaultMuted = false; if (pv.paused && !pv.ended) proPlayVideo(); }
+  }
 }
 function toggleSound() {
   G.prefs.sound = !G.prefs.sound; savePrefs();
   if (!G.prefs.sound) { voiceStop('mute'); if (snd.cur) { try { snd.cur.pause(); } catch (e) {} } }
-  else { sndUnlock(); syncBgm(); sfx('pluck'); if (G.phase === 'prologue' && !proIsCard(G.proBeat | 0)) voicePlay('pro' + clamp(G.proBeat | 0, 0, PRO_CLIPS.length - 1)); }
+  else { sndUnlock(); syncBgm(); sfx('pluck'); }
+  if (G.phase === 'prologue') {
+    const pv = proVideoEl(), card = proIsCard(G.proBeat | 0);
+    if (!G.prefs.sound) { if (pv) { pv.muted = true; pv.defaultMuted = true; } }     /* M 음소거: 영상 속 더빙도 <video>.muted = true 로 함께 정지 */
+    else if (!card) {
+      if (proVideoUsable() && pv) { proApplyMute(); voiceDuckSet(true); if (pv.paused && !pv.ended) proPlayVideo(); }
+      else voicePlay('pro' + clamp(G.proBeat | 0, 0, PRO_CLIPS.length - 1));
+    }
+  }
   updateSoundUI(); toast(G.prefs.sound ? '🔊 소리 켜짐 (M)' : '🔇 소리 꺼짐 (M)');
 }
 function updateSoundUI() {
@@ -782,7 +795,7 @@ function hexA(hex, a) {
 function lowEndDevice() { try { const c = navigator.hardwareConcurrency || 8, m = navigator.deviceMemory || 8; return c <= 4 || m <= 4; } catch (e) { return false; } }
 function mobileLike() { return app.dataset.touch === '1' || app.dataset.layout === 'portrait' || app.dataset.compact === '1' || (window.innerWidth || 0) < 900; }
 function anyVideoPlaying() {
-  const vs = ['#sceneVideo', '#proVideo', '#proVideoB', '#eveVideo'].map(function (s) { return $(s); });
+  const vs = ['#sceneVideo', '#proVideo', '#eveVideo'].map(function (s) { return $(s); });
   for (let i = 0; i < vs.length; i++) { const v = vs[i]; if (v && !v.hidden && !v.paused && !v.ended && v.readyState >= 2) return true; }
   return false;
 }
@@ -2059,183 +2072,171 @@ function edenArrivalBeat() {
   cueLater(function () { _seenCue['wake:done'] = 1; if (G.phase === 'scene' && G.ch === 0 && G.scene === 0 && !G.cardOpen && !anyModalOpen()) setCard(true); }, 3600);
 }
 /* ============================================================
-   서막 · 천지창조 — cinematic opening engine
+   서막 · 천지창조 — cinematic opening engine (단일 연속 MP4 · <video> 1개)
    auto-advancing beats · dark-scrim subtitles · Canvas 2D particles (zero WebGL)
+
+   오프닝 6편(창 1:1–25)과 더빙 6종을 ffmpeg xfade(0.7s fade)로 이어 붙인
+   video/creation_opening_full.mp4 (44.5s · 1280×720@24 · H.264 Main 3.1 + AAC 48k stereo) 하나를
+   <video id="proVideo"> 하나로 A/B 더블 버퍼링 없이 끊김 없이 끝까지 재생한다.
+
+   타임라인 (clip 8.000s × 6 · xfade 0.7s × 5 → 44.500s):
+     beat 0 [ 0.00,  7.65)  1 창 1:1–5 빛
+     beat 1 [ 7.65, 14.95)  2 창 1:6–10 궁창·물·뭍        (dissolve 7.30–8.00)
+     beat 2 [14.95, 22.25)  3 창 1:11–13 풀·채소·열매    (dissolve 14.60–15.30)
+     beat 3 [22.25, 29.55)  4 창 1:14–19 해·달·별        (dissolve 21.90–22.60)
+     beat 4 [29.55, 36.85)  5 창 1:20–23 물고기·새      (dissolve 29.20–29.90)
+     beat 5 [36.85, 44.50]  6 창 1:24–25 들의 짐승      (dissolve 36.50–37.20)
+     beat 6  사람을 지으시다 카드 (창 1:27 · 2:7, 2.8s) → 에덴 1인칭 기상
+   beat k의 startSec = 디졸브 한가운데(7.3k + 0.35초) · 더빙 k도 이 시각에 MP4 오디오 트랙에 합성되어 있다.
    ============================================================ */
-const PRO_BEAT_MS = [8500, 8500, 8500, 8500, 8500, 8500, 2800];   /* 6 clips (8s each, played once) + 사람 창조 카드 2.8s */
-const PRO_DARK_SWITCH = 2600;
-const PRO_HARD_GRACE = 450;
-/* 6 acts of Creation — each clip plays ONCE (loop = false), 1-to-1 with its Scripture beat:
+const PRO_FULL_VIDEO = 'video/creation_opening_full.mp4';
+const PRO_FULL_DUR = 44.5;                                   /* 단일 MP4 총 길이(초) */
+const PRO_XFADE = 0.7;                                       /* 편 사이 디졸브 길이(초) */
+const PRO_BEAT_TS = [0, 7.65, 14.95, 22.25, 29.55, 36.85];   /* beat 0~5 startSec (초) */
+const PRO_BEAT_END = 44.5;
+const PRO_BEAT_MS = [8500, 8500, 8500, 8500, 8500, 8500, 2800];   /* WebP 폴백(영상 없음/실패) + 사람 창조 카드 2.8s */
+const PRO_DARK_SWITCH = 2.6;      /* beat 0: 첫 자막(흑암) → 두 번째 자막(빛이 있으라) 전환 시각 (영상 sec) */
+const PRO_HARD_GRACE = 3500;      /* 영상이 멈춰 버렸을 때만 다음 구간으로 넘기는 안전 여유(ms) */
+const PRO_FALLBACK_GRACE = 450;   /* WebP 폴백(영상 없음/실패)에서 구간을 넘기는 여유(ms) */
+const PRO_SUB_OUT_MS = 240;       /* 자막 교체 리듬: 이전 자막 페이드아웃(240ms) → 교체 → 새 자막 페이드인(420ms) */
+/* 6 acts of Creation — 1-to-1 with its Scripture beat (영상 폴백용 애니메이티드 WebP · 정지 프레임):
    1 창 1:1–5 빛 · 2 창 1:6–10 궁창과 물·뭍 · 3 창 1:11–13 풀·채소·열매 · 4 창 1:14–19 해·달·별 · 5 창 1:20–23 물고기·새 · 6 창 1:24–25 들의 짐승.
-   Beat 7 is the "사람을 지으시다" dawn card (no clip) → fades straight into Chapter 1 · Eden. */
+   beat 6 is the "사람을 지으시다" dawn card (no clip) → fades straight into Chapter 1 · Eden. */
 const PRO_CLIPS = [
-  { video: 'video/creation_opening.mp4', webp: 'bg/creation_opening.webp', still: 'bg/creation_opening_still.webp' },
-  { video: 'video/creation_day2_3.mp4', webp: 'bg/creation_day2_3.webp', still: 'bg/creation_day2_3_still.webp', poster: 'bg/creation_day2_3_poster.webp' },
-  { video: 'video/creation_day3_plants.mp4', webp: 'bg/creation_day3_plants.webp', still: 'bg/creation_day3_plants_still.webp', poster: 'bg/creation_day3_plants_poster.webp' },
-  { video: 'video/creation_day4_sky.mp4', webp: 'bg/creation_day4_sky.webp', still: 'bg/creation_day4_sky_still.webp', poster: 'bg/creation_day4_sky_poster.webp' },
-  { video: 'video/creation_day5_creatures.mp4', webp: 'bg/creation_day5_creatures.webp', still: 'bg/creation_day5_creatures_still.webp', poster: 'bg/creation_day5_creatures_poster.webp' },
-  { video: 'video/creation_day6_animals.mp4', webp: 'bg/creation_day6_animals.webp', still: 'bg/creation_day6_animals_still.webp' }
+  { webp: 'bg/creation_opening.webp', still: 'bg/creation_opening_still.webp' },
+  { webp: 'bg/creation_day2_3.webp', still: 'bg/creation_day2_3_still.webp', poster: 'bg/creation_day2_3_poster.webp' },
+  { webp: 'bg/creation_day3_plants.webp', still: 'bg/creation_day3_plants_still.webp', poster: 'bg/creation_day3_plants_poster.webp' },
+  { webp: 'bg/creation_day4_sky.webp', still: 'bg/creation_day4_sky_still.webp', poster: 'bg/creation_day4_sky_poster.webp' },
+  { webp: 'bg/creation_day5_creatures.webp', still: 'bg/creation_day5_creatures_still.webp', poster: 'bg/creation_day5_creatures_poster.webp' },
+  { webp: 'bg/creation_day6_animals.webp', still: 'bg/creation_day6_animals_still.webp' }
 ];
-let proAutoRaf = 0, proSwapT = 0, proFallbackT = 0, proVidT = 0, proPartBeat = -1, proPartRaf = 0, proParts = [];
-let proVidState = 0, proVidBeat = -1;
-const proVidFailed = {};
-/* A/B 더블 버퍼링 <video> 슬롯 — 현재 편이 재생되는 동안 숨겨진 다른 슬롯에 다음 편 MP4를 preload=auto로 미리 버퍼링 */
-const PRO_SLOT = [
-  { i: 0, id: 'proVideo', el: null, beat: -1, clip: '', ok: false, bound: false, readyAt: 0 },
-  { i: 1, id: 'proVideoB', el: null, beat: -1, clip: '', ok: false, bound: false, readyAt: 0 }
-];
+let proAutoRaf = 0, proSwapT = 0, proFallbackT = 0, proPartBeat = -1, proPartRaf = 0, proParts = [];
+let proVidBound = false, proVidFailed = false, proVidReady = false, proVidActiveBeat = -1;
+let proUnlocked = false, proBeatEnterAt = 0, proLastEndedAt = 0, proSeekLockUntil = 0, proResumeOnShow = false;
+let proStageOn = false;
 const proSwapLog = [];
-let proActiveSlot = -1, proBeatEnterAt = 0, proLastEndedAt = 0, proUnlocked = false;
-/* 한 편의 연속 영상처럼 — A의 남은 시간이 0.75초 이하가 되면 미리 준비된 B를 A 위에 재생 시작하며 0.7초 opacity 크로스페이드 */
-const PRO_OVERLAP_AT = 0.75;
-const PRO_OVERLAP_MS = 700;
-let proOverlap = null, proBeatAfterCommit = false;
-let proSubBeat = -1, proSubSecond = false, proSubActive = 1;
-function proResetSlotStyle(s) { const el = s && s.el; if (!el) return; el.style.transition = 'none'; el.style.opacity = ''; el.style.zIndex = ''; }
-function proCancelOverlap(silent) {
-  if (!proOverlap) return;
-  const ov = proOverlap; proOverlap = null;
-  const to = PRO_SLOT[ov.toSlot];
-  if (to && to.el && !ov.committed) { try { to.el.pause(); } catch (e) {} if (!to.el.hidden) to.el.hidden = true; to.el.style.transition = 'none'; to.el.style.opacity = '0'; to.el.style.zIndex = ''; }
-  const from = PRO_SLOT[ov.fromSlot]; if (from && from.el) from.el.style.zIndex = '';
-  if (!silent) proSwapLog.push({ beat: ov.toBeat, kind: 'overlap-cancel', t: Math.round(performance.now()) });
+let proSubBeat = -1, proSubSecond = false, proSubActive = 1, proSubWant = '', proSubToken = 0, proSubT = 0;
+function proVideoEl() { return document.getElementById('proVideo'); }
+function proVideoUsable() { return !proVidFailed && !!proVideoEl(); }
+function proLog(ev, extra) {
+  const o = Object.assign({ ev: ev, t: Math.round(performance.now()) }, extra || {});
+  proSwapLog.push(o); if (proSwapLog.length > 200) proSwapLog.splice(0, proSwapLog.length - 200);
 }
-function proBeginOverlap(beat, fromEl) {
-  if (proOverlap || proReduce()) return false;
-  if (beat < 0 || beat >= PRO_CLIPS.length - 1) return false;              /* 마지막 영상 다음은 사람 창조 카드 → 겹침 없음 */
-  const nextBeat = beat + 1;
-  if (proIsCard(nextBeat) || proVidFailed[nextBeat] || nextBeat >= PRO_CLIPS.length) return false;
-  const to = PRO_SLOT.find(function (s) { return s.i !== proActiveSlot; });
-  if (!to || !to.el) return false;
-  const toEl = to.el;
-  if (!(to.beat === nextBeat && to.clip === proClip(nextBeat).video && toEl.getAttribute('src') && toEl.readyState >= 2)) return false;
-  const now = performance.now();
-  const remainMs = Math.round((fromEl.duration - fromEl.currentTime) * 1000);
-  const readyBefore = toEl.readyState;
-  proOverlap = { fromBeat: beat, fromSlot: proActiveSlot, toSlot: to.i, toBeat: nextBeat, startedAt: now, fadeMs: PRO_OVERLAP_MS, committed: false, remainingMs: remainMs, readyBefore: readyBefore };
-  /* B를 A 위에 미리 재생 시작 — A는 멈추지 않고 끝까지 계속 재생된다 */
-  toEl.style.transition = 'none'; toEl.style.opacity = '0'; toEl.style.zIndex = '2';
-  fromEl.style.zIndex = '1';
-  toEl.hidden = false;
-  try { toEl.currentTime = 0; } catch (e) {}
-  try { const pr = toEl.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
-  requestAnimationFrame(function () {
-    const ov = proOverlap;
-    if (!ov || ov.toSlot !== to.i) return;
-    toEl.style.transition = 'opacity ' + PRO_OVERLAP_MS + 'ms linear';
-    toEl.style.opacity = '1';
-    ov.fadeAt = Math.round(performance.now());
+/* 영상 시각 t(초) → beat 번호(0~5). beat k는 PRO_BEAT_TS[k]부터 시작한다 (경계 = 디졸브 한가운데) */
+function proBeatAt(t) {
+  t = Math.max(0, +t || 0);
+  for (let k = PRO_BEAT_TS.length - 1; k >= 0; k--) if (t >= PRO_BEAT_TS[k]) return k;
+  return 0;
+}
+/* 음소거(M) 설정을 <video>.muted에 반영 — 소리를 끄면 영상 속 더빙도 함께 정지한다 */
+function proApplyMute() {
+  const v = proVideoEl(); if (!v) return;
+  const mute = !G.prefs.sound;
+  v.defaultMuted = mute;
+  if (v.muted !== mute) v.muted = mute;
+}
+function proPlayVideo() {
+  const v = proVideoEl(); if (!v || !v.getAttribute('src') || v.error) return;
+  proApplyMute();
+  let pr = null;
+  try { pr = v.play(); } catch (e) {}
+  if (pr && pr.catch) pr.catch(function (err) {
+    if (G.phase !== 'prologue' || proVidFailed) return;
+    proLog('play-blocked', { beat: G.proBeat | 0, msg: String(err && err.name || err), muted: v.muted });
+    /* 자동재생 정책으로 소리 있는 재생이 막히면 음소거로라도 영상은 이어 간다 (다음 탭에서 소리 복구) */
+    if (!v.muted) { v.muted = true; try { const p2 = v.play(); if (p2 && p2.catch) p2.catch(function () {}); } catch (e) {} }
   });
-  /* 자막도 같은 리듬으로 미리 교차 페이드 (끊겨 다시 뜨지 않음) */
-  renderProSub(false, nextBeat);
-  proSwapLog.push({ beat: nextBeat, kind: 'overlap-start', t: Math.round(now), from: beat, fromSlot: proActiveSlot, toSlot: to.i,
-    remainingMs: remainMs, fadeMs: PRO_OVERLAP_MS, readyState: readyBefore, preloaded: !!to.ok });
-  return true;
 }
-function proCommitOverlap() {
-  const ov = proOverlap; if (!ov || ov.committed) return;
-  ov.committed = true;
-  const now = performance.now();
-  const toBeat = ov.toBeat, from = PRO_SLOT[ov.fromSlot], to = PRO_SLOT[ov.toSlot];
-  /* B는 이미 재생 중 — beat만 넘기고 syncProMedia가 재시작하지 않도록 상태를 맞춰 둔다 */
-  G.proBeat = toBeat; G._proFx = -1;
-  proActiveSlot = ov.toSlot; proVidBeat = toBeat; proBeatEnterAt = ov.startedAt; proVidState = 1;
-  if (to && to.el) { to.el.style.zIndex = ''; to.el.style.transition = 'none'; to.el.style.opacity = '1'; to.ok = true; }
-  if (from && from.el) { try { from.el.pause(); } catch (e) {} from.el.style.zIndex = ''; from.el.style.transition = 'none'; from.el.style.opacity = ''; if (!from.el.hidden) from.el.hidden = true; proSlotRelease(from); }
-  proOverlap = null;
-  proSwapLog.push({ beat: toBeat, kind: 'overlap-commit', t: Math.round(now), overlapMs: Math.round(now - ov.startedAt), remainingAtStartMs: ov.remainingMs, fadeMs: ov.fadeMs });
-  proBeatAfterCommit = true;
-  renderPanel(); proBeatFx();
-  proBeatAfterCommit = false;
-}
-function proSlotList() {
-  PRO_SLOT.forEach(function (s) { if (!s.el) { s.el = document.getElementById(s.id); if (s.el) { s.el.muted = true; s.el.defaultMuted = true; s.el.playsInline = true; } } });
-  return PRO_SLOT;
-}
-function proSlotRelease(s) {
-  const el = s.el; if (!el) return;
-  try { el.pause(); } catch (e) {}
-  if (!el.hidden) el.hidden = true;
-  if (el.hasAttribute('src')) { el.removeAttribute('src'); try { el.load(); } catch (e) {} }
-  s.beat = -1; s.clip = ''; s.ok = false; s.readyAt = 0;
-  el.removeAttribute('data-clip'); el.removeAttribute('data-beat');
-}
-function proSlotBind(s) {
-  const el = s.el; if (!el || s.bound) return; s.bound = true;
-  const mark = function () { s.ok = true; s.readyAt = performance.now(); if (proActiveSlot === s.i && s.beat === (G.proBeat | 0)) proVidState = 1; };
-  el.addEventListener('loadeddata', mark);
-  el.addEventListener('canplay', mark);
-  el.addEventListener('canplaythrough', mark);
-  el.addEventListener('playing', function () {
-    mark();
+function proBindVideo() {
+  const v = proVideoEl(); if (!v || proVidBound) return v;
+  proVidBound = true;
+  v.playsInline = true; v.loop = false; v.preload = 'auto'; v.muted = true; v.defaultMuted = true;
+  const mark = function () { proVidReady = true; };
+  v.addEventListener('loadeddata', mark);
+  v.addEventListener('canplay', mark);
+  v.addEventListener('canplaythrough', mark);
+  v.addEventListener('timeupdate', function () { if (G.phase === 'prologue') proTimeCheck(); });
+  v.addEventListener('waiting', function () { if (G.phase === 'prologue') proLog('waiting', { beat: G.proBeat | 0, ct: Math.round((v.currentTime || 0) * 100) / 100 }); });
+  v.addEventListener('stalled', function () { if (G.phase === 'prologue') proLog('stalled', { beat: G.proBeat | 0, ct: Math.round((v.currentTime || 0) * 100) / 100 }); });
+  v.addEventListener('seeking', function () { proLog('seeking', { beat: G.proBeat | 0, ct: Math.round((v.currentTime || 0) * 100) / 100 }); });
+  v.addEventListener('seeked', function () { proLog('seeked', { beat: G.proBeat | 0, ct: Math.round((v.currentTime || 0) * 100) / 100 }); });
+  v.addEventListener('playing', function () {
     if (G.phase !== 'prologue') return;
-    if (proActiveSlot !== s.i || s.beat !== (G.proBeat | 0) || proIsCard(G.proBeat | 0)) return;
-    const now = performance.now();
     const last = proSwapLog[proSwapLog.length - 1];
-    if (!last || last.beat !== s.beat || last.kind !== 'play') {
-      proSwapLog.push({ beat: s.beat, kind: 'play', t: Math.round(now), slot: s.i, readyState: el.readyState,
-        gapMs: proBeatEnterAt ? Math.round(now - proBeatEnterAt) : null,
-        swapFromEndMs: proLastEndedAt ? Math.round(now - proLastEndedAt) : null });
-    }
-    if (proSwapLog.length > 120) proSwapLog.splice(0, proSwapLog.length - 120);
+    if (!last || last.ev !== 'play' || last.beat !== (G.proBeat | 0)) proLog('play', { beat: G.proBeat | 0, readyState: v.readyState, sinceEnterMs: proBeatEnterAt ? Math.round(performance.now() - proBeatEnterAt) : null });
   });
-  el.addEventListener('ended', function () {
+  v.addEventListener('ended', function () {
     if (G.phase !== 'prologue') return;
-    if (proActiveSlot !== s.i || s.beat !== (G.proBeat | 0) || proIsCard(G.proBeat | 0)) return;
     proLastEndedAt = performance.now();
-    proSwapLog.push({ beat: s.beat, kind: 'ended', t: Math.round(proLastEndedAt), slot: s.i });
-    if (proOverlap && proOverlap.fromSlot === s.i && !proOverlap.committed) { proCommitOverlap(); return; }
-    proNext();
+    proLog('ended', { beat: G.proBeat | 0, ct: Math.round((v.currentTime || 0) * 100) / 100 });
+    if ((G.proBeat | 0) === PROLOGUE_BEATS.length - 1) proEnterEden();
+    else if ((G.proBeat | 0) < PROLOGUE_BEATS.length - 1) proNext();      /* 마지막 구간 끝 → 사람 창조 카드 */
   });
-  el.addEventListener('error', function () {
-    if (G.phase === 'prologue' && proActiveSlot === s.i && s.beat === (G.proBeat | 0)) proFallbackToAnim(s.beat);
+  v.addEventListener('error', function () {
+    if (G.phase !== 'prologue') return;
+    proLog('video-error', { beat: G.proBeat | 0, code: v.error ? v.error.code : 0 });
+    proFallbackToAnim(G.proBeat | 0);
   });
+  return v;
 }
-function proActiveEl() { proSlotList(); const s = PRO_SLOT[proActiveSlot]; return (s && s.el && !s.el.hidden) ? s.el : null; }
-/* 첫 사용자 탭(시작하기) 제스처에서 A/B 두 <video> 태그를 모두 음소거 상태로 미리 언락 (play()→즉시 pause()/load()) — 모바일 자동재생 차단 방지 */
-function proUnlockVideos() {
-  proSlotList().forEach(function (s) {
-    const el = s.el; if (!el) return;
-    el.muted = true; el.defaultMuted = true; el.playsInline = true; el.preload = 'auto';
-    if (proActiveSlot === s.i) {
-      /* 지금 재생 중인 슬롯은 그대로 재생 유지 */
-      if (el.paused && !el.ended) { try { const pr = el.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
-      return;
-    }
-    /* 숨은 반대쪽 슬롯: 음소거 play()→즉시 pause()로 같은 탭 제스처 안에서 언락 (load()는 호출하지 않아 재생/버퍼링을 끊지 않는다) */
-    try {
-      const pr = el.play();
-      if (pr && pr.then) pr.then(function () { try { el.pause(); } catch (e) {} }).catch(function () {});
-      else { try { el.pause(); } catch (e) {} }
-    } catch (e) {}
-  });
-  proUnlocked = true;
+/* 영상 오류·미지원 → 이 구간부터 애니메이티드 WebP(또는 정지 프레임) + 별도 더빙 MP3 폴백 */
+function proFallbackToAnim(beat) {
+  if (proVidFailed) return;
+  const anim = $('#proAnim'), v = proVideoEl(), clip = proClip(beat);
+  proVidFailed = true;
+  proLog('fallback', { beat: beat | 0 });
+  if (v) { try { v.pause(); } catch (e) {} if (!v.hidden) v.hidden = true; }
+  proVidActiveBeat = beat | 0;
+  if (anim) {
+    const src = proReduce() ? clip.still : clip.webp;
+    if (anim.getAttribute('src') !== src) anim.src = src;
+    anim.hidden = !(G.phase === 'prologue' && (G.proBeat | 0) === (beat | 0));
+  }
+  if (G.phase === 'prologue' && !proIsCard(beat | 0)) {
+    voiceDuckSet(false);
+    if (G.prefs.sound) voicePlay('pro' + clamp(beat | 0, 0, PRO_CLIPS.length - 1));
+  }
 }
-function proSlotLoad(s, beat) {
-  const clip = proClip(beat), el = s.el; if (!el) return;
-  proSlotBind(s);
-  if (s.beat === beat && s.clip === clip.video && el.getAttribute('data-clip') === clip.video && el.getAttribute('src')) return;
-  s.beat = beat; s.clip = clip.video; s.ok = false; s.readyAt = 0;
-  el.dataset.beat = String(beat); el.setAttribute('data-clip', clip.video);
-  el.loop = false; el.muted = true; el.defaultMuted = true; el.playsInline = true; el.preload = 'auto'; el.playbackRate = 1;
-  el.poster = clip.poster || clip.still;
-  el.hidden = true;
-  el.src = clip.video;
-  try { el.load(); } catch (e) {}
+/* 시간(timeupdate·rAF)으로 현재 currentTime이 어느 구간(beat 0~5)인지 판정 → 자막·점·상태를 바꾼다 */
+function proTimeCheck() {
+  const cur = G.proBeat | 0;
+  if (G.phase !== 'prologue' || proIsCard(cur)) return;
+  const v = proVideoEl(); if (!v || proVidFailed || v.readyState < 1) return;
+  if (v.seeking || performance.now() < proSeekLockUntil) return;
+  const ct = v.currentTime || 0;
+  const b = proBeatAt(ct);
+  if (b !== cur) { proSetBeat(b, 'video'); return; }
+  if (b === 0) { const sec = ct >= PRO_DARK_SWITCH; if (proSubWant !== ('0|' + (sec ? 1 : 0))) renderProSub(sec); }
 }
-function proPreloadNext(i) {
-  const j = (i | 0) + 1;
-  proSlotList();
-  /* 다음 편 더빙 MP3 프리로드 (마지막 편 뒤에는 사람 창조 카드 다음에 쓸 에덴 첫 숨·하와 창조 더빙까지) */
-  if (DUB_FILES['pro' + j]) preloadDub('pro' + j);
-  else if (j >= PRO_CLIPS.length) { preloadDub('breath'); preloadDub('eve'); }
-  if (j >= PROLOGUE_BEATS.length || proIsCard(j) || j >= PRO_CLIPS.length) return -1;
-  if (proVidFailed[j]) return -1;
-  const other = PRO_SLOT.find(function (s) { return s.i !== proActiveSlot; });
-  if (!other || !other.el) return -1;
-  if (!(other.beat === j && other.clip === proClip(j).video && other.el.getAttribute('src'))) proSlotLoad(other, j);
-  other.el.preload = 'auto';
-  return other.i;
+/* 영상 시각으로 구간이 넘어갈 때 (자연 재생 경과) */
+function proSetBeat(b, src) {
+  if (G.phase !== 'prologue') return;
+  b = clamp(b | 0, 0, PROLOGUE_BEATS.length - 1);
+  if ((G.proBeat | 0) === b) return;
+  const v = proVideoEl();
+  proLog('beat', { beat: b, from: src || 'video', ct: v ? Math.round((v.currentTime || 0) * 100) / 100 : null });
+  G.proBeat = b; G._proFx = -1;
+  renderPanel(); proBeatFx();
+}
+/* `다음 →` : 다음 구간의 정확한 startSec(PRO_BEAT_TS)로 video.currentTime을 옮긴다 */
+function proJumpToBeat(k) {
+  const v = proVideoEl();
+  k = clamp(k | 0, 0, PROLOGUE_BEATS.length - 1);
+  if (proIsCard(k)) { G.proBeat = k; G._proFx = -1; renderPanel(); proBeatFx(); return; }
+  G.proBeat = k; G._proFx = -1;
+  if (v && !proVidFailed) {
+    try { v.currentTime = PRO_BEAT_TS[k]; } catch (e) {}
+    proSeekLockUntil = performance.now() + 450;
+    if (v.paused) proPlayVideo();
+  }
+  proLog('seek', { beat: k, to: PRO_BEAT_TS[k] });
+  renderPanel(); proBeatFx();
+}
+/* 첫 사용자 탭(시작하기) 제스처 안에서 단일 <video> 재생을 시작한다 (모바일 자동재생 정책 대응) */
+function proUnlockVideo() {
+  const v = proBindVideo(); if (!v) return;
+  proUnlocked = true; proApplyMute();
+  if (G.phase === 'prologue' && v.getAttribute('src') && v.paused && !v.ended) proPlayVideo();
 }
 function proReduce() {
   if (G.prefs.reduce) return true;
@@ -2257,9 +2258,19 @@ function proSubFill(seg, i, second) {
   seg.innerHTML = (b.say ? '<p class="pro-main pro-say">“' + esc(b.say) + '”</p>' : '') +
     '<p class="pro-sub">' + esc(b.text || '').replace(/\n/g, '<br>') + (b.ref ? ' · ' + esc(b.ref) : '') + '</p>';
 }
+function proSubReset() {
+  clearTimeout(proSubT); proSubT = 0; proSubToken++;
+  const segA = $('#proSegA'), segB = $('#proSegB');
+  if (segA) { segA.classList.remove('show'); segA.innerHTML = ''; }
+  if (segB) { segB.classList.remove('show'); segB.innerHTML = ''; }
+  const card = $('#proCard'); if (card) card.innerHTML = '';
+  proSubActive = 1; proSubBeat = -1; proSubSecond = false; proSubWant = '';
+}
+/* 자막·장절 교체: 이전 자막 페이드아웃(240ms) → 내용 교체 → 새 자막 페이드인(420ms).
+   두 조각은 같은 자리(grid 1/1)에서 순차적으로만 보이므로 겹쳐 보이지 않는다. */
 function renderProSub(showSecond, optBeat) {
   const sub = $('#proSub'); if (!sub) return;
-  const on = G.phase === 'prologue'; sub.hidden = !on; if (!on) return;
+  const on = G.phase === 'prologue'; if (sub.hidden === on) sub.hidden = !on; if (!on) return;
   const curBeat = clamp(G.proBeat | 0, 0, PROLOGUE_BEATS.length - 1);
   const i = optBeat != null ? clamp(optBeat | 0, 0, PROLOGUE_BEATS.length - 1) : curBeat;
   const b = PROLOGUE_BEATS[i] || {};
@@ -2269,155 +2280,147 @@ function renderProSub(showSecond, optBeat) {
     if (card) card.innerHTML = '<div class="pc-inner"><div class="pc-kicker">' + esc(b.kicker || '') + '</div>' +
       (b.lines || []).map(function (ln, k) { return '<p class="pc-text' + (k ? ' b' : '') + '">' + esc(ln) + '</p>'; }).join('') +
       '<div class="pc-ref">' + esc(b.ref || '') + '</div></div>';
-    proSubBeat = i; proSubSecond = false;
+    proSubBeat = i; proSubSecond = false; proSubWant = i + '|card';
     return;
   }
   const segA = $('#proSegA'), segB = $('#proSegB'); if (!segA || !segB) return;
-  const dots = $('#proDots'); if (dots) { let d = ''; for (let k = 0; k < PRO_CLIPS.length; k++) d += '<i class="' + (k === curBeat ? 'on' : '') + '"></i>'; dots.innerHTML = d; }
-  const nb = $('#btnProNext'); if (nb) nb.textContent = '다음 →';
-  const bar = $('#proBar'); if (bar && i === curBeat) bar.style.transform = 'scaleX(0)';
+  const dots = $('#proDots'); if (dots) { let d = ''; for (let k = 0; k < PRO_CLIPS.length; k++) d += '<i class="' + (k === i ? 'on' : '') + '"></i>'; if (dots.innerHTML !== d) dots.innerHTML = d; }
+  const nb = $('#btnProNext'); if (nb && nb.textContent !== '다음 →') nb.textContent = '다음 →';
   const second = i === 0 ? !!showSecond : false;
-  /* 같은 내용이 이미 그 조각에 떠 있으면 다시 그리지 않는다 (크로스페이드 중복·깜박임 0) */
-  if (proSubBeat === i && proSubSecond === second && ((proSubActive === 0 && segA.classList.contains('show')) || (proSubActive === 1 && segB.classList.contains('show')))) return;
-  const nxt = 1 - proSubActive, inSeg = nxt === 0 ? segA : segB;
-  proSubFill(inSeg, i, second);
-  void inSeg.offsetWidth;
-  /* 새 조각이 페이드인되면 이전 조각은 같은 자리(grid-area 1/1)에서 .55s로 자연히 페이드아웃 */
-  segA.classList.toggle('show', nxt === 0);
-  segB.classList.toggle('show', nxt === 1);
-  proSubActive = nxt; proSubBeat = i; proSubSecond = second;
-  proSwapLog.push({ beat: i, kind: 'sub', t: Math.round(performance.now()), seg: nxt === 0 ? 'A' : 'B' });
+  const want = i + '|' + (second ? 1 : 0);
+  if (proSubWant === want) return;                        /* 이미 이 자막으로 전환 중/완료 */
+  proSubWant = want;
+  clearTimeout(proSubT); proSubT = 0;
+  const token = ++proSubToken;
+  const curEl = proSubActive === 0 ? segA : segB;
+  const swap = function () {
+    if (token !== proSubToken || G.phase !== 'prologue') return;
+    proSubT = 0;
+    const nxt = 1 - proSubActive, inSeg = nxt === 0 ? segA : segB;
+    proSubFill(inSeg, i, second);
+    void inSeg.offsetWidth;
+    segA.classList.toggle('show', nxt === 0);
+    segB.classList.toggle('show', nxt === 1);
+    proSubActive = nxt; proSubBeat = i; proSubSecond = second;
+    proLog('sub', { beat: i, seg: nxt === 0 ? 'A' : 'B', second: second });
+  };
+  if (proReduce()) { swap(); return; }
+  if (curEl.innerHTML) { curEl.classList.remove('show'); proSubT = setTimeout(swap, PRO_SUB_OUT_MS); }
+  else swap();
 }
 function proStopAuto() { if (proAutoRaf) { cancelAnimationFrame(proAutoRaf); proAutoRaf = 0; } clearTimeout(proSwapT); proSwapT = 0; clearTimeout(proFallbackT); proFallbackT = 0; }
+/* rAF 루프: 진행 바(전체 44.5s 기준) · 구간 판정(beat 0~5) · beat 0 두 번째 자막 · 카드(2.8s) → 에덴 */
 function proStartAuto() {
   proStopAuto();
   if (G.phase !== 'prologue') return;
-  const beat = G.proBeat | 0, card = proIsCard(beat), dur = proBeatMs(beat), t0 = performance.now();
+  const beat = G.proBeat | 0, card = proIsCard(beat), dur = proBeatMs(beat);
   const bar = $('#proBar');
-  if (beat === 0) proSwapT = setTimeout(function () { if (G.phase === 'prologue' && (G.proBeat | 0) === 0) renderProSub(true); }, PRO_DARK_SWITCH);
+  const v = proVideoEl();
+  let el = 0, lastT = 0;
   const step = function (t) {
     if (G.phase !== 'prologue' || (G.proBeat | 0) !== beat) { proAutoRaf = 0; return; }
-    const el = t - t0;
-    const v = proActiveEl();
-    const vidActive = !card && !!v && proVidBeat === beat && !v.hidden && !v.paused && !v.ended && v.duration > 0.5 && v.currentTime > 0;
-    const p = vidActive ? clamp(v.currentTime / v.duration, 0, 1) : clamp(el / dur, 0, 1);
-    if (bar && !card) bar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
-    /* 한 편의 연속 영상처럼: A의 남은 시간이 0.75초 이하가 되면 B를 미리 재생 시작하며 0.7초 크로스페이드 */
-    if (vidActive && !proOverlap && !proReduce()) {
-      const remain = v.duration - v.currentTime;
-      if (remain > 0 && remain <= PRO_OVERLAP_AT) proBeginOverlap(beat, v);
+    if (lastT) el += Math.min(400, Math.max(0, t - lastT));      /* 탭이 숨겨진 시간은 세지 않는다 */
+    lastT = t;
+    if (card) {
+      /* 사람을 지으시다 카드: 2.8초 머문 뒤 에덴으로 */
+      if (el >= dur) { proAutoRaf = 0; proNext(); return; }
+      proAutoRaf = requestAnimationFrame(step); return;
     }
-    /* a playing clip advances on its own `ended`; the beat timer below is the safe ~8.5s fallback (WebP / blocked / stalled) */
-    if (card || !vidActive) { if (el >= dur) { proAutoRaf = 0; proNext(); return; } }
-    else if (el >= dur + PRO_HARD_GRACE) { proAutoRaf = 0; if (proOverlap && !proOverlap.committed) proCommitOverlap(); else proNext(); return; }
-    if (proOverlap && !proOverlap.committed && performance.now() - proOverlap.startedAt > proOverlap.fadeMs + 900) { proAutoRaf = 0; proCommitOverlap(); return; }
+    if (proVideoUsable() && v && !v.hidden) {
+      const ct = v.currentTime || 0;
+      if (bar) bar.style.transform = 'scaleX(' + clamp(ct / PRO_FULL_DUR, 0, 1).toFixed(4) + ')';
+      if (v.seeking || performance.now() < proSeekLockUntil) { proAutoRaf = requestAnimationFrame(step); return; }
+      const b = proBeatAt(ct);
+      if (b !== beat && !proIsCard(b)) { proSetBeat(b, 'video'); return; }   /* 새 beat의 proBeatFx가 루프를 다시 시작한다 */
+      if (beat === 0) { const sec = ct >= PRO_DARK_SWITCH; if (proSubWant !== ('0|' + (sec ? 1 : 0))) renderProSub(sec); }
+      if (v.error) { proFallbackToAnim(beat); }
+      else if (!v.ended && v.paused && el > 900) proPlayVideo();     /* 재생이 멈춰 있으면 다시 재생 시도 */
+      /* 영상이 이 구간에서 3.5초 넘게 벗어나지 못하면(버퍼링 등) 다음 구간으로 안전하게 넘어간다 */
+      if (!v.ended && b === beat && el > dur + PRO_HARD_GRACE) { proAutoRaf = 0; proLog('stall-skip', { beat: beat, ct: Math.round(ct * 100) / 100 }); proNext(); return; }
+    } else {
+      /* WebP 폴백(영상 없음/실패·미니앱): 구간 타이머로 진행 */
+      const frac = clamp(el / dur, 0, 1);
+      if (bar) {
+        const t0s = PRO_BEAT_TS[clamp(beat, 0, 5)], t1s = beat < 5 ? PRO_BEAT_TS[beat + 1] : PRO_BEAT_END;
+        bar.style.transform = 'scaleX(' + clamp((t0s + frac * (t1s - t0s)) / PRO_FULL_DUR, 0, 1).toFixed(4) + ')';
+      }
+      if (beat === 0) { const sec = el >= PRO_DARK_SWITCH * 1000; if (proSubWant !== ('0|' + (sec ? 1 : 0))) renderProSub(sec); }
+      if (el >= dur + PRO_FALLBACK_GRACE) { proAutoRaf = 0; proNext(); return; }
+    }
     proAutoRaf = requestAnimationFrame(step);
   };
   proAutoRaf = requestAnimationFrame(step);
-  proFallbackT = setTimeout(function () { if (G.phase === 'prologue' && (G.proBeat | 0) === beat) proNext(); }, dur + (card ? 60 : PRO_HARD_GRACE));
+  /* 카드는 타이머로도 한 번 더 보장한다 (rAF가 멈춘 환경) */
+  if (card) proFallbackT = setTimeout(function () { if (G.phase === 'prologue' && (G.proBeat | 0) === beat) proNext(); }, dur + 60);
 }
-/* opening media: PC/웹은 A/B 두 <video> 슬롯에 각 편 MP4를 한 번씩(loop=false) 재생하고,
-   현재 편이 도는 동안 다음 편을 숨겨진 슬롯에 미리 버퍼링한다. 미니앱은 비루프 WebP, 영상 실패 시 WebP 폴백 */
-function proFallbackToAnim(beat) {
-  const anim = $('#proAnim'), clip = proClip(beat);
-  proVidFailed[beat] = 1; clearTimeout(proVidT);
-  proCancelOverlap(true);
-  proSlotList().forEach(function (s) {
-    if (s.el) { try { s.el.pause(); } catch (e) {} if (!s.el.hidden) s.el.hidden = true; proResetSlotStyle(s); }
-  });
-  if (proActiveSlot >= 0 && PRO_SLOT[proActiveSlot] && PRO_SLOT[proActiveSlot].beat === beat) proActiveSlot = -1;
-  proVidState = 2; proVidBeat = -1;
-  proSwapLog.push({ beat: beat, kind: 'fallback', t: Math.round(performance.now()) });
-  if (anim) {
-    const src = proReduce() ? clip.still : clip.webp;
-    if (anim.getAttribute('src') !== src) anim.src = src;
-    anim.hidden = !(G.phase === 'prologue' && (G.proBeat | 0) === beat);
-  }
-}
+/* opening media: PC/웹은 단일 <video id="proVideo"> 하나로 creation_opening_full.mp4(44.5s)를 끊김 없이 재생한다.
+   영상이 없으면(미니앱) 또는 실패하면 구간별 애니메이티드 WebP 폴백 */
 function syncProMedia(on) {
   const anim = $('#proAnim');
   const i = clamp(G.proBeat | 0, 0, PROLOGUE_BEATS.length - 1);
-  const card = proIsCard(i), clip = proClip(Math.min(i, PRO_CLIPS.length - 1));
-  const reduce = proReduce();
-  proSlotList();
-  if (anim) {
-    if (on && !card) { const src = reduce ? clip.still : clip.webp; if (anim.getAttribute('src') !== src) anim.src = src; }
-    if (card || !on) anim.hidden = true;
-  }
-  const els = PRO_SLOT.map(function (s) { return s.el; }).filter(Boolean);
-  if (!els.length) {           /* mini-app build: no <video> — animated WebP only */
-    if (anim) anim.hidden = !on || card;
+  const card = proIsCard(i), clip = proClip(Math.min(i, PRO_CLIPS.length - 1)), reduce = proReduce();
+  const v = proBindVideo();
+  if (!v) {                       /* mini-app build: no <video> — animated WebP only */
+    if (anim) {
+      if (on && !card) { const src = reduce ? clip.still : clip.webp; if (anim.getAttribute('src') !== src) anim.src = src; anim.hidden = false; }
+      else anim.hidden = true;
+    }
+    proVidActiveBeat = i;
     return;
   }
-  PRO_SLOT.forEach(proSlotBind);
-  if (!on) {
-    proCancelOverlap(true);
-    PRO_SLOT.forEach(function (s) { if (s.el) { try { s.el.pause(); } catch (e) {} proResetSlotStyle(s); } proSlotRelease(s); });
-    proActiveSlot = -1; proVidBeat = -1; proVidState = 0; clearTimeout(proVidT);
+  if (!on) {                      /* 서막 종료: 정지하고 버퍼를 해제한다 (에덴·이후 장면의 메모리 회수) */
+    try { v.pause(); } catch (e) {}
+    if (!v.hidden) v.hidden = true;
+    if (v.getAttribute('src')) { try { v.removeAttribute('src'); v.load(); } catch (e) {} }
+    proVidActiveBeat = -1; proVidReady = false;
+    if (anim) anim.hidden = true;
     return;
   }
-  if (card) {
-    proCancelOverlap(true);
-    PRO_SLOT.forEach(function (s) { if (s.el) { try { s.el.pause(); } catch (e) {} if (!s.el.hidden) s.el.hidden = true; proResetSlotStyle(s); } });
-    proActiveSlot = -1; proVidBeat = -1; proVidState = 0; clearTimeout(proVidT);
+  if (card) {                     /* 사람 창조 카드: 영상 정지·숨김 */
+    try { if (!v.paused) v.pause(); } catch (e) {}
+    if (!v.hidden) v.hidden = true;
+    proVidActiveBeat = i;
+    if (anim) anim.hidden = true;
     return;
   }
-  if (proVidFailed[i]) {
-    PRO_SLOT.forEach(function (s) { if (s.el) { try { s.el.pause(); } catch (e) {} if (!s.el.hidden) s.el.hidden = true; } });
-    proActiveSlot = -1; proVidBeat = -1; proVidState = 2; clearTimeout(proVidT);
+  if (proVidFailed) {             /* 폴백: 이 구간 WebP */
+    try { if (!v.paused) v.pause(); } catch (e) {}
+    if (!v.hidden) v.hidden = true;
     if (anim) { const src = reduce ? clip.still : clip.webp; if (anim.getAttribute('src') !== src) anim.src = src; anim.hidden = false; }
+    proVidActiveBeat = i;
     return;
   }
-  /* 현재 편이 어느 슬롯에 준비되어 있는가 — 미리 버퍼링된 슬롯이 있으면 그대로 재사용 */
-  let curIdx = -1;
-  if (proActiveSlot >= 0 && PRO_SLOT[proActiveSlot].beat === i && PRO_SLOT[proActiveSlot].clip === clip.video &&
-      PRO_SLOT[proActiveSlot].el && PRO_SLOT[proActiveSlot].el.getAttribute('data-clip') === clip.video && PRO_SLOT[proActiveSlot].el.getAttribute('src')) curIdx = proActiveSlot;
-  if (curIdx < 0) curIdx = PRO_SLOT.findIndex(function (s) { return s.beat === i && s.clip === clip.video && s.el && s.el.getAttribute('src') && !proVidFailed[i]; });
-  if (curIdx < 0) curIdx = proActiveSlot === 0 ? 1 : 0;
-  const s = PRO_SLOT[curIdx], el = s.el;
-  if (!(s.beat === i && s.clip === clip.video && el.getAttribute('data-clip') === clip.video && el.getAttribute('src'))) proSlotLoad(s, i);
-  if (el.error) { proFallbackToAnim(i); return; }
-  /* 다른 슬롯은 숨기고, 지나간 편(beat < i) 슬롯의 src는 즉시 해제해 메모리를 회수 */
-  PRO_SLOT.forEach(function (o) {
-    if (o.i === curIdx) return;
-    if (o.el) { try { o.el.pause(); } catch (e) {} if (!o.el.hidden) o.el.hidden = true; }
-    if (o.beat >= 0 && o.beat < i) proSlotRelease(o);
-  });
-  const isNewBeat = proVidBeat !== i;
-  proActiveSlot = curIdx;
-  if (isNewBeat) { proVidBeat = i; proVidState = 0; proBeatEnterAt = performance.now(); }
-  el.hidden = false; if (anim) anim.hidden = true;
-  const ready = el.readyState >= 2;
-  if (isNewBeat) {
-    proSwapLog.push({ beat: i, kind: 'activate', t: Math.round(proBeatEnterAt), slot: curIdx, readyState: el.readyState, preloaded: ready || s.ok, src: clip.video });
-    try { el.currentTime = 0; } catch (e) {}
-    let pr = null;
-    try { pr = el.play(); } catch (e) { proFallbackToAnim(i); return; }
-    if (pr && pr.catch) pr.catch(function () {});
-    /* 전환 시점 readyState < 2 → 짧은 대기 캡 후 기존 WebP 폴백으로 안전 전환 */
-    clearTimeout(proVidT);
-    const cap = ready ? 900 : 1500;
-    proVidT = setTimeout(function () {
-      if (G.phase === 'prologue' && (G.proBeat | 0) === i && proActiveSlot === curIdx && s.beat === i) {
-        const v = s.el;
-        if (!v) return;
-        if (v.error) { proFallbackToAnim(i); return; }
-        if (!v.ended && (v.readyState < 2 || v.paused)) proFallbackToAnim(i);
-      }
-    }, cap);
-  } else if (el.paused && !el.ended) {
-    try { const pr = el.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+  /* 정상: 단일 <video> 하나로 44.5s 타임라인을 끊김 없이 재생 (src 변경은 서막 시작 때 1회뿐) */
+  const fresh = !v.getAttribute('src');
+  if (fresh) {
+    v.poster = PRO_CLIPS[0].still;
+    v.src = PRO_FULL_VIDEO;
+    try { v.load(); } catch (e) {}
+    try { v.currentTime = PRO_BEAT_TS[i]; } catch (e) {}
+    proLog('activate', { beat: i, src: PRO_FULL_VIDEO, at: PRO_BEAT_TS[i] });
   }
-  /* 다음 편 MP4를 반대쪽 슬롯에 미리 버퍼링 + 다음 편 더빙 MP3 프리로드 */
-  proPreloadNext(i);
+  if (v.hidden) v.hidden = false;
+  if (anim && !anim.hidden) anim.hidden = true;
+  if (proVidActiveBeat !== i) { proVidActiveBeat = i; proBeatEnterAt = performance.now(); }
+  if (fresh || v.paused) proPlayVideo();
+  /* 다음에 쓸 더빙 미리 받기: 에덴 첫 숨·하와 창조 (영상 6편 더빙은 이제 MP4 안에 있다) */
+  if (i >= 4) { preloadDub('breath'); preloadDub('eve'); }
+  else if (proVidFailed && DUB_FILES['pro' + (i + 1)]) preloadDub('pro' + (i + 1));
 }
 function syncProStage() {
   const on = G.phase === 'prologue';
+  if (proStageOn !== on) {
+    proStageOn = on;
+    if (!on) {                                  /* 서막 → 에덴: 루프·파티클·자막 정리, BGM을 원래 볼륨으로 */
+      proStopAuto(); proPartsStop(); proSubReset();
+      if (voice.key && voice.key.indexOf('pro') === 0) voiceStop('prologue-exit');
+      if (snd.duck) voiceDuckSet(false);
+    }
+  }
   syncProBeatAttr();
   const fx = $('#proFx'); if (fx) fx.hidden = !on;
   syncProMedia(on);
   const sub = $('#proSub'); if (sub) sub.hidden = !on;
-  if (!on) { proStopAuto(); proPartsStop(); if (voice.key && voice.key.indexOf('pro') === 0) voiceStop('prologue-exit'); }
 }
 /* ---------- prologue particles: lightweight Canvas 2D (works on Android WebView, no WebGL) ---------- */
 function proCanvasSize() {
@@ -2493,14 +2496,18 @@ function proBeatFx() {
   if (G._proFx === G.proBeat) return; G._proFx = G.proBeat;
   hideDivine();               /* the bottom-scrim subtitle replaces the old #divine quote during the opening */
   syncProBeatAttr();
-  syncProMedia(true);         /* load THIS beat's own clip (played once, never looped) */
-  const fx = $('#proFx'); if (fx) { fx.classList.remove('beat-in'); void fx.offsetWidth; const b0 = G.proBeat | 0; if (!proReduce() && !proBeatAfterCommit && (b0 === 0 || proVidFailed[b0])) fx.classList.add('beat-in'); }   /* 1편·폴백만 어둠에서 열림 — 겹침 크로스페이드 구간에는 섬광을 끼우지 않는다 */
+  syncProMedia(true);         /* 단일 <video>: 같은 타임라인을 그대로 이어 재생 */
+  const b0 = G.proBeat | 0;
+  const fx = $('#proFx'); if (fx) { fx.classList.remove('beat-in'); void fx.offsetWidth; if (!proReduce() && (b0 === 0 || proVidFailed)) fx.classList.add('beat-in'); }   /* 1편·폴백(WebP)만 어둠에서 열림 — 영상은 디졸브로 이미 이어져 있다 */
   renderProSub(false);
   proStartAuto();
-  proPartsStart(clamp(G.proBeat | 0, 0, PROLOGUE_BEATS.length - 1));
-  /* 오프닝 6편: 각 클립이 시작될 때 그 편의 한국어 더빙 MP3를 동기 재생(건너뛰기·음소거·전환 시 즉시 정지) */
-  if (G.phase === 'prologue' && !proIsCard(G.proBeat | 0)) voicePlay('pro' + clamp(G.proBeat | 0, 0, PRO_CLIPS.length - 1));
-  else if (G.phase === 'prologue') voiceStop('prologue-card');
+  proPartsStart(clamp(b0, 0, PROLOGUE_BEATS.length - 1));
+  /* 오프닝 더빙: 단일 MP4 오디오 트랙에 이미 합성 → 영상 소리가 더빙. BGM만 28%로 더킹한다.
+     영상이 없거나 실패하면(WebP 폴백·미니앱) 기존처럼 그 편의 더빙 MP3를 동기 재생 */
+  if (G.phase === 'prologue' && !proIsCard(b0)) {
+    if (proVideoUsable()) { proApplyMute(); voiceDuckSet(true); }
+    else voicePlay('pro' + clamp(b0, 0, PRO_CLIPS.length - 1));
+  } else if (G.phase === 'prologue') { voiceStop('prologue-card'); if (snd.duck) voiceDuckSet(false); }
 }
 
 /* ============================================================
@@ -2797,9 +2804,10 @@ function applyChoiceReaction(c, ci) {
    ============================================================ */
 function newRunFlow() {
   closeMenu(); closePinCard(); closeNpcCard(); hideDivine();
-  proUnlockVideos();                    /* 사용자 탭 제스처: A/B 두 <video> 음소거 언락 */
+  proUnlockVideo();                     /* 사용자 탭 제스처: 단일 <video> 재생 준비 */
+  proSubReset();
   G.phase = 'prologue'; G.proBeat = 0; G._proFx = -1; G.tab = 'story'; renderAll(); proBeatFx();
-  proUnlockVideos();
+  proUnlockVideo();
 }
 function startNewRun(trait, opts) {
   if (!TRAITS[trait]) return;
@@ -2900,6 +2908,8 @@ function proEnterEden() {
   /* 서막 종료(또는 건너뛰기) → 끊김 없이 제1장 에덴동산 · 아담 1인칭 기상으로 (피규어 선택·장 인트로 없이) */
   if (G.phase !== 'prologue') return;
   proStopAuto(); hideDivine();
+  const pv = proVideoEl(); if (pv) { try { pv.pause(); } catch (e) {} }      /* 영상·더빙 즉시 정지 */
+  if (snd.duck) voiceDuckSet(false);
   const go = function () {
     const t = TRAITS.maker ? 'maker' : TRAIT_KEYS[0];
     G._proFx = -1;
@@ -2908,13 +2918,13 @@ function proEnterEden() {
   if (proReduce()) { go(); return; }
   warmTransition(go);
 }
+/* `다음 →` : 다음 구간의 정확한 startSec(PRO_BEAT_TS)로 시크 · 마지막 구간이면 사람 창조 카드(창 1:27 · 2:7) */
 function proNext() {
   if (G.phase !== 'prologue') return;
-  if (proOverlap && !proOverlap.committed) { proStopAuto(); proCommitOverlap(); return; }
-  if (proOverlap) proCancelOverlap(true);
+  const cur = G.proBeat | 0;
   proStopAuto();
-  if ((G.proBeat | 0) < PROLOGUE_BEATS.length - 1) { G.proBeat = (G.proBeat | 0) + 1; G._proFx = -1; renderPanel(); proBeatFx(); }
-  else proEnterEden();
+  if (cur >= PROLOGUE_BEATS.length - 1) { proEnterEden(); return; }
+  proJumpToBeat(cur + 1);
 }
 function proSkip() { if (G.phase !== 'prologue') return; if (voice.key && voice.key.indexOf('pro') === 0) voiceStop('skip'); proEnterEden(); }
 function resumeSaved() {
@@ -3620,10 +3630,11 @@ function startFromTitle() {
   if (G.phase !== 'title') return;
   closeMenu(); closePinCard(); closeNpcCard(); hideDivine();
   sndUnlock();
-  proUnlockVideos();                    /* 첫 사용자 탭 제스처: A/B 두 <video> 음소거 언락 */
+  proUnlockVideo();                     /* 첫 사용자 탭 제스처: 단일 <video> 재생 준비 */
+  proSubReset();
   G.phase = 'prologue'; G.proBeat = 0; G._proFx = -1; G.tab = 'story';
   renderAll(); proBeatFx();
-  proUnlockVideos();                    /* 1편 슬롯 로드 직후 같은 제스처 안에서 한 번 더 언락 */
+  proUnlockVideo();                     /* 1편 로드 직후 같은 제스처 안에서 재생 시작 */
   if (G.prefs.sound) syncBgm();
 }
 /* ---------- 접힌 패널: 현재 목표 1줄 칩 + 맵 위 금빛 목표 링 ---------- */
@@ -4442,7 +4453,22 @@ function bind() {
   const unlock = () => sndUnlock();
   window.addEventListener('pointerdown', unlock, { passive: true });
   window.addEventListener('keydown', unlock);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { voiceStop('hidden'); if (snd.cur) { try { snd.cur.pause(); } catch (e) {} } } else { if (G.prefs.sound) { syncBgm(); if (G.phase === 'prologue' && !proIsCard(G.proBeat | 0)) voicePlay('pro' + clamp(G.proBeat | 0, 0, PRO_CLIPS.length - 1)); } } });
+  document.addEventListener('visibilitychange', () => {
+    const pv = proVideoEl();
+    if (document.hidden) {
+      voiceStop('hidden'); if (snd.cur) { try { snd.cur.pause(); } catch (e) {} }
+      if (G.phase === 'prologue' && pv && !pv.paused && !pv.ended) { try { pv.pause(); } catch (e) {} proResumeOnShow = true; }
+      return;
+    }
+    if (G.phase === 'prologue' && proResumeOnShow) { proResumeOnShow = false; if (pv && !pv.ended) proPlayVideo(); }
+    if (G.prefs.sound) {
+      syncBgm();
+      if (G.phase === 'prologue' && !proIsCard(G.proBeat | 0)) {
+        if (proVideoUsable() && pv) voiceDuckSet(true);
+        else voicePlay('pro' + clamp(G.proBeat | 0, 0, PRO_CLIPS.length - 1));
+      }
+    }
+  });
 }
 
 /* ============================================================
@@ -4490,11 +4516,27 @@ window.__clay = {
   rotate: function () { toggleRotate(); return app.dataset.rotate === '1'; },
   walkInfo: function (id) { const g = walkGraph(id), wc = walkComp(id); let mx = -1; for (let i = 0; i < wc.comp.length; i++) if (wc.comp[i] > mx) mx = wc.comp[i]; return { nodes: g.nodes.length, lines: g.lines.length, comps: mx + 1 }; },
   local: function (cx, cy) { return localPoint(cx, cy); },
-  pro: function () { const A = $('#proSegA'), B = $('#proSegB'), P = $('#proBar'), v = proActiveEl() || PRO_SLOT[0].el, an = $('#proAnim'), pc = $('#proCard'); const curBeat = G.proBeat | 0, nb = curBeat + 1; const nslot = PRO_SLOT.find(function (s) { return s.beat === nb; }); const ndub = dubPre['pro' + nb]; return { beat: G.proBeat, beats: PROLOGUE_BEATS.length, clips: PRO_CLIPS.length, card: proIsCard(curBeat), cardShown: !!(pc && getComputedStyle(pc).display !== 'none'), cardText: (pc && getComputedStyle(pc).display !== 'none') ? pc.innerText.replace(/\s+/g, ' ').trim() : '', subHidden: !$('#proSub') || $('#proSub').hidden, a: A ? A.innerText.replace(/\s+/g, ' ').trim() : '', b: B ? B.innerText.replace(/\s+/g, ' ').trim() : '', showA: !!(A && A.classList.contains('show')), showB: !!(B && B.classList.contains('show')), bar: P ? P.style.transform : '', fxHidden: !$('#proFx') || $('#proFx').hidden, animVisible: !!an && !an.hidden, animSrc: an ? (an.getAttribute('src') || '') : '', videoVisible: !!v && !v.hidden && app.dataset.screen === 'prologue',
-    overlap: proOverlap ? { active: true, fromBeat: proOverlap.fromBeat, toBeat: proOverlap.toBeat, fromSlot: proOverlap.fromSlot, toSlot: proOverlap.toSlot, elapsed: Math.round(performance.now() - proOverlap.startedAt), fadeMs: proOverlap.fadeMs, remainingMs: proOverlap.remainingMs, readyBefore: proOverlap.readyBefore, committed: !!proOverlap.committed, fromOpacity: PRO_SLOT[proOverlap.fromSlot].el ? PRO_SLOT[proOverlap.fromSlot].el.style.opacity : '', toStyleOpacity: PRO_SLOT[proOverlap.toSlot].el ? PRO_SLOT[proOverlap.toSlot].el.style.opacity : '', toOpacity: PRO_SLOT[proOverlap.toSlot].el ? Math.round(parseFloat(getComputedStyle(PRO_SLOT[proOverlap.toSlot].el).opacity) * 100) / 100 : null, fromOpacityC: PRO_SLOT[proOverlap.fromSlot].el ? Math.round(parseFloat(getComputedStyle(PRO_SLOT[proOverlap.fromSlot].el).opacity) * 100) / 100 : null, fromZ: PRO_SLOT[proOverlap.fromSlot].el ? PRO_SLOT[proOverlap.fromSlot].el.style.zIndex : '', toZ: PRO_SLOT[proOverlap.toSlot].el ? PRO_SLOT[proOverlap.toSlot].el.style.zIndex : '', fromPaused: PRO_SLOT[proOverlap.fromSlot].el ? PRO_SLOT[proOverlap.fromSlot].el.paused : null, toPaused: PRO_SLOT[proOverlap.toSlot].el ? PRO_SLOT[proOverlap.toSlot].el.paused : null, fromTime: PRO_SLOT[proOverlap.fromSlot].el ? Math.round(PRO_SLOT[proOverlap.fromSlot].el.currentTime * 100) / 100 : null, toTime: PRO_SLOT[proOverlap.toSlot].el ? Math.round(PRO_SLOT[proOverlap.toSlot].el.currentTime * 100) / 100 : null } : null,
-    overlapLog: proSwapLog.filter(function (x) { return x.kind === 'overlap-start' || x.kind === 'overlap-commit' || x.kind === 'overlap-cancel'; }).slice(-12),
-    subLog: proSwapLog.filter(function (x) { return x.kind === 'sub'; }).slice(-12),
-    proCanvas: (function () { const c = $('#proCanvas'); return c ? { w: c.width, h: c.height, dprIs1: c.width <= (world.clientWidth || 1) } : null; })(), videoLoop: v ? v.loop : null, videoSrc: v ? String(v.currentSrc || v.src || '').split('/').pop() : '', videoTime: v ? Math.round(v.currentTime * 100) / 100 : null, videoDuration: v ? (isFinite(v.duration) ? Math.round(v.duration * 100) / 100 : null) : null, videoEnded: v ? v.ended : null, videoPaused: v ? v.paused : null, videoReady: v ? v.readyState : null, dots: $('#proDots') ? $('#proDots').children.length : 0, nextLabel: $('#btnProNext') ? $('#btnProNext').textContent : '', unlocked: proUnlocked, activeSlot: proActiveSlot, slots: PRO_SLOT.map(function (s) { const e = s.el; return { i: s.i, beat: s.beat, hidden: e ? e.hidden : null, readyState: e ? e.readyState : -1, paused: e ? e.paused : null, hasSrc: !!(e && e.getAttribute('src')), src: e ? String(e.currentSrc || e.src || '').split('/').pop() : '', ok: !!s.ok, failed: e ? !!e.error : false, t: e ? Math.round((e.currentTime || 0) * 100) / 100 : null }; }), preload: { beat: nb, slot: nslot ? nslot.i : -1, readyState: nslot && nslot.el ? nslot.el.readyState : -1, src: nslot ? nslot.clip : '', dub: !!ndub, dubReady: ndub ? ndub.readyState : -1 }, dubPre: Object.keys(dubPre), swapLog: proSwapLog.slice(-24) }; },
+  pro: function () {
+    const A = $('#proSegA'), B = $('#proSegB'), P = $('#proBar'), v = proVideoEl(), an = $('#proAnim'), pc = $('#proCard');
+    const curBeat = G.proBeat | 0, ct = v ? Math.round((v.currentTime || 0) * 100) / 100 : null;
+    const dotsEl = $('#proDots');
+    return { beat: G.proBeat, beats: PROLOGUE_BEATS.length, clips: PRO_CLIPS.length, card: proIsCard(curBeat), cardShown: !!(pc && getComputedStyle(pc).display !== 'none'),
+      cardText: (pc && getComputedStyle(pc).display !== 'none') ? pc.innerText.replace(/\s+/g, ' ').trim() : '', subHidden: !$('#proSub') || $('#proSub').hidden,
+      a: A ? A.innerText.replace(/\s+/g, ' ').trim() : '', b: B ? B.innerText.replace(/\s+/g, ' ').trim() : '', showA: !!(A && A.classList.contains('show')), showB: !!(B && B.classList.contains('show')),
+      aOp: A ? Math.round((+getComputedStyle(A).opacity) * 100) / 100 : null, bOp: B ? Math.round((+getComputedStyle(B).opacity) * 100) / 100 : null,
+      bar: P ? P.style.transform : '', fxHidden: !$('#proFx') || $('#proFx').hidden, animVisible: !!an && !an.hidden, animSrc: an ? (an.getAttribute('src') || '') : '',
+      videoCount: document.querySelectorAll('#proVideo, #proVideoB').length, allVideos: document.querySelectorAll('video').length, videoVisible: !!v && !v.hidden && app.dataset.screen === 'prologue',
+      videoSrc: v ? String(v.currentSrc || v.src || '').split('/').pop() : '', videoTime: ct, videoDuration: v && isFinite(v.duration) ? Math.round(v.duration * 100) / 100 : null,
+      videoEnded: v ? v.ended : null, videoPaused: v ? v.paused : null, videoReady: v ? v.readyState : null, videoMuted: v ? v.muted : null, videoSeeking: v ? v.seeking : null, videoErr: v && v.error ? v.error.code : 0,
+      beatTs: PRO_BEAT_TS.slice(), fullDur: PRO_FULL_DUR, beatAtTime: ct != null ? proBeatAt(ct) : -1, subWant: proSubWant, subBeat: proSubBeat, subSecond: proSubSecond, subActive: proSubActive,
+      dots: dotsEl ? dotsEl.children.length : 0, dotOn: dotsEl ? Array.from(dotsEl.children).findIndex(function (x) { return x.classList.contains('on'); }) : -1,
+      nextLabel: $('#btnProNext') ? $('#btnProNext').textContent : '', unlocked: proUnlocked, failed: proVidFailed, activeBeat: proVidActiveBeat,
+      proCanvas: (function () { const c = $('#proCanvas'); return c ? { w: c.width, h: c.height, dprIs1: c.width <= (world.clientWidth || 1) } : null; })(),
+      log: proSwapLog.slice(-40), subLog: proSwapLog.filter(function (x) { return x.ev === 'sub'; }).slice(-12),
+      events: proSwapLog.filter(function (x) { return x.ev === 'play' || x.ev === 'ended' || x.ev === 'beat' || x.ev === 'seek' || x.ev === 'activate' || x.ev === 'play-blocked' || x.ev === 'stall-skip' || x.ev === 'fallback' || x.ev === 'video-error'; }).slice(-24),
+      stalls: proSwapLog.filter(function (x) { return x.ev === 'waiting' || x.ev === 'stalled'; }).length,
+      swapLog: proSwapLog.slice(-24) };
+  },
   pins: function () { return Array.from(document.querySelectorAll('#pins .pin')).map(function (el) { return { i: +el.dataset.i, gone: el.classList.contains('gone'), opacity: getComputedStyle(el).opacity }; }); },
   title: function () { const ts = $('#titleScreen'); return { visible: !!(ts && !ts.hidden), buttons: Array.from(document.querySelectorAll('#titleScreen button')).filter(function (b) { return !b.hidden && getComputedStyle(b).display !== 'none'; }).map(function (b) { const r = b.getBoundingClientRect(); return { id: b.id, text: b.innerText.replace(/\s+/g, ' ').trim(), w: Math.round(Math.min(r.width, r.height)), visible: !!(b.getClientRects().length) }; }).filter(function (b) { return b.visible; }) }; },
   occ: function () { return Array.from(document.querySelectorAll('#world > .fgocc')).map(function (e) { const it = occItems.find(function (x) { return x.cv === e; }) || {}; return { id: it.id || '', base: it.base || 0, z: e.style.zIndex, box: it.box || null, mask: it.def ? it.def.mask : '', hasMask: !!it.mask, drawn: it.drawn || 0, w: e.width, h: e.height }; }); },

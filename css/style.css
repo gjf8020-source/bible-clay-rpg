@@ -474,7 +474,7 @@ img{-webkit-user-drag:none}
 /* ============================================================
    Opening / Prologue (서막 · 천지창조) — cinematic layer
    ============================================================ */
-#proAnim,#proVideo,#proVideoB{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:1;transform-origin:50% 52%;will-change:transform;background:#050608}
+#proAnim,#proVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:1;transform-origin:50% 52%;will-change:transform;background:#050608}
 #proFx{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;contain:strict}
 #proFx>*{position:absolute;pointer-events:none}
 #proFx #proCanvas{inset:0;width:100%;height:100%;z-index:5}
@@ -510,12 +510,12 @@ img{-webkit-user-drag:none}
 #proFx.beat-in .pro-flash{animation:proFlash 1.05s ease-out both}
 @keyframes proFlash{0%{opacity:.92}100%{opacity:0}}
 /* slow Ken Burns camera per beat (distinct drift) */
-#app[data-screen="prologue"][data-probeat="0"] #diorama,#app[data-screen="prologue"][data-probeat="0"] #proAnim,#app[data-screen="prologue"][data-probeat="0"] #proVideo,#app[data-screen="prologue"][data-probeat="0"] #proVideoB{animation:proKb0 9s cubic-bezier(.25,.5,.3,1) both}
-#app[data-screen="prologue"][data-probeat="1"] #diorama,#app[data-screen="prologue"][data-probeat="1"] #proAnim,#app[data-screen="prologue"][data-probeat="1"] #proVideo,#app[data-screen="prologue"][data-probeat="1"] #proVideoB{animation:proKb1 9s cubic-bezier(.3,.45,.35,1) both}
-#app[data-screen="prologue"][data-probeat="2"] #diorama,#app[data-screen="prologue"][data-probeat="2"] #proAnim,#app[data-screen="prologue"][data-probeat="2"] #proVideo,#app[data-screen="prologue"][data-probeat="2"] #proVideoB{animation:proKb2 9s cubic-bezier(.3,.5,.3,1) both}
-#app[data-screen="prologue"][data-probeat="3"] #diorama,#app[data-screen="prologue"][data-probeat="3"] #proAnim,#app[data-screen="prologue"][data-probeat="3"] #proVideo,#app[data-screen="prologue"][data-probeat="3"] #proVideoB{animation:proKb3 9s cubic-bezier(.3,.45,.3,1) both}
-#app[data-screen="prologue"][data-probeat="4"] #diorama,#app[data-screen="prologue"][data-probeat="4"] #proAnim,#app[data-screen="prologue"][data-probeat="4"] #proVideo,#app[data-screen="prologue"][data-probeat="4"] #proVideoB{animation:proKb4 9s cubic-bezier(.3,.45,.35,1) both}
-#app[data-screen="prologue"][data-probeat="5"] #diorama,#app[data-screen="prologue"][data-probeat="5"] #proAnim,#app[data-screen="prologue"][data-probeat="5"] #proVideo,#app[data-screen="prologue"][data-probeat="5"] #proVideoB{animation:proKb5 9s cubic-bezier(.3,.5,.3,1) both}
+#app[data-screen="prologue"][data-probeat="0"] #diorama,#app[data-screen="prologue"][data-probeat="0"] #proAnim{animation:proKb0 9s cubic-bezier(.25,.5,.3,1) both}
+#app[data-screen="prologue"][data-probeat="1"] #diorama,#app[data-screen="prologue"][data-probeat="1"] #proAnim{animation:proKb1 9s cubic-bezier(.3,.45,.35,1) both}
+#app[data-screen="prologue"][data-probeat="2"] #diorama,#app[data-screen="prologue"][data-probeat="2"] #proAnim{animation:proKb2 9s cubic-bezier(.3,.5,.3,1) both}
+#app[data-screen="prologue"][data-probeat="3"] #diorama,#app[data-screen="prologue"][data-probeat="3"] #proAnim{animation:proKb3 9s cubic-bezier(.3,.45,.3,1) both}
+#app[data-screen="prologue"][data-probeat="4"] #diorama,#app[data-screen="prologue"][data-probeat="4"] #proAnim{animation:proKb4 9s cubic-bezier(.3,.45,.35,1) both}
+#app[data-screen="prologue"][data-probeat="5"] #diorama,#app[data-screen="prologue"][data-probeat="5"] #proAnim{animation:proKb5 9s cubic-bezier(.3,.5,.3,1) both}
 @keyframes proKb0{0%{transform:scale(1.03) translate3d(0,.6%,0)}100%{transform:scale(1.15) translate3d(1.6%,-1.3%,0)}}
 @keyframes proKb1{0%{transform:scale(1.1) translate3d(2.3%,.4%,0)}100%{transform:scale(1.1) translate3d(-2.3%,-.4%,0)}}
 @keyframes proKb2{0%{transform:scale(1.16) translate3d(0,-1.4%,0)}100%{transform:scale(1.04) translate3d(0,.4%,0)}}
@@ -540,7 +540,7 @@ img{-webkit-user-drag:none}
 .trait-card.on{border-color:var(--gold-hi);box-shadow:0 0 0 1px var(--gold-hi) inset}
 /* reduced motion: no decorative motion in the opening */
 #app[data-reduce="1"] #proFx{display:none}
-#app[data-reduce="1"] #diorama,#app[data-reduce="1"] #proAnim,#app[data-reduce="1"] #proVideo,#app[data-reduce="1"] #proVideoB{animation:none !important}
+#app[data-reduce="1"] #diorama,#app[data-reduce="1"] #proAnim,#app[data-reduce="1"] #proVideo{animation:none !important}
 #app[data-reduce="1"] #proSub .pro-seg{transition:none;transform:none}
 /* cinema mode: story panel hidden, stage fills the screen */
 #app[data-cinema="1"] #panel{display:none}
@@ -558,8 +558,8 @@ img{-webkit-user-drag:none}
 #proSub .pro-ui{position:relative;width:100%;max-width:980px;padding:0 clamp(16px,4vw,46px) calc(16px + env(safe-area-inset-bottom,0px))}
 #proSub .pro-kicker{font-size:12px;letter-spacing:.24em;color:#f0cf8a;font-weight:800;margin-bottom:7px;text-shadow:0 1px 3px #000}
 #proSub .pro-lines{display:grid;margin-bottom:12px}
-#proSub .pro-seg{grid-area:1/1;opacity:0;transform:translateY(6px);transition:opacity .3s ease,transform .3s ease}
-#proSub .pro-seg.show{opacity:1;transform:none;transition:opacity .56s ease .14s,transform .56s ease .14s}   /* 새 자막이 먼저 떠오르고 이전 자막은 같은 자리에서 짧게 사라짐 — 겹침·깜박임 최소 */
+#proSub .pro-seg{grid-area:1/1;opacity:0;transform:translateY(6px);transition:opacity .24s ease,transform .24s ease}
+#proSub .pro-seg.show{opacity:1;transform:none;transition:opacity .42s ease,transform .42s ease}   /* 이전 자막 페이드아웃(240ms) → 교체 → 새 자막 페이드인(420ms): 같은 자리에서 겹치지 않고 차례로 바뀐다 */
 #proSub .pro-main{font-family:var(--serif);font-weight:700;font-size:clamp(19px,2.6vw,31px);line-height:1.45;color:#fff8e8;margin:0 0 8px;word-break:keep-all;text-shadow:0 2px 12px rgba(0,0,0,.98),0 1px 2px #000}
 #proSub .pro-main.pro-say{font-size:clamp(24px,3.6vw,46px);color:#ffe8b0;line-height:1.3;letter-spacing:.01em;text-shadow:0 2px 18px rgba(0,0,0,.98),0 0 26px rgba(255,200,110,.32)}
 #proSub .pro-sub{font-size:clamp(17px,1.9vw,21px);line-height:1.62;color:#f6eddc;font-weight:600;word-break:keep-all;text-shadow:0 1px 8px rgba(0,0,0,.98),0 1px 2px #000}
@@ -1435,6 +1435,6 @@ img{-webkit-user-drag:none}
 .cp-end-actions{margin-bottom:6px}
 .cp-end-more{margin-top:2px}
 .cp-end-more button{font-size:12px;min-height:36px}
-/* 오프닝 A/B 겹침 크로스페이드 — 모션 줄이기에서는 즉시 */
-#app[data-reduce="1"] #proVideo,#app[data-reduce="1"] #proVideoB{transition:none !important}
+/* 오프닝 단일 연속 MP4 — 모션 줄이기에서는 전환 효과 없음 */
+#app[data-reduce="1"] #proVideo{transition:none !important}
 
