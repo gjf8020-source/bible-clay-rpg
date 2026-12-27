@@ -48,6 +48,7 @@
       <video id="sceneVideo" muted loop playsinline preload="auto" poster="bg/eden_loop.webp" aria-hidden="true" hidden><source src="video/eden_loop.mp4" type="video/mp4"></video>
       <img id="proAnim" alt="" draggable="false" decoding="async" hidden>
       <video id="proVideo" muted playsinline preload="auto" poster="bg/creation_opening_still.webp" aria-hidden="true" hidden></video>
+      <video id="proVideoB" muted playsinline preload="auto" poster="bg/creation_opening_still.webp" aria-hidden="true" hidden></video>
       <div id="proFx" aria-hidden="true" hidden>
         <div class="pro-rays"></div>
         <div class="pro-mist m1"></div><div class="pro-mist m2"></div><div class="pro-mist m3"></div>
@@ -61,6 +62,7 @@
         <div class="sf-mist m1"></div><div class="sf-mist m2"></div><div class="sf-mist m3"></div>
       </div>
       <div id="bgCueFx" aria-hidden="true" hidden></div>
+      <div id="toneFx" aria-hidden="true"></div>
       <div id="shotFx" aria-hidden="true" hidden></div>
       <div id="puffs" aria-hidden="true"></div>
       <div id="questHalo" aria-hidden="true" hidden></div>
@@ -76,7 +78,7 @@
       </div>
     </div>
 
-    <button id="btnExpand" type="button" aria-label="이야기 카드 열기"><span class="lbl-wide">📖 이야기 카드</span><span class="lbl-tall">📖 이야기 카드</span></button>
+    <button id="btnExpand" type="button" aria-label="이야기 대화창 열기"><span class="lbl-wide">📖 이야기</span><span class="lbl-tall">📖 이야기</span></button>
 
     <div id="floats" aria-hidden="true"></div>
 
@@ -126,7 +128,7 @@
           <p class="pov-qa-kicker">아담의 첫 문답</p>
           <p class="pov-qa-say">“숨이… 내 안으로 들어왔다.”</p>
           <p class="pov-qa-sub">방금 흙으로 빚어진 내 두 손을 내려다보며</p>
-          <button class="clay-btn clay-gold pov-qa-btn" type="button" id="btnPovAnswer" data-act="pov-answer">두 손을 천천히 펼쳐 보기</button>
+          <button class="clay-btn clay-gold pov-qa-btn" type="button" id="btnPovAnswer" data-act="pov-answer">두 손을 천천히 내려다보기</button>
           <button class="pov-qa-replay" type="button" id="btnPovReplay" aria-label="아담의 첫 숨소리 다시 듣기"><span aria-hidden="true">🔊</span> 다시 듣기</button>
         </div>
       </div>
@@ -158,10 +160,12 @@
   <div id="cardScrim" hidden aria-hidden="true"></div>
   <aside id="panel" role="dialog" aria-label="이야기 카드">
     <div id="panelTop">
-      <button id="btnCollapse" type="button" aria-label="카드 접고 무대 보기"><span class="lbl-wide">무대 보기 ✕</span><span class="lbl-tall">무대 보기 ✕</span></button>
+      <div id="dockHead"><span class="dh-sub" id="dockSub"></span><strong class="dh-title" id="dockTitle"></strong><span class="dh-who" id="dockWho"></span></div>
+      <button id="btnCollapse" type="button" aria-label="대화창 접고 무대 보기"><span class="lbl-wide">▾ 접기</span><span class="lbl-tall">▾ 접기</span></button>
       <button id="btnQuest" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="퀘스트">🎯 퀘스트 <b id="questCount"></b></button>
     </div>
     <div id="panelScroll" aria-live="polite"></div>
+    <div id="dockChoices" hidden></div>
     <nav id="tabs" aria-label="메뉴">
       <button class="tab" type="button" data-tab="story" aria-selected="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.5h12v15H6zM9 9h6M9 12.5h6M9 16h3.5"/></svg>이야기
