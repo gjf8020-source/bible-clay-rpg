@@ -79,6 +79,12 @@ const IF_ORDER = IFD.order || [];
 const IFSTORE = window.CLAY_IFSTORE || { title: '', notes: [], total: 0, chapters: [] };
 const IFSTORE_CH = IFSTORE.chapters || [];
 const IFSTORE_TOTAL = IFSTORE.total || IFSTORE_CH.reduce((a, c) => a + ((c.if_choices || []).length), 0);
+/* IF 확장 파일럿 (data/if_expansion_pilot.js): 창세기 1~4장(gen-01~gen-04) + 기록장 콜백(gen-37) */
+const IFPILOT = window.CLAY_IFPILOT || { scenes: {}, order: [], stageOrder: [], choiceMap: {}, emotionChips: [], journalKey: 'bible_clay_personal_journal_v1' };
+const IFPILOT_SCENES = IFPILOT.scenes || {};
+const IFPILOT_ORDER = IFPILOT.order || [];
+const IFPILOT_STAGE_ORDER = IFPILOT.stageOrder || [];
+const IFPILOT_EMOTIONS = IFPILOT.emotionChips || ['억울함', '질투', '서운함', '인정받고 싶은 마음', '두려움', '감사', '궁금함'];
 /* 클로드 '57장면 연출 큐' (data/stage_cues.js): pov/third/wide 구도 · bg_cue · actor_action · one_time_monologue · objective_banner */
 const CUED = window.CLAY_CUES || { cues: [], map: {} };
 const CUES = CUED.cues || [];
@@ -135,7 +141,7 @@ const LANG_SYMS = ['◇?!', '◉…', '△…', '▣?', '◈~', '▽!', '◇…'
 /* ============================================================
    state & storage
    ============================================================ */
-const LSK = { save: 'claypc.v1.save', prefs: 'claypc.v1.prefs', memories: 'claypc.v1.memories' };
+const LSK = { save: 'claypc.v1.save', prefs: 'claypc.v1.prefs', memories: 'claypc.v1.memories', personal: (window.CLAY_IFPILOT && window.CLAY_IFPILOT.journalKey) || 'bible_clay_personal_journal_v1' };
 const SAVE_VER = 1;
 function readLS(k, fb) { try { const v = localStorage.getItem(k); return v == null ? fb : JSON.parse(v); } catch (e) { return fb; } }
 function writeLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -199,7 +205,7 @@ const spotPill = $('#spotPill'), spotPillText = $('#spotPillText'), btnNextSpot 
 const divine = $('#divine'), divSay = $('#divSay'), divRef = $('#divRef');
 const pinCard = $('#pinCard'), npcCard = $('#npcCard');
 const panelScroll = $('#panelScroll'), tabsEl = $('#tabs'), badgeBag = $('#badgeBag'), badgeJournal = $('#badgeJournal');
-const ifModal = $('#ifModal'), menuPop = $('#menuPop'), toastEl = $('#toast'), floatsEl = $('#floats'), sceneFade = $('#sceneFade');
+const ifModal = $('#ifModal'), menuPop = $('#menuPop'), toastEl = $('#toast'), floatsEl = $('#floats'), sceneFade = $('#sceneFade'), journalModal = $('#journalModal');
 const titleScreen = $('#titleScreen'), btnStart = $('#btnStart'), btnResume = $('#btnResume'), btnIfStore = $('#btnIfStore'), tsIfCount = $('#tsIfCount'), tsResumeNote = $('#tsResumeNote');
 const sceneFxEl = $('#sceneFx'), povBeatEl = $('#povBeat'), questPill = $('#questPill'), questPillText = $('#questPillText'), questHalo = $('#questHalo');
 const btnView = $('#btnView'), cardScrim = $('#cardScrim'), monologueEl = $('#monologue'), actionCueEl = $('#actionCue'), bgCueFxEl = $('#bgCueFx'), shotFxEl = $('#shotFx'), objBannerEl = $('#objBanner');
@@ -2102,6 +2108,7 @@ function finishEveBeat(silent) {
   if (voice.key === 'eve') voiceStop('eve-end');
   const wasDone = !!_seenCue['eve:done'];
   _seenCue['eve:done'] = 1; _seenCue['eve:shown'] = 1;
+  syncEdenScene();                       /* 영상이 끝난 자리에 여자(창 2:23) 컷아웃을 드러낸다 */
   /* 하와는 창조 영상(또는 대체 애니메이션)이 끝난 이 순간부터 무대에 선다 */
   if (!wasDone && figurinesAllowed()) buildNpcs(false);
   if (silent) { eb.hidden = true; eb.classList.remove('open', 'out'); if (ev) ev.hidden = true; if (ea) ea.hidden = true; return; }
@@ -2989,6 +2996,7 @@ function choose(id) {
   if (c.flag && FLAGS[c.flag]) G.flags[c.flag] = (G.flags[c.flag] || 0) + 1;
   G.picks++; G.pending = id; G.pendingDelta = { fx: actual, item: gotItem };
   G.journal.push({ kind: 'choice', ch: ch.id, scene: G.scene, title: sc.title, choice: c.text, result: c.result, verse: c.verse || '' });
+  edenReactForChoice(id);
   G.phase = 'result'; saveAll(); closePinCard(); closeNpcCard();
   const showResult = function () {
     G.cardOpen = true; renderAll(); showFloats(actual, gotItem); updateBadges();
@@ -3201,6 +3209,8 @@ function sceneHTML() {
   let h = '<div class="p-kicker">' + esc(ch.num) + ' · ' + esc(ch.name) + ' <span style="color:var(--ink-mute);font-weight:500">— 장면 ' + (G.scene + 1) + '/' + ch.scenes.length + '</span></div>';
   h += cueBlockHTML();
   h += '<div class="p-title">' + esc(sc.title) + '</div>';
+  /* 창세기 4장(가인) 기록장 콜백 — 창세기 37(요셉의 형제들)에 들어오면, 내가 남긴 기록이 있을 때만 조용한 알약을 띄운다 */
+  if (atGenesis37() && (G.phase === 'scene' || G.phase === 'result') && pjChapterNotes(4).length) h += '<button class="pj-recall-pill" type="button" data-pj="recall" id="pjRecallPill">📖 ' + esc(pjRecallPillLabel()) + '</button>';
   /* 하나님의 말씀 시퀀스(word: 0-2 · 0-7)는 무대의 금빛 자막으로 한 번만 보여 준다 — 카드 안 미니 배지로 중복하지 않는다 */
   if (sc.divine && !sc.divine.word) h += '<div class="mini-pill" style="margin-bottom:8px">🕊 “' + esc(sc.divine.say) + '” <b>' + esc(sc.divine.ref || '') + '</b></div>';
   (sc.echoes || []).forEach(e => { if (G.flags[e.flag]) h += '<div class="echo-box"><b>앞선 선택이 떠올라요</b>' + esc(e.text) + '</div>'; });
@@ -3315,8 +3325,203 @@ function bagHTML() {
   h += '<div class="sec-title">만약의 선택 도감</div><button class="btn-ghost" type="button" data-act="ifbook">📖 만약의 선택 ' + ifCount() + '/' + IF_ORDER.length + ' 열기</button>';
   return h;
 }
+/* ============================================================
+   나의 기록장 (개인 기록) — localStorage 전용 · 선택 사항
+   · [내 생각 남기기] 모달에서 감정 칩 + 한 줄(선택) 기록 → bible_clay_personal_journal_v1
+   · 일지 탭에서 고치기/지우기 · 창세기 50장 엔딩과 공용 화면에는 자동으로 표시하지 않는다
+   ============================================================ */
+let pjState = null, pjDelArmed = '', pjDelArmT = 0, pjStatusT = 0;
+function pjKey() { return (IFPILOT.journalKey || 'bible_clay_personal_journal_v1'); }
+function pjAll() { const a = readLS(pjKey(), []); return Array.isArray(a) ? a.filter(function (e) { return e && typeof e === 'object' && e.key; }) : []; }
+function pjWrite(arr) { writeLS(pjKey(), arr); }
+function pjDate(ts) { try { const d = new Date(ts || Date.now()); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); } catch (e) { return ''; } }
+function pjFind(key) { return pjAll().find(function (e) { return e.key === key; }) || null; }
+function pjForIf(sceneId, ifId) { return pjAll().filter(function (e) { return e.sceneId === sceneId && e.ifId === ifId; }); }
+function pjChapterNotes(genCh) { return pjAll().filter(function (e) { return (e.chapter | 0) === (genCh | 0); }); }
+function pjUpsert(rec) { const arr = pjAll(); const i = arr.findIndex(function (e) { return e.key === rec.key; }); if (i >= 0) arr[i] = rec; else arr.push(rec); pjWrite(arr); return rec; }
+function pjRemove(key) { pjWrite(pjAll().filter(function (e) { return e.key !== key; })); }
+function pjRecall() { return IFPILOT.recall || {}; }
+function pjRecallPillLabel() { return pjRecall().pill || '가인 때 남긴 내 기록 보기'; }
+/* 창세기 37 장면 위치 — 기록장 콜백 (창세기 4장 기록 → 창세기 37 진입 시 선택적 알약) */
+let _gen37Ref = null;
+function genesis37SceneRef() {
+  if (_gen37Ref) return _gen37Ref;
+  const rc = pjRecall();
+  const chIx = CHAPTERS.findIndex(function (c) { return c.id === (rc.toChapterId || 'jabbok'); });
+  if (chIx >= 0) {
+    const scIx = (CHAPTERS[chIx].scenes || []).findIndex(function (sc) { return String(sc.title || '').indexOf('창세기 37') >= 0; });
+    if (scIx >= 0) { _gen37Ref = { ch: chIx, scene: scIx, chapterId: CHAPTERS[chIx].id }; return _gen37Ref; }
+  }
+  _gen37Ref = { ch: 8, scene: 6, chapterId: 'jabbok' };
+  return _gen37Ref;
+}
+function atGenesis37() { const r = genesis37SceneRef(); return (G.ch | 0) === r.ch && (G.scene | 0) === r.scene; }
+
+function pjRenderModal() {
+  const m = journalModal; if (!m || !pjState) return;
+  const st = pjState, recall = st.mode === 'recall';
+  const esc2 = esc;
+  let h = '<div class="pjm-card" role="dialog" aria-modal="true" aria-label="' + (recall ? esc2(pjRecall().title || '가인 때 남긴 내 기록') : '나의 기록장 · 내 생각 남기기') + '">';
+  if (recall) {
+    const notes = pjChapterNotes((pjRecall().fromGenesis == null ? 4 : pjRecall().fromGenesis));
+    h += '<div class="pjm-head"><div><span class="pjm-kicker">나의 기록장 · 다시 꺼내 보기</span><h3 class="pjm-title">' + esc2(pjRecall().title || '가인 때 남긴 내 기록') + '</h3></div>' +
+      '<button class="pjm-x" type="button" data-pj="close" aria-label="닫기">×</button></div>' +
+      '<p class="pjm-context">' + esc2(pjRecall().sub || '그때 내가 남긴 생각을 다시 꺼내 봅니다.') + '</p>';
+    if (!notes.length) h += '<p class="pjm-empty">아직 창세기 4장에 남긴 내 기록이 없어요.</p>';
+    notes.slice().sort(function (a, b) { return (b.savedAt || 0) - (a.savedAt || 0); }).forEach(function (e) {
+      h += '<div class="pjm-recall-item" data-pjkey="' + esc2(e.key) + '">' +
+        '<div class="pj-top"><span>' + esc2(e.chapterLabel || ('창세기 ' + (e.chapter || '') + '장')) + (e.sceneTitle ? ' · ' + esc2(e.sceneTitle) : '') + '</span><span>' + esc2(pjDate(e.savedAt)) + '</span></div>' +
+        '<div class="pj-if">만약 · ' + esc2(e.label || '') + (e.followupLabel ? ' → ' + esc2(e.followupLabel) : '') + '</div>' +
+        ((e.emotions && e.emotions.length) ? '<div class="pj-em">' + e.emotions.map(function (x) { return '<span class="pj-chip">' + esc2(x) + '</span>'; }).join('') + '</div>' : '') +
+        (e.note ? '<div class="pj-note-text">' + esc2(e.note).replace(/\n/g, '<br>') + '</div>' : '') +
+        '<div class="pj-btns"><button class="pj-edit" type="button" data-pj="edit" data-key="' + esc2(e.key) + '">고치기</button>' +
+        '<button class="pj-del" type="button" data-pj="del" data-key="' + esc2(e.key) + '">' + (pjDelArmed === e.key ? '정말 지우기' : '지우기') + '</button></div></div>';
+    });
+    h += '<p class="pjm-privacy">🔒 이 기록은 내 기기(브라우저)에만 저장된 개인 기록이에요. 다른 화면과 엔딩에는 자동으로 보이지 않아요.</p>' +
+      '<div class="pjm-actions"><button class="clay-btn clay-gold" type="button" data-pj="close">닫기</button></div></div>';
+    m.innerHTML = h; return;
+  }
+  const isEdit = st.mode === 'edit';
+  const chips = IFPILOT_EMOTIONS.map(function (v) {
+    const on = (st.emotions || []).indexOf(v) >= 0;
+    return '<button class="pjm-chip" type="button" data-pj="emotion" data-v="' + esc2(v) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc2(v) + '</button>';
+  }).join('');
+  h += '<div class="pjm-head"><div><span class="pjm-kicker">나의 기록장 · ' + (isEdit ? '기록 고치기' : '내 생각 남기기 (선택)') + '</span><h3 class="pjm-title">' + (isEdit ? '남긴 생각을 다듬어요' : '지금 마음에 남는 것을 적어 보세요') + '</h3></div>' +
+    '<button class="pjm-x" type="button" data-pj="close" aria-label="닫기">×</button></div>' +
+    '<p class="pjm-context">' + (st.chapter ? '🌿 ' + esc2(st.chapterLabel || ('창세기 ' + st.chapter + '장')) : '🌿 ' + esc2(st.chapterLabel || '자유 기록')) + (st.sceneTitle ? ' · ' + esc2(st.sceneTitle) : '') + '<span class="pjm-imag">✦ ' + esc2(IFPILOT.imaginaryBadge || '상상 이야기') + '</span></p>' +
+    (st.label ? '<p class="pjm-if">만약 · ' + esc2(st.label) + (st.followupLabel ? ' → ' + esc2(st.followupLabel) : '') + '</p>' : '') +
+    '<p class="pjm-prompt">“' + esc2(st.prompt || IFPILOT.journalPrompt || '그때 무엇이 가장 마음에 걸렸을까?') + '”</p>' +
+    '<div class="pjm-label">지금 마음에 가까운 것 (여러 개 골라도 좋아요)</div>' +
+    '<div class="pjm-chips" role="group" aria-label="마음의 결">' + chips + '</div>' +
+    '<label class="pjm-label" for="pjmNote">하고 싶은 말 (선택)</label>' +
+    '<textarea id="pjmNote" class="pjm-note" maxlength="1200" placeholder="떠오르는 생각을 자유롭게 적어 보세요. 비워 두어도 괜찮아요.">' + esc2(st.note || '') + '</textarea>' +
+    '<p class="pjm-privacy">🔒 이 기록은 이 기기(브라우저)에만 저장돼요. 다른 화면과 창세기 50장 엔딩에 자동으로 보이지 않고, 일지 탭의 나의 기록장에서 언제든 고치거나 지울 수 있어요.</p>' +
+    '<div class="pjm-actions">' +
+      '<button class="clay-btn clay-gold" type="button" data-pj="save" id="pjmSave">기록하기</button>' +
+      '<button class="clay-btn clay-sage" type="button" data-pj="later" id="pjmLater">나중에 작성하기</button>' +
+      '<button class="btn-ghost" type="button" data-pj="continue" id="pjmContinue">계속하기</button>' +
+    '</div>' +
+    '<p class="pjm-status" id="pjmStatus" role="status"></p></div>';
+  m.innerHTML = h;
+}
+function pjStatus(msg) { const el = $('#pjmStatus'); if (el) el.textContent = msg || ''; }
+function pjEmotionSelected() { const box = journalModal; return box ? Array.from(box.querySelectorAll('.pjm-chip[aria-pressed="true"]')).map(function (b) { return b.dataset.v; }) : []; }
+function pjNoteValue() { const t = $('#pjmNote'); return t ? String(t.value || '').trim().slice(0, 1200) : ''; }
+function pjOpenModal(o) {
+  if (!journalModal) return;
+  pjState = Object.assign({ mode: 'new', key: '', emotions: [], note: '', returnTo: '' }, o || {});
+  if (pjState.mode === 'edit' && pjState.key) { const e = pjFind(pjState.key); if (e) { pjState.emotions = (e.emotions || []).slice(); pjState.note = e.note || ''; } }
+  pjRenderModal(); journalModal.hidden = false; journalModal.scrollTop = 0; sfx('page');
+}
+function pjOpenRecall() {
+  if (!journalModal) return;
+  pjState = { mode: 'recall', returnTo: '' };
+  pjRenderModal(); journalModal.hidden = false; journalModal.scrollTop = 0; sfx('page');
+}
+function closePersonalJournal() {
+  const prev = pjState; pjState = null;
+  if (journalModal) { journalModal.hidden = true; journalModal.innerHTML = ''; }
+  return prev;
+}
+function pjSaveNow() {
+  if (!pjState || pjState.mode === 'recall') return false;
+  const emotions = pjEmotionSelected(), note = pjNoteValue();
+  if (!emotions.length && !note) { pjStatus('마음에 가까운 칩을 고르거나, 하고 싶은 말을 한 줄 적어 주세요.'); return false; }
+  const now = Date.now();
+  const key = pjState.key || [pjState.sceneId || 'free', pjState.ifId || '', pjState.followupId || 'x'].join('|');
+  const rec = {
+    key: key, chapter: (pjState.chapter == null ? 0 : (pjState.chapter | 0)), chapterLabel: pjState.chapterLabel || '',
+    sceneId: pjState.sceneId || 'free', sceneTitle: pjState.sceneTitle || '', ifId: pjState.ifId || '', label: pjState.label || '',
+    followupId: pjState.followupId || '', followupLabel: pjState.followupLabel || '',
+    emotions: emotions, note: note, prompt: pjState.prompt || '', savedAt: now
+  };
+  pjUpsert(rec);
+  if (G.tab === 'journal') renderPanel(true);
+  ifPilotRefreshSaved();
+  updateBadges();
+  return true;
+}
+function pjModalAction(act, el) {
+  if (act === 'close' || act === 'later') {
+    closePersonalJournal();
+    return;
+  }
+  if (act === 'emotion') {
+    if (!el || !pjState) return;
+    const on = el.getAttribute('aria-pressed') === 'true';
+    el.setAttribute('aria-pressed', on ? 'false' : 'true');
+    const v = el.dataset.v; const arr = (pjState.emotions || []).slice(); const i = arr.indexOf(v);
+    if (on && i >= 0) arr.splice(i, 1); else if (!on && i < 0) arr.push(v);
+    pjState.emotions = arr; sfx('tick');
+    return;
+  }
+  if (act === 'save') {
+    if (pjSaveNow()) {
+      const prev = closePersonalJournal();
+      toast('나의 기록장에 남겼어요');
+      if (prev && prev.returnTo === 'journal' && G.tab === 'journal') renderPanel(true);
+    }
+    return;
+  }
+  if (act === 'continue') {
+    const prev = closePersonalJournal();
+    if (prev && prev.returnTo === 'ifstage' && ifPilot) { onIfPilotAction('scripture'); return; }
+    if (G.tab === 'journal') renderPanel(true);
+    return;
+  }
+  if (act === 'edit' || act === 'del' || act === 'recall' || act === 'new') {
+    pjPanelAction(act, el ? (el.dataset.key || '') : '');
+    return;
+  }
+}
+function pjPanelAction(act, key) {
+  if (act === 'recall') { pjOpenRecall(); return; }
+  if (act === 'new') {
+    pjOpenModal({ mode: 'new', key: 'free|' + Date.now(), chapter: 0, chapterLabel: '자유 기록', sceneId: 'free', sceneTitle: '', ifId: '', label: '', followupId: '', followupLabel: '', prompt: '지금 마음에 남아 있는 생각', returnTo: 'journal' });
+    return;
+  }
+  if (act === 'edit') {
+    const e = pjFind(key); if (!e) return;
+    pjOpenModal({ mode: 'edit', key: e.key, chapter: e.chapter, chapterLabel: e.chapterLabel, sceneId: e.sceneId, sceneTitle: e.sceneTitle, ifId: e.ifId, label: e.label, followupId: e.followupId, followupLabel: e.followupLabel, prompt: e.prompt || IFPILOT.journalPrompt || '그때 무엇이 가장 마음에 걸렸을까?', returnTo: (journalModal && !journalModal.hidden && pjState && pjState.mode === 'recall') ? 'recall' : 'journal' });
+    return;
+  }
+  if (act === 'del') {
+    if (pjDelArmed !== key) {
+      pjDelArmed = key; clearTimeout(pjDelArmT);
+      pjDelArmT = setTimeout(function () { pjDelArmed = ''; if (journalModal && !journalModal.hidden && pjState) { pjRenderModal(); } if (G.tab === 'journal') renderPanel(true); }, 3200);
+      if (G.tab === 'journal') renderPanel(true);
+      if (journalModal && !journalModal.hidden && pjState) pjRenderModal();
+      toast('한 번 더 누르면 이 기록을 지웁니다');
+      return;
+    }
+    pjRemove(key); pjDelArmed = ''; clearTimeout(pjDelArmT);
+    if (G.tab === 'journal') renderPanel(true);
+    if (journalModal && !journalModal.hidden && pjState) pjRenderModal();
+    ifPilotRefreshSaved();
+    toast('기록을 지웠어요');
+    return;
+  }
+}
+function personalJournalHTML() {
+  const list = pjAll().slice().sort(function (a, b) { return (b.savedAt || 0) - (a.savedAt || 0); });
+  let h = '<div class="pj-sec"><div class="pj-sec-head"><span class="p-kicker">나의 기록장</span><span class="pj-count">' + list.length + '개</span></div>' +
+    '<p class="pj-sec-note">나의 기록장 — 만약의 장면 뒤에 남긴 내 생각이에요. 이 기기에만 저장되고, 엔딩에 자동으로 나오지 않아요. 여기서 고치거나 지울 수 있어요.</p>';
+  if (!list.length) h += '<p class="empty-note">아직 남긴 내 생각이 없어요. 만약의 장면에서 [내 생각 남기기]를 눌러 남길 수 있어요.</p>';
+  list.forEach(function (e) {
+    h += '<div class="pj-entry" data-pjkey="' + esc(e.key) + '">' +
+      '<div class="pj-top"><span>' + esc(e.chapterLabel || ((e.chapter ? ('창세기 ' + e.chapter + '장') : '자유 기록'))) + (e.sceneTitle ? ' · ' + esc(e.sceneTitle) : '') + '</span><span>' + esc(pjDate(e.savedAt)) + '</span></div>' +
+      '<div class="pj-if">만약 · ' + esc(e.label || '오늘 마음') + (e.followupLabel ? ' → ' + esc(e.followupLabel) : '') + '</div>' +
+      ((e.emotions && e.emotions.length) ? '<div class="pj-em">' + e.emotions.map(function (x) { return '<span class="pj-chip">' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
+      (e.note ? '<div class="pj-note-text">' + esc(e.note).replace(/\n/g, '<br>') + '</div>' : '') +
+      '<div class="pj-btns"><button class="pj-edit" type="button" data-pj="edit" data-key="' + esc(e.key) + '">고치기</button>' +
+      '<button class="pj-del" type="button" data-pj="del" data-key="' + esc(e.key) + '">' + (pjDelArmed === e.key ? '정말 지우기' : '지우기') + '</button></div></div>';
+  });
+  h += '<button class="btn-ghost pj-add" type="button" data-pj="new">✏️ 오늘 마음 새로 남기기</button></div><hr class="divider">';
+  return h;
+}
 function journalHTML() {
-  let h = '<div class="p-kicker">일지</div><div class="p-title">걸어온 기록</div>';
+  let h = personalJournalHTML();
+  h += '<div class="p-kicker">일지</div><div class="p-title">걸어온 기록</div>';
   if (!G.journal.length) return h + '<p class="empty-note">아직 기록이 없어요. 첫 선택을 고르면 이곳에 남습니다.</p>';
   const arr = G.journal.slice(-120).reverse();
   arr.forEach(e => {
@@ -3371,6 +3576,7 @@ function renderStage() {
   if (!(G.phase === 'scene' && G.ch === 0 && G.scene === 4)) { const eb0 = $('#eveBeat'); if (eb0 && !eb0.hidden) finishEveBeat(true); hideSleepLid(true); }
   syncProStage();
   syncSceneMedia();
+  syncEdenScene();
   syncActor(); buildNpcs(false); renderPins(); renderHarv(); renderSpotPill(); renderOccluders();
 }
 /* 에덴동산을 살아 움직이게: 미니앱은 애니메이션 WebP, PC/웹은 eden_loop.mp4 (재생 실패 시 WebP로 자동 폴백) */
@@ -3406,6 +3612,101 @@ function syncSceneMedia() {
   }
   clearTimeout(edenVidT);
   edenVidT = setTimeout(function () { if (edenVidState !== 1 && video.readyState < 2 && curView().id === 'eden' && figurinesAllowed()) { edenVidState = 2; video.hidden = true; syncSceneMedia(); } }, 1300);
+}
+/* ============================================================
+   제1장 에덴 P0 클레이 자산 레이어
+   · 0-2·0-5·0-6·0-7: 선악과 나무 빈터 배경(세로 9:16 / 가로 16:9 자동 전환)으로 부드럽게 교체
+   · 0-3: 동물 3종(사슴·양·새) 이름 짓기 반응 · 0-4: 여자(창 2:23) · 0-5: 뱀 2자세 + 궁금한 여자 + 손 2종
+   · 0-6·0-7: 수수한 sorrow 여자 표정 · 세로에서는 위→아래 시선(gaze) 리듬
+   ============================================================ */
+const EDEN_CLEARING_SCENES = [2, 5, 6, 7];
+let edenSceneKey = '', edenSerpentT = 0, edenHandT = 0, edenAnimalInT = 0, edenAnimalReactT = [], edenGazeT = 0, edenPreload = false;
+function edenClearingOn() {
+  return !!(G.ch === 0 && edenPovMode() && EDEN_CLEARING_SCENES.indexOf(G.scene) >= 0 && !(G.scene === 4 && evePending()));
+}
+function edenSceneShowKey() {
+  if (!(G.ch === 0 && (G.phase === 'scene' || G.phase === 'result' || G.phase === 'crisis'))) return '';
+  if (G.phase === 'crisis') return '';
+  if (G.scene < 2 || G.scene > 7) return '';
+  if (G.scene === 4 && evePending()) return '';             /* 하와 창조 영상이 끝난 뒤에만 여자 등장 */
+  return '0-' + G.scene;
+}
+function edenAnimalReact(el) {
+  if (!el) return;
+  el.classList.remove('react'); void el.offsetWidth; el.classList.add('react');
+  clearTimeout(el._reactT); el._reactT = setTimeout(function () { el.classList.remove('react'); }, 1200);
+}
+function edenReactForChoice(id) {
+  if (!(G.ch === 0 && G.scene === 3)) return;
+  const d = $('#esDeer'), s = $('#esSheep'), b = $('#esBird');
+  if (id === '0-3-0') { edenAnimalReact(d); setTimeout(function () { edenAnimalReact(b); }, 360); }
+  else if (id === '0-3-1') { edenAnimalReact(s); }
+  else { [d, s, b].forEach(function (el, i) { setTimeout(function () { edenAnimalReact(el); }, i * 240); }); }
+}
+function edenTriggerGaze() {
+  const bg = $('#edenBg'), scn = $('#edenScene');
+  if (app.dataset.layout !== 'portrait') return;
+  clearTimeout(edenGazeT);
+  [bg, scn].forEach(function (el) { if (el) el.classList.remove('gaze'); });
+  void (bg ? bg.offsetWidth : 0);                            /* reflow → 장면마다 위→아래 시선이 새로 시작 */
+  if (bg && bg.classList.contains('on')) bg.classList.add('gaze');
+  if (scn && !scn.hidden) scn.classList.add('gaze');
+  edenGazeT = setTimeout(function () { [bg, scn].forEach(function (el) { if (el) el.classList.remove('gaze'); }); }, 3000);
+}
+function edenPreloadAssets() {
+  if (edenPreload) return; edenPreload = true;
+  ['bg/eden_tree_clearing.webp', 'bg/eden_tree_clearing_portrait.webp', 'img/eden_deer.webp', 'img/eden_sheep.webp', 'img/eden_bird.webp',
+   'img/eve_close_calm.webp', 'img/eve_close_curious.webp', 'img/eve_close_sorrow.webp', 'img/eden_serpent_hide.webp', 'img/eden_serpent_down.webp',
+   'img/eve_hand_rest.webp', 'img/eve_hand_reach.webp'].forEach(function (u) { const im = new Image(); im.src = u; });
+}
+function syncEdenScene() {
+  if (G.ch === 0 && G.scene >= 1) edenPreloadAssets();
+  const bg = $('#edenBg'), bgImg = $('#edenBgImg'), scn = $('#edenScene');
+  const clearOn = edenClearingOn();
+  if (bg && bgImg) {
+    /* 세로(9:16) 전용 그림 / 가로(16:9) 그림 자동 선택 */
+    const want = (app.dataset.layout === 'portrait') ? 'bg/eden_tree_clearing_portrait.webp' : 'bg/eden_tree_clearing.webp';
+    if (bgImg.getAttribute('src') !== want) bgImg.setAttribute('src', want);
+    if (bg.classList.contains('on') !== clearOn) bg.classList.toggle('on', clearOn);
+    const onAttr = clearOn ? '1' : '0';
+    if (bg.dataset.on !== onAttr) bg.dataset.on = onAttr;
+  }
+  const clearAttr = clearOn ? '1' : '0';
+  if (app.dataset.edenclearing !== clearAttr) app.dataset.edenclearing = clearAttr;
+  if (!scn) return;
+  const key = edenSceneShowKey();
+  if (edenSceneKey !== key) {
+    const prevKey = edenSceneKey;
+    edenSceneKey = key;
+    clearTimeout(edenSerpentT); clearTimeout(edenHandT); clearTimeout(edenAnimalInT);
+    const animals = [$('#esDeer'), $('#esSheep'), $('#esBird')];
+    animals.forEach(function (el) { if (el) { clearTimeout(el._reactT); el.classList.remove('react', 'in'); } });
+    if (!key) {
+      scn.hidden = true; scn.dataset.show = ''; scn.dataset.serpent = ''; scn.dataset.hand = '';
+    } else {
+      scn.hidden = false; scn.dataset.show = key;
+      if (key === '0-5') {
+        scn.dataset.serpent = 'hide'; scn.dataset.hand = 'rest';
+        /* 뱀이 가지를 타고 내려오고(감춰짐 → 내려옴), 여자의 손이 열매 쪽으로 향한다 */
+        edenSerpentT = setTimeout(function () { if (edenSceneKey === '0-5' && G.ch === 0 && G.scene === 5) scn.dataset.serpent = 'down'; }, 2100);
+        edenHandT = setTimeout(function () { if (edenSceneKey === '0-5' && G.ch === 0 && G.scene === 5 && G.phase !== 'result') scn.dataset.hand = 'reach'; }, 3000);
+      }
+      if (key === '0-3') {
+        /* 동물 3종이 차례로 다가와 고개를 갸웃하며 이름을 기다린다 */
+        animals.forEach(function (el) { if (el) el.classList.add('in'); });
+        edenAnimalInT = setTimeout(function () { animals.forEach(function (el) { if (el) el.classList.remove('in'); }); }, 1150);
+        if (G.phase === 'scene') {
+          edenAnimalReactT.forEach(clearTimeout); edenAnimalReactT = [];
+          [0, 1, 2].forEach(function (i) { edenAnimalReactT.push(setTimeout(function () { if (edenSceneKey === '0-3' && G.ch === 0 && G.scene === 3 && G.phase !== 'result') edenAnimalReact(animals[i]); }, 1500 + i * 780)); });
+        }
+      }
+    }
+    if (key && key !== prevKey) edenTriggerGaze();
+  }
+  if (key) {
+    scn.dataset.phase = G.phase;
+    if (key === '0-5' && G.phase === 'result' && G.pending === '0-5-0') scn.dataset.hand = 'reach';
+  }
 }
 function renderHUD() {
   const view = curView();
@@ -3489,6 +3790,7 @@ function renderAll() {
   app.dataset.quiet = edenQuiet() ? '1' : '0';
   renderStage(); renderHUD(); renderPanel(); updateSoundUI(); updateBadges(); syncBgm();
   renderTitleScreen(); syncHudSpace(); syncSceneMedia();
+  placeIfBadge();
   if (G.phase === 'scene') sceneCues();
   if (G.phase === 'prologue') proBeatFx();
   syncScrim();
@@ -4031,17 +4333,30 @@ function openIfStage(o) {
   const st = $('#ifStage'), sw = $('#stageWrap'); if (!st || !sw) return;
   clearTimeout(ifStageEndT);
   closeIfMemory();
-  const mood = o.mood || 'wonder';
+  ifPilot = null;
+  let mood = o.mood || 'wonder';
+  const pilotBranch = o.pilot ? ifPilotBranch(o.pilot.sceneId, o.pilot.branchId) : null;
+  if (o.pilot && pilotBranch) mood = ifPilotMood(pilotBranch);
   sw.setAttribute('data-if-mood', mood);
   const q = $('#ifStageQ'), body = $('#ifStageStory'), end = $('#ifStageEnd'), acts = $('#ifStageActions');
   if (q) q.textContent = o.q || '';
-  if (body) body.textContent = o.text || '';
+  if (body) { body.textContent = o.text || ''; body.hidden = false; }
   const note = o.returnNote || '';
   if (end) { end.hidden = !(o.endLabel || note); end.textContent = o.endLabel || note || ''; }
+  const imagRow0 = $('#ifStageImag'), followEl0 = $('#ifStageFollow'), reactEl0 = $('#ifStageReact'), outLabel0 = $('#ifStageOutcomeLabel');
+  if (imagRow0) imagRow0.hidden = !(o.pilot && pilotBranch);
+  if (followEl0) { followEl0.hidden = true; const fb = $('#ifStageFollowBtns'); if (fb) fb.innerHTML = ''; }
+  if (reactEl0) reactEl0.hidden = true;
+  if (outLabel0) { outLabel0.hidden = false; outLabel0.textContent = '만약의 결과'; }
   const btns = [];
   const memPoint = !!(o.source === 'choice' && MEMORY_POINTS[o.id]);
   const lastScene = G.phase === 'scene' && G.scene === curChapter().scenes.length - 1;
-  if (o.source === 'choice') {
+  if (o.pilot && pilotBranch) {
+    /* IF 확장 파일럿(gen-01~gen-04 · 0-5-2): 결과 → 2단 후속 선택 → 반응 → 내 생각 남기기 · 다른 길 보기 · 성경 이야기 이어가기 */
+    ifPilot = { sceneId: o.pilot.sceneId, branchId: o.pilot.branchId, fromIfId: o.pilot.fromIfId || o.id || '', source: o.source || 'store', chapter: o.chapter || 0, step: '', followupId: '' };
+    ifStageState = o;
+    renderIfPilotStep('outcome');
+  } else if (o.source === 'choice') {
     if (o.endLabel && memPoint) {
       /* 독립 결말 IF(에덴의 평안한 이야기) — 타이틀로 + 선택적 마음 남기기 */
       btns.push('<button class="clay-btn clay-gold" type="button" data-ifstage="title">타이틀로</button>');
@@ -4065,10 +4380,10 @@ function openIfStage(o) {
       btns.push('<button class="clay-btn clay-sage" type="button" data-ifstage="back">갈림길로 돌아가기</button>');
       btns.push('<button class="clay-btn clay-gold" type="button" data-ifstage="next">이대로 계속 걷기</button>');
     }
-  } else {
+  } else if (!o.pilot) {
     btns.push('<button class="clay-btn clay-gold" type="button" data-ifstage="store">IF 저장소로 돌아가기</button>');
   }
-  if (acts) acts.innerHTML = btns.join('');
+  if (acts && !(o.pilot && pilotBranch)) acts.innerHTML = btns.join('');
   ifStageState = o;
   /* IF 무대 연출을 온전히 보도록 중앙 카드는 잠시 내린다 */
   if (G.cardOpen) { G.cardOpen = false; syncCardChrome(); }
@@ -4080,6 +4395,7 @@ function openIfStage(o) {
   app.dataset.ifstage = '1';
   st.hidden = false; st.classList.remove('ending'); void st.offsetWidth; st.classList.add('open');
   st.setAttribute('aria-hidden', 'false');
+  placeIfBadge(); requestAnimationFrame(placeIfBadge);
   /* 연출 큐 v2: IF 선택 — camera_beats.if(경계 clamp) · actor_beats.if(방향·안전영역 한 걸음; 기둥·문 제약 우선) */
   const stDir = stageDirNow();
   if (stDir && G.phase === 'scene') {
@@ -4114,8 +4430,10 @@ function ifStageClose() {
   clearTimeout(ifStageEndT);
   closeIfMemory();
   st.hidden = true; st.classList.remove('open', 'ending', 'composing'); st.setAttribute('aria-hidden', 'true');
+  if (st.dataset.pilotStep) delete st.dataset.pilotStep;
   const sw = $('#stageWrap'); if (sw) sw.removeAttribute('data-if-mood');
-  ifStageState = null;
+  ifStageState = null; ifPilot = null;
+  resetIfPilotUI();
   delete app.dataset.ifstage;
   setTone(toneForState());
 }
@@ -4125,7 +4443,13 @@ function openIfBranchStage(id) {
   if (G.cardOpen) { G.cardOpen = false; syncCardChrome(); } else updateKeyDubUI();
   if (!G.ifs.includes(id)) { G.ifs.push(id); saveAll(); updateBadges(); }
   const text = IF_STAGE_TEXT[id] || b.story || '';
-  openIfStage({ id: id, q: '만약, ' + (b.q || ''), text: text, mood: ifMoodFor(id, (b.q || '') + ' ' + text), source: 'choice', endLabel: IF_END_LABELS[id] || '', returnNote: IF_RETURN_NOTE[id] || '' });
+  const map = (IFPILOT.choiceMap || {})[id];
+  if (map && ifPilotBranch(map.sceneId, map.branchId)) {
+    /* 0-5-2 (eden_refuse_snake) — IF 확장 파일럿 2단 후속 선택 무대 */
+    openIfStage({ id: id, q: '만약, ' + (b.q || ''), text: '', mood: ifMoodFor(id, (b.q || '') + ' ' + text), source: 'choice', endLabel: '', returnNote: IF_RETURN_NOTE[id] || '', pilot: { sceneId: map.sceneId, branchId: map.branchId, fromIfId: id } });
+  } else {
+    openIfStage({ id: id, q: '만약, ' + (b.q || ''), text: text, mood: ifMoodFor(id, (b.q || '') + ' ' + text), source: 'choice', endLabel: IF_END_LABELS[id] || '', returnNote: IF_RETURN_NOTE[id] || '' });
+  }
   sfx('bell');
 }
 function ifStageNext(o) {
@@ -4149,6 +4473,185 @@ function onIfStageBtn(act) {
   if (act === 'memory') { openIfMemory(); return; }
   if (act === 'title') { ifStageClose(); closeMenu(); G.phase = 'title'; G.tab = 'story'; G.cardOpen = false; _cardKey = ''; renderAll(); return; }
   if (act === 'store') { const chNo = o.chapter || 1; ifStageClose(); openIfStore(chNo); return; }
+}
+/* ============================================================
+   IF 확장 파일럿 무대 (gen-01~gen-04 · 0-5-2)
+   결과(+상상 이야기 배지) → 2단 후속 선택 → 반응 → 내 생각 남기기 · 다른 길 보기 · 성경 이야기 이어가기
+   ============================================================ */
+let ifPilot = null;
+function ifPilotScene(id) { return IFPILOT_SCENES[id] || null; }
+function ifPilotBranch(sceneId, branchId) { const sc = ifPilotScene(sceneId); if (!sc) return null; return (sc.branches || []).find(function (b) { return b.id === branchId; }) || null; }
+function ifPilotMood(branch) {
+  const m = branch && branch.outcome && branch.outcome.mood;
+  if (m === 'warning' || m === 'conflict' || m === 'warn') return 'warn';
+  if (m === 'grace') return 'grace';
+  return 'wonder';
+}
+function ifPilotStoreBranch(branchId) {
+  for (let i = 0; i < IFPILOT_STAGE_ORDER.length; i++) {
+    const sc = ifPilotScene(IFPILOT_STAGE_ORDER[i]); if (!sc) continue;
+    const b = (sc.branches || []).find(function (x) { return x.id === branchId; });
+    if (b) return { sceneId: sc.id, branchId: b.id };
+  }
+  return null;
+}
+function resetIfPilotUI() {
+  const imagRow = $('#ifStageImag'); if (imagRow) imagRow.hidden = true;
+  const f = $('#ifStageFollow'); if (f) { f.hidden = true; const fb = $('#ifStageFollowBtns'); if (fb) fb.innerHTML = ''; }
+  const r = $('#ifStageReact'); if (r) { r.hidden = true; const rk = $('#ifStageReactKicker'), rt = $('#ifStageReactText'); if (rk) rk.textContent = ''; if (rt) rt.textContent = ''; }
+  const ol = $('#ifStageOutcomeLabel'); if (ol) { ol.hidden = false; ol.textContent = '만약의 결과'; }
+  const st = $('#ifStageStory'); if (st) st.hidden = false;
+  const end = $('#ifStageEnd'); if (end) end.hidden = true;
+}
+function ifPilotSaved(P) {
+  if (!P) return false;
+  return pjForIf(P.sceneId, P.branchId).some(function (e) { return (e.followupId || '') === (P.followupId || ''); });
+}
+function ifPilotRefreshSaved() {
+  if (!ifPilot) return;
+  if (ifPilot.step === 'reaction') renderIfPilotStep('reaction', ifPilot.followupId);
+}
+function renderIfPilotStep(step, followupId) {
+  const P = ifPilot; if (!P) return;
+  const sc = ifPilotScene(P.sceneId), br = ifPilotBranch(P.sceneId, P.branchId); if (!sc || !br) return;
+  const stEl = $('#ifStage'); if (stEl) stEl.dataset.pilotStep = step || '';
+  const q = $('#ifStageQ'), body = $('#ifStageStory'), end = $('#ifStageEnd'), acts = $('#ifStageActions');
+  const imagRow = $('#ifStageImag'), followEl = $('#ifStageFollow'), followBtns = $('#ifStageFollowBtns'), followPrompt = $('#ifStageFollowPrompt');
+  const reactEl = $('#ifStageReact'), reactKicker = $('#ifStageReactKicker'), reactText = $('#ifStageReactText'), outLabel = $('#ifStageOutcomeLabel');
+  if (imagRow) { const n = imagRow.querySelector('.ifs-imag-badge'), t = imagRow.querySelector('.ifs-imag-note'); if (n) n.textContent = '✦ ' + (IFPILOT.imaginaryBadge || '상상 이야기'); if (t) t.textContent = IFPILOT.imaginaryNote || '성경 본문이 아닌, 만약의 이야기예요'; }
+  P.step = step; if (followupId) P.followupId = followupId;
+  if (step === 'outcome') {
+    P.followupId = '';
+    if (imagRow) imagRow.hidden = false;
+    if (outLabel) { outLabel.hidden = false; outLabel.textContent = '만약의 결과'; }
+    if (q) q.textContent = '만약, ' + (sc.question || '');
+    if (body) { body.hidden = false; body.textContent = ((br.outcome && br.outcome.subtitle) || ''); }
+    if (reactEl) reactEl.hidden = true;
+    if (end) end.hidden = true;
+    if (followEl) followEl.hidden = false;
+    if (followPrompt) followPrompt.textContent = sc.followupPrompt || IFPILOT.followupPrompt || '그 뒤, 어떻게 하시겠어요?';
+    if (followBtns) followBtns.innerHTML = (br.followups || []).map(function (f, i) {
+      return '<button class="ifp-follow-btn" type="button" data-ifp="follow" data-id="' + esc(f.id) + '"><b>' + (i + 1) + '</b><span>' + esc(f.label || '') + '</span></button>';
+    }).join('');
+    const backTxt = P.source === 'choice' ? '← 갈림길로 돌아가기' : '← IF 저장소로 돌아가기';
+    if (acts) acts.innerHTML = '<button class="ifs-back-link" type="button" data-ifp="' + (P.source === 'choice' ? 'back' : 'store') + '">' + backTxt + '</button>';
+    return;
+  }
+  if (step === 'reaction') {
+    const f = (br.followups || []).find(function (x) { return x.id === P.followupId; }) || (br.followups || [])[0];
+    if (!f) return;
+    P.followupId = f.id;
+    if (imagRow) imagRow.hidden = false;
+    if (outLabel) outLabel.hidden = true;
+    if (body) { body.hidden = false; body.textContent = ((br.outcome && br.outcome.subtitle) || ''); }
+    if (followEl) followEl.hidden = true;
+    if (reactEl) reactEl.hidden = false;
+    if (reactKicker) reactKicker.textContent = (IFPILOT.reactionKicker || '이어진 장면') + ' · ' + (f.label || '');
+    if (reactText) reactText.textContent = f.reaction || '';
+    if (end) end.hidden = true;
+    const saved = ifPilotSaved(P);
+    if (acts) {
+      acts.innerHTML =
+        '<button class="clay-btn clay-gold ifp-write' + (saved ? ' saved' : '') + '" type="button" data-ifp="write">내 생각 남기기' + (saved ? '<span class="ifp-saved-dot">✓ 기록됨</span>' : '') + '</button>' +
+        '<button class="clay-btn clay-sage" type="button" data-ifp="other">다른 길 보기</button>' +
+        '<button class="clay-btn clay-clay" type="button" data-ifp="scripture">성경 이야기 이어가기</button>';
+    }
+    return;
+  }
+  if (step === 'scripture') {
+    const scr = sc.scripture || {};
+    if (imagRow) imagRow.hidden = true;
+    if (outLabel) outLabel.hidden = true;
+    if (q) q.textContent = '📖 ' + (IFPILOT.scriptureKicker || '성경 이야기') + ' · ' + (scr.reference || '');
+    if (body) { body.hidden = false; body.textContent = scr.summary || ''; }
+    if (followEl) followEl.hidden = true;
+    if (reactEl) reactEl.hidden = true;
+    const note = (ifStageState && ifStageState.returnNote) || '';
+    if (end) { const line = note || scr.bridge || ''; end.hidden = !line; end.textContent = line; }
+    if (acts) {
+      const doneTxt = P.source === 'choice' ? '← 갈림길로 돌아가기' : '성경 이야기로 돌아가기 →';
+      acts.innerHTML =
+        '<button class="clay-btn clay-gold" type="button" data-ifp="finish">' + doneTxt + '</button>' +
+        '<button class="ifs-back-link" type="button" data-ifp="other">← 다른 길 보기</button>';
+    }
+    return;
+  }
+}
+function openIfPilotStage(sceneId, branchId, opts) {
+  const sc = ifPilotScene(sceneId), br = ifPilotBranch(sceneId, branchId); if (!sc || !br) return;
+  const o = opts || {};
+  openIfStage({ id: br.id, q: '만약, ' + (sc.question || ''), text: ((br.outcome && br.outcome.subtitle) || ''), mood: ifPilotMood(br), source: o.source || 'store', chapter: o.chapter || sc.chapter || 0, endLabel: '', returnNote: '', pilot: { sceneId: sceneId, branchId: branchId, fromIfId: br.id } });
+}
+function openPjFromIfPilot() {
+  const P = ifPilot, o = ifStageState; if (!P) return;
+  const sc = ifPilotScene(P.sceneId), br = ifPilotBranch(P.sceneId, P.branchId); if (!sc || !br) return;
+  const f = (br.followups || []).find(function (x) { return x.id === P.followupId; }) || null;
+  const key = [P.sceneId, P.branchId, P.followupId || 'x'].join('|');
+  const existing = pjFind(key);
+  pjOpenModal({
+    mode: existing ? 'edit' : 'new', key: key,
+    chapter: sc.chapter | 0, chapterLabel: '창세기 ' + (sc.chapter | 0) + '장',
+    sceneId: P.sceneId, sceneTitle: sc.title || '',
+    ifId: P.branchId, label: br.label || '',
+    followupId: P.followupId || '', followupLabel: f ? f.label : '',
+    prompt: (sc.reflection && sc.reflection.prompt) || IFPILOT.journalPrompt || '그때 무엇이 가장 마음에 걸렸을까?',
+    returnTo: 'ifstage'
+  });
+}
+function onIfPilotAction(act, data) {
+  const P = ifPilot, o = ifStageState; if (!P || !o) return;
+  if (act === 'follow') { renderIfPilotStep('reaction', data && data.id); sfx('pluck'); return; }
+  if (act === 'other') {
+    if (P.source === 'choice') {
+      ifStageClose();
+      if (G.phase === 'scene') { G.cardOpen = true; _cardKey = ''; renderAll(); applySceneFocus(); scheduleDockLayout(); }
+      return;
+    }
+    renderIfPilotStep('outcome'); sfx('page'); return;
+  }
+  if (act === 'write') { openPjFromIfPilot(); return; }
+  if (act === 'scripture') { renderIfPilotStep('scripture'); sfx('page'); return; }
+  if (act === 'finish') {
+    if (P.source === 'choice') {
+      const ch = curChapter(); const ifId = P.fromIfId || P.branchId;
+      if (ifId && !G.journal.some(function (j) { return j.kind === 'if' && j.ifId === ifId; })) { G.journal.push({ kind: 'if', ch: ch ? ch.id : '', scene: G.scene, title: '만약의 장면', choice: o.q || '', result: o.text || '', verse: '' }); saveAll(); updateBadges(); }
+      ifStageClose();
+      if (G.phase === 'scene') { G.cardOpen = true; _cardKey = ''; renderAll(); applySceneFocus(); scheduleDockLayout(); }
+      return;
+    }
+    const chNo = o.chapter || ifStoreCh || 1; ifStageClose(); openIfStore(chNo); return;
+  }
+  if (act === 'back') { onIfStageBtn('back'); return; }
+  if (act === 'store') { onIfStageBtn('store'); return; }
+}
+/* IF 배지(#ifStage .ifs-badge)를 상단 좌측 칩(#hud) · 우측 아이콘(#hudBtns)과 겹치지 않는 자리에 놓는다 (360·390·844·1024·1280 모두 0px 겹침) */
+function placeIfBadge() {
+  const st = $('#ifStage'); if (!st || st.hidden) return;
+  const badge = st.querySelector('.ifs-badge'); if (!badge) return;
+  badge.style.left = ''; badge.style.top = ''; badge.style.transform = '';
+  const sw = localRect(stageWrap);
+  const br = localRect(badge);
+  if (!br.width || !br.height) return;
+  const gap = 4;
+  const obs = [];
+  const add = function (el) { if (!el || !el.getClientRects || !el.getClientRects().length) return; const r = localRect(el); if (r.width > 0 && r.height > 0) obs.push(r); };
+  $$('#hud .chap-badge, #hud .step-pill, #hud .stat, #hudBtns .icon-btn').forEach(add);
+  const hit = function (r) { return obs.some(function (o) { return Math.min(r.right, o.right) - Math.max(r.left, o.left) > -gap && Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top) > -gap; }); };
+  const w = br.width, h = br.height;
+  const cx = sw.left + (sw.width - w) / 2;
+  let y = sw.top + 14;
+  let r = { left: cx, right: cx + w, top: y, bottom: y + h };
+  if (!hit(r)) return;                      /* 기본: 상단 가운데 (CSS 기본값) */
+  /* 상단 칩·버튼 줄 바로 아래, 가운데 정렬 */
+  let bottomMax = sw.top + 6;
+  obs.forEach(function (o) { if (o.top < sw.top + 96) bottomMax = Math.max(bottomMax, o.bottom); });
+  y = bottomMax + 8;
+  r = { left: cx, right: cx + w, top: y, bottom: y + h };
+  let guard = 0;
+  while (hit(r) && guard++ < 14) { y += 8; r = { left: cx, right: cx + w, top: y, bottom: y + h }; }
+  badge.style.left = Math.round(cx - sw.left) + 'px';
+  badge.style.top = Math.round(y - sw.top) + 'px';
+  badge.style.transform = 'none';
 }
 /* ---------- 핵심 순간 3초의 고요한 쉼표 + 장 끝 이어지는 약속 한 줄 ---------- */
 const QP_LINES = {
@@ -4465,6 +4968,7 @@ function onPanelClick(e) {
   if (choicesPending() && e.target.closest('#panelScroll .p-text, #panelScroll .p-title')) { revealSceneChoices(); return; }   /* 질문을 탭하면 선택지가 즉시 나타난다 */
   const chBtn = e.target.closest('[data-choice]'); if (chBtn) { if (choicesPending()) { revealSceneChoices(); return; } choose(chBtn.dataset.choice); return; }
   const useBtn = e.target.closest('[data-use]'); if (useBtn) { useItem(useBtn.dataset.use); return; }
+  const pjBtn = e.target.closest('[data-pj]'); if (pjBtn) { pjModalAction(pjBtn.dataset.pj, pjBtn); return; }
   const actEl = e.target.closest('[data-act]'); if (!actEl) return;
   const act = actEl.dataset.act;
   switch (act) {
@@ -4500,6 +5004,13 @@ function onStageClick(e) {
   if (edenChoiceAction) return;
   if (e.target.closest('#chVerse')) { finishChapterOutro(true); return; }
   if (e.target.closest('#btnDubReplay')) return;
+  /* 제1장 0-3: 클레이 동물을 탭하면 고개를 갸웃하며 반응한다 */
+  const esA = e.target.closest('#edenScene .es-animal');
+  if (esA) { if (G.ch === 0 && G.scene === 3) { edenAnimalReact(esA); sfx('pluck'); } return; }
+  if (e.target.closest('#edenScene')) return;
+  /* IF 확장 파일럿(2단 후속 선택 · 내 생각 남기기 · 성경 이야기 이어가기) */
+  const ifpEl = e.target.closest('#ifStage [data-ifp]');
+  if (ifpEl) { onIfPilotAction(ifpEl.dataset.ifp, ifpEl.dataset); return; }
   const ifm = e.target.closest('#ifMemory [data-ifmem]');
   if (ifm) {
     const a = ifm.dataset.ifmem;
@@ -4637,6 +5148,14 @@ function bind() {
   btnNextSpot.addEventListener('click', nextSpot);
   if (btnAuto) btnAuto.addEventListener('click', toggleAuto);
   if (btnQuest) btnQuest.addEventListener('click', () => { if (questCard.hidden) openQuestCard(); else closeQuestCard(); });
+  if (journalModal) journalModal.addEventListener('click', function (e) {
+    if (e.target === journalModal) { closePersonalJournal(); return; }
+    const b = e.target.closest('[data-pj]'); if (b) pjModalAction(b.dataset.pj, b);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && journalModal && !journalModal.hidden) { e.stopImmediatePropagation(); e.preventDefault(); closePersonalJournal(); }
+  }, true);
+  if (document.fonts && document.fonts.ready && document.fonts.ready.then) { try { document.fonts.ready.then(function () { placeIfBadge(); }); } catch (e) {} }
   ifModal.addEventListener('click', e => {
     if (e.target === ifModal || e.target.closest('[data-if-close]')) { closeIf(); return; }
     const chBtn = e.target.closest('[data-ifch]');
@@ -4648,7 +5167,13 @@ function bind() {
       const id = sbtn.dataset.ifstageShow, chNo = +sbtn.dataset.ifCh;
       const chd = IFSTORE_CH.find(function (c) { return c.chapter === chNo; });
       const it = chd && (chd.if_choices || []).find(function (x) { return x.id === id; });
-      if (it) { closeIf(); openIfStage({ id: id, q: '만약, ' + it.question, text: it.outcome, mood: ifMoodFor(id, (it.question || '') + ' ' + (it.outcome || '')), source: 'store', chapter: chNo }); sfx('bell'); }
+      if (it) {
+        const pm = ifPilotStoreBranch(id);
+        closeIf();
+        if (pm) openIfPilotStage(pm.sceneId, pm.branchId, { source: 'store', chapter: chNo });
+        else openIfStage({ id: id, q: '만약, ' + it.question, text: it.outcome, mood: ifMoodFor(id, (it.question || '') + ' ' + (it.outcome || '')), source: 'store', chapter: chNo });
+        sfx('bell');
+      }
       return;
     }
   });
@@ -4656,7 +5181,7 @@ function bind() {
   document.addEventListener('keydown', onKeyDown);
   document.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', () => keys.clear());
-  window.addEventListener('resize', () => requestAnimationFrame(function () { syncRotate(); measureDock(); scheduleDockLayout(); }));
+  window.addEventListener('resize', () => requestAnimationFrame(function () { syncRotate(); measureDock(); scheduleDockLayout(); placeIfBadge(); }));
   if (window.ResizeObserver) {
     try { const ro = new ResizeObserver(function () { if (dockMode()) scheduleDockLayout(); }); const pn = $('#panel'); if (pn) ro.observe(pn); } catch (e) {}
   }
@@ -4710,7 +5235,7 @@ window.__clay = {
   sfx: function (k) { sfx(k); return String(k); },
   audioCtx: function () { const c = ac(); return c ? c.state : 'none'; },
   goto: function (ch, scene, phase) { if (typeof ch === 'number') { G.ch = clamp(ch, 0, CHAPTERS.length - 1); G.scene = clamp(scene | 0, 0, curChapter().scenes.length - 1); } G.phase = phase || 'scene'; G.tab = 'story'; renderAll(); if (G.phase === 'scene') sceneCues(); },
-  openIf: function (id) { openIf(id); }, openIfBook: function () { openIfBook(); }, openIfStore: function (ch) { openIfStore(ch); return { open: !ifModal.hidden && ifStoreOpen, chapter: ifStoreCh }; },
+  openIf: function (id) { openIf(id); }, openIfBook: function () { openIfBook(); }, closeIf: function () { closeIf(); }, openIfStore: function (ch) { openIfStore(ch); return { open: !ifModal.hidden && ifStoreOpen, chapter: ifStoreCh }; },
   ifStore: function () { const cards = ifModal.querySelectorAll('.ifs-card'); return { open: !ifModal.hidden && ifStoreOpen, chapter: ifStoreCh, chapters: IFSTORE_CH.length, total: IFSTORE_TOTAL, cards: cards.length, sheetTitle: (ifModal.querySelector('.if-title') ? ifModal.querySelector('.if-title').textContent : ''), firstQuestion: cards.length ? cards[0].querySelector('.ifs-q').textContent : '', hasBible: !!ifModal.querySelector('.ifs-bible'), hasCompare: !!ifModal.querySelector('.ifs-compare-box') }; },
   card: function () { const p = $('#panel'), sc = $('#cardScrim'), ex = $('#btnExpand'); const cw = $('#choices'); const pr = p ? p.getBoundingClientRect() : null; const sr = stageWrap ? stageWrap.getBoundingClientRect() : null; const vh = innerHeight || 1; return { open: G.cardOpen, shown: app.dataset.card === '1', collapsed: app.dataset.collapsed === '1', mode: app.dataset.cardmode || '', scrim: !!sc && !sc.hidden, panelVisible: !!(p && p.getClientRects().length), expandVisible: !!(ex && ex.getClientRects().length), width: pr ? Math.round(pr.width) : 0, height: pr ? Math.round(pr.height) : 0, rect: pr ? { left: Math.round(pr.left), top: Math.round(pr.top), right: Math.round(pr.right), bottom: Math.round(pr.bottom), w: Math.round(pr.width), h: Math.round(pr.height), hPct: Math.round(pr.height / vh * 1000) / 10 } : null, stage: sr ? { top: Math.round(sr.top), h: Math.round(sr.height), hPct: Math.round(sr.height / vh * 1000) / 10 } : null, dockH: G._dockH || 0, dockHead: (function () { const t = $('#dockTitle'), w = $('#dockWho'); return { title: t ? t.textContent : '', who: w ? w.textContent : '' }; })(), spotPillVisible: !!(spotPill && !spotPill.hidden && spotPill.getClientRects().length), hasChoice: !!document.querySelector('#panel [data-choice]'), choicesPending: !!(cw && cw.classList.contains('pending')), choicesOpacity: cw ? +getComputedStyle(cw).opacity : null, choicesRevealMs: choicesRevealMs, choicesCount: cw ? cw.querySelectorAll('[data-choice]').length : 0, hasAdvance: !!document.querySelector('#panelScroll #btnAdvance'), tab: G.tab }; },
   dock: function () { const p = $('#panel'), sr = stageWrap.getBoundingClientRect(); const pr = p && p.getClientRects().length ? p.getBoundingClientRect() : null; const vh = innerHeight || 1; const hd = $('#hud'); const hr = hd ? hd.getBoundingClientRect() : null; const fl = floatsEl ? floatsEl.getBoundingClientRect() : null; return { mode: app.dataset.cardmode || '', open: app.dataset.card === '1', dockH: G._dockH || 0, panel: pr ? { top: Math.round(pr.top), h: Math.round(pr.height), hPct: Math.round(pr.height / vh * 1000) / 10, wPct: Math.round(pr.width / (innerWidth || 1) * 1000) / 10 } : null, stage: { top: Math.round(sr.top), h: Math.round(sr.height), hPct: Math.round(sr.height / vh * 1000) / 10 }, scrim: app.dataset.scrim === '1', spotPill: !!(spotPill && !spotPill.hidden && spotPill.getClientRects().length), toastTop: toastEl ? getComputedStyle(toastEl).bottom : '', floats: { top: fl ? Math.round(fl.top) : null, hudBottom: hr ? Math.round(hr.bottom) : null, overlapHud: !!(fl && hr && fl.top < hr.bottom - 1 && fl.height > 0) }, unlocked: proUnlocked }; },
@@ -4809,6 +5334,49 @@ window.__clay = {
       hasMemories: !!(ps && ps.querySelector('#cpMemories')), memCount: ps ? ps.querySelectorAll('#cpMemories .cp-mem').length : 0,
       openEnding: (ps && ps.querySelector('#cpOpenEnding')) ? ps.querySelector('#cpOpenEnding').textContent : '',
       buttons: btns, panelText: ps ? ps.innerText.replace(/\s+/g, ' ').trim().slice(0, 900) : '' };
+  },
+  edenScene: function () {
+    const bg = $('#edenBg'), img = $('#edenBgImg'), scn = $('#edenScene');
+    const vis = function (el) { return !!(el && !el.hidden && el.getClientRects().length && getComputedStyle(el).display !== 'none' && +getComputedStyle(el).opacity > 0.05); };
+    const rect = function (el) { const r = localRect(el); return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) }; };
+    const out = { clearing: edenClearingOn(), bgOn: !!(bg && bg.classList.contains('on')), bgSrc: img ? (img.getAttribute('src') || '') : '', bgGaze: !!(bg && bg.classList.contains('gaze')),
+      sceneHidden: !scn || scn.hidden, show: scn ? (scn.dataset.show || '') : '', phase: scn ? (scn.dataset.phase || '') : '', serpent: scn ? (scn.dataset.serpent || '') : '', hand: scn ? (scn.dataset.hand || '') : '',
+      gaze: !!(scn && scn.classList.contains('gaze')), natureHidden: (function () { const n = $('#edenNature'); return !n || getComputedStyle(n).display === 'none'; })(),
+      eveName: (function () { const n = $('#esEveName'); return { text: n ? n.textContent : '', visible: vis(n), rect: vis(n) ? rect(n) : null }; })(), el: {} };
+    [['esDeer', 'deer'], ['esSheep', 'sheep'], ['esBird', 'bird'], ['esEveCalm', 'eveCalm'], ['esEveCurious', 'eveCurious'], ['esEveSorrow', 'eveSorrow'], ['esSerpentHide', 'serpentHide'], ['esSerpentDown', 'serpentDown'], ['esHandRest', 'handRest'], ['esHandReach', 'handReach']].forEach(function (p) {
+      const el = $('#' + p[0]); out.el[p[1]] = { visible: vis(el) && !!scn && !scn.hidden, rect: (el && el.getClientRects().length) ? rect(el) : null, react: !!(el && el.classList.contains('react')), src: el ? (el.getAttribute('src') || '') : '' };
+    });
+    return out;
+  },
+  ifPilot: function () {
+    const st = $('#ifStage');
+    const txt = function (sel) { const e = document.querySelector(sel); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; };
+    return { open: !!(st && !st.hidden), step: (ifPilot && ifPilot.step) || '', sceneId: ifPilot ? ifPilot.sceneId : '', branchId: ifPilot ? ifPilot.branchId : '', followupId: ifPilot ? ifPilot.followupId : '', source: ifPilot ? ifPilot.source : '',
+      imagVisible: (function () { const e = $('#ifStageImag'); return !!(e && !e.hidden && e.getClientRects().length); })(), imagText: txt('#ifStageImag'),
+      q: txt('#ifStageQ'), story: txt('#ifStageStory'), outcomeLabel: txt('#ifStageOutcomeLabel'),
+      followPrompt: txt('#ifStageFollowPrompt'), followVisible: (function () { const e = $('#ifStageFollow'); return !!(e && !e.hidden && e.getClientRects().length); })(),
+      followBtns: Array.from(document.querySelectorAll('#ifStageFollowBtns button')).map(function (b) { return { id: b.dataset.id, text: b.innerText.replace(/\s+/g, ' ').trim() }; }),
+      reactVisible: (function () { const e = $('#ifStageReact'); return !!(e && !e.hidden && e.getClientRects().length); })(), reactKicker: txt('#ifStageReactKicker'), reactText: txt('#ifStageReactText'),
+      end: (function () { const e = $('#ifStageEnd'); return (e && !e.hidden) ? e.textContent : ''; })(),
+      actions: Array.from(document.querySelectorAll('#ifStageActions button')).map(function (b) { return { act: b.dataset.ifp || b.dataset.ifstage || '', text: b.innerText.replace(/\s+/g, ' ').trim() }; }) };
+  },
+  badge: function () {
+    const st = $('#ifStage'); const b = st ? st.querySelector('.ifs-badge') : null;
+    if (!b || !b.getClientRects().length) return null;
+    const br = localRect(b); const out = { rect: { l: Math.round(br.left), t: Math.round(br.top), r: Math.round(br.right), b: Math.round(br.bottom) }, overlaps: [] };
+    $$('#hud .chap-badge, #hud .step-pill, #hud .stat, #hudBtns .icon-btn').forEach(function (el) {
+      if (!el.getClientRects().length) return; const r = localRect(el);
+      const ox = Math.min(br.right, r.right) - Math.max(br.left, r.left), oy = Math.min(br.bottom, r.bottom) - Math.max(br.top, r.top);
+      if (ox > 0 && oy > 0) out.overlaps.push({ id: el.id || el.className, ox: Math.round(ox), oy: Math.round(oy) });
+    });
+    return out;
+  },
+  pj: function () {
+    const m = journalModal;
+    return { key: pjKey(), stored: pjAll(), modalOpen: !!(m && !m.hidden), mode: pjState ? pjState.mode : '', returnTo: pjState ? pjState.returnTo : '',
+      modalText: m && !m.hidden ? m.innerText.replace(/\s+/g, ' ').trim().slice(0, 700) : '', journalEntries: $$('#panelScroll .pj-entry').length,
+      recallPill: (function () { const e = $('#pjRecallPill'); return { present: !!e, visible: !!(e && e.getClientRects().length), text: e ? e.innerText.trim() : '' }; })(),
+      atGenesis37: atGenesis37() };
   }
 };
 

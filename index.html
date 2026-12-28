@@ -78,6 +78,21 @@
     </div>
 
     <img id="edenEye" src="bg/eden_eye_level.webp" alt="" draggable="false" decoding="async" hidden>
+    <!-- Stage 2 P0 클레이 자산: 선악과 나무 빈터 배경(0-2 · 0-5 · 0-6 · 0-7) + 동물 3종 · 여자 3표정 · 뱀 2자세 · 여자 손 2종 -->
+    <div id="edenBg" aria-hidden="true" data-on="0"><img id="edenBgImg" alt="" draggable="false" decoding="async" src="bg/eden_tree_clearing.webp"></div>
+    <div id="edenScene" aria-hidden="true" hidden data-show="">
+      <img class="es-animal es-deer" id="esDeer" src="img/eden_deer.webp" alt="" draggable="false" decoding="async">
+      <img class="es-animal es-sheep" id="esSheep" src="img/eden_sheep.webp" alt="" draggable="false" decoding="async">
+      <img class="es-animal es-bird" id="esBird" src="img/eden_bird.webp" alt="" draggable="false" decoding="async">
+      <img class="es-eve" id="esEveCalm" src="img/eve_close_calm.webp" alt="" draggable="false" decoding="async">
+      <img class="es-eve" id="esEveCurious" src="img/eve_close_curious.webp" alt="" draggable="false" decoding="async">
+      <img class="es-eve" id="esEveSorrow" src="img/eve_close_sorrow.webp" alt="" draggable="false" decoding="async">
+      <span class="es-eve-name" id="esEveName">여자</span>
+      <img class="es-serpent" id="esSerpentHide" src="img/eden_serpent_hide.webp" alt="" draggable="false" decoding="async">
+      <img class="es-serpent" id="esSerpentDown" src="img/eden_serpent_down.webp" alt="" draggable="false" decoding="async">
+      <img class="es-hand" id="esHandRest" src="img/eve_hand_rest.webp" alt="" draggable="false" decoding="async">
+      <img class="es-hand" id="esHandReach" src="img/eve_hand_reach.webp" alt="" draggable="false" decoding="async">
+    </div>
     <div id="edenNature" aria-hidden="true"><i></i></div>
     <div id="edenChoiceScene" hidden>
       <div class="ec-landscape" aria-hidden="true"></div>
@@ -171,8 +186,17 @@
       <div class="ifs-badge"><span aria-hidden="true">⚡</span> 만약의 장면 <em>IF</em></div>
       <div class="ifs-caption">
         <p class="ifs-q" id="ifStageQ"></p>
-        <p class="ifs-outcome-label">만약의 결과</p>
+        <div class="ifs-imag-row" id="ifStageImag" hidden><span class="ifs-imag-badge">✦ 상상 이야기</span><span class="ifs-imag-note">성경 본문이 아닌, 만약의 이야기예요</span></div>
+        <p class="ifs-outcome-label" id="ifStageOutcomeLabel">만약의 결과</p>
         <p class="ifs-story" id="ifStageStory"></p>
+        <div class="ifp-follow" id="ifStageFollow" hidden>
+          <p class="ifp-follow-prompt" id="ifStageFollowPrompt"></p>
+          <div class="ifp-follow-btns" id="ifStageFollowBtns"></div>
+        </div>
+        <div class="ifp-react" id="ifStageReact" hidden>
+          <p class="ifp-react-kicker" id="ifStageReactKicker"></p>
+          <p class="ifp-react-text" id="ifStageReactText"></p>
+        </div>
         <p class="ifs-end" id="ifStageEnd" hidden></p>
         <div class="ifs-actions" id="ifStageActions"></div>
       </div>
@@ -234,6 +258,7 @@
   </div>
 
   <div id="ifModal" role="dialog" aria-modal="true" aria-label="IF 저장소 · 이런 선택을 했을 때 마주한 결말" hidden></div>
+  <div id="journalModal" role="dialog" aria-modal="true" aria-label="나의 기록장" hidden></div>
 
   <div id="menuPop" role="menu" hidden>
     <button class="menu-item" type="button" data-menu="explore"><span>장면 자유 탐험</span><small>서막 + 11장</small></button>
@@ -258,6 +283,7 @@
 <!-- future books: <script src="data/exodus.js"></script> -->
 <script src="data/if_catalog.js"></script>
 <script src="data/if_store.js"></script>
+<script src="data/if_expansion_pilot.js"></script>
 <script src="data/stage_cues.js"></script>
 <script src="data/chapter_closure.js"></script>
 <script src="data/stage_direction.js"></script>
