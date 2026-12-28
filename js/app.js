@@ -2910,11 +2910,24 @@ function applyChoiceReaction(c, ci) {
 /* ============================================================
    flow
    ============================================================ */
+/* hotfix1: 오프닝(흑암) 시작 전 — 에덴 레이어(빈터·나뭇잎·눈높이·연출 컷)와 영상 시각을 즉시 초기화한다 */
+function resetOpeningStage() {
+  clearEdenChoiceAction();
+  if (edenEye) edenEye.hidden = true;
+  const bg = $('#edenBg'); if (bg) { bg.classList.remove('on', 'gaze'); bg.dataset.on = '0'; bg.dataset.art = ''; }
+  ['#edenBgA', '#edenBgB'].forEach(function (s) { const im = $(s); if (im) im.classList.remove('on'); });
+  edenBgSrcCur = ''; edenSceneKey = '';
+  if (app.dataset.edenclearing !== '0') app.dataset.edenclearing = '0';
+  const pv = proVideoEl(); if (pv) { try { if (pv.currentTime) pv.currentTime = PRO_BEAT_TS[0] || 0; } catch (e) {} }
+  G.proBeat = 0; G._proFx = -1;
+}
 function newRunFlow() {
   closeMenu(); closePinCard(); closeNpcCard(); hideDivine();
   proUnlockVideo();                     /* 사용자 탭 제스처: 단일 <video> 재생 준비 */
   proSubReset();
-  G.phase = 'prologue'; G.proBeat = 0; G._proFx = -1; G.tab = 'story'; renderAll(); proBeatFx();
+  G.phase = 'prologue'; G.proBeat = 0; G._proFx = -1; G.tab = 'story';
+  resetOpeningStage();
+  renderAll(); proBeatFx();
   proUnlockVideo();
 }
 function startNewRun(trait, opts) {
@@ -3739,6 +3752,7 @@ function edenArtUrl(art) {
   return (app.dataset.layout === 'portrait') ? art.port : art.land;
 }
 function edenBgArtKey() {
+  if (G.phase === 'title' || G.phase === 'prologue' || G.phase === 'pick') return '';   /* hotfix1: 타이틀·오프닝(흑암)·피규어 선택에는 에덴 배경 없음 */
   if (!(G.ch === 0 && edenPovMode())) return '';
   if (G.phase === 'crisis') return '';
   if (G.scene === 4 && evePending()) return '';             /* 하와 창조 영상이 끝난 뒤에만 여자 일러스트 */
@@ -3779,17 +3793,26 @@ function syncEdenZoom() {
 }
 function syncEdenBg() {
   const bg = $('#edenBg'); if (!bg) return;
-  const key = edenBgArtKey();
+  const imgA = $('#edenBgA'), imgB = $('#edenBgB');
+  /* hotfix1: 타이틀·서막(흑암)·피규어 선택에서는 .55s 페이드 잔상도 없이 즉시 끈다 — 0-2 선악과 나무가 오프닝 흑암 위로 새어 나오지 않게 */
+  const hard = G.phase === 'title' || G.phase === 'prologue' || G.phase === 'pick';
+  const key = hard ? '' : edenBgArtKey();
   const art = edenBgArtForKey(key);
   const url = edenArtUrl(art);
-  const on = !!url;
+  const on = !!url && !hard;
   if (bg.classList.contains('on') !== on) bg.classList.toggle('on', on);
   bg.dataset.on = on ? '1' : '0';
   bg.dataset.art = key;
   const clearAttr = on ? '1' : '0';
   if (app.dataset.edenclearing !== clearAttr) app.dataset.edenclearing = clearAttr;
-  const imgA = $('#edenBgA'), imgB = $('#edenBgB');
   if (!imgA || !imgB) return;
+  if (hard) {
+    bg.classList.remove('gaze');
+    edenBgSrcCur = ''; edenSceneKey = '';
+    imgA.classList.remove('on'); imgB.classList.remove('on');
+    if (edenCut) clearEdenCut();
+    return;
+  }
   if (on && url !== edenBgSrcCur) {
     const nextEl = edenBgFlip ? imgA : imgB, curEl = edenBgFlip ? imgB : imgA;
     edenBgFlip = !edenBgFlip;
@@ -4312,6 +4335,7 @@ function startFromTitle() {
   proUnlockVideo();                     /* 첫 사용자 탭 제스처: 단일 <video> 재생 준비 */
   proSubReset();
   G.phase = 'prologue'; G.proBeat = 0; G._proFx = -1; G.tab = 'story';
+  resetOpeningStage();                  /* hotfix1: 오프닝 흑암 위로 에덴 장면(나무)이 남지 않게 초기화 */
   renderAll(); proBeatFx();
   proUnlockVideo();                     /* 1편 로드 직후 같은 제스처 안에서 재생 시작 */
   if (G.prefs.sound) syncBgm();
