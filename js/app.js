@@ -1318,7 +1318,7 @@ function npcFigTraits(defs) {
   }
   return out;
 }
-function figurinesAllowed() { return ['intro', 'scene', 'result', 'crisis', 'explore'].includes(G.phase); }
+function figurinesAllowed() { return ['intro', 'scene', 'result', 'crisis', 'explore'].includes(G.phase) && !edenPovMode(); }
 function viewNpcs(view) {
   const list = view.npcs || [];
   if (view.id === 'eden') {
@@ -1793,7 +1793,7 @@ function finishHelp(i, key) {
    divine voice
    ============================================================ */
 let divineTimer = 0, divineKey = '';
-function hideDivine() { divineKey = ''; clearTimeout(divineTimer); if (divine.hidden) return; divine.classList.remove('on'); setTimeout(() => { if (!divine.classList.contains('on')) divine.hidden = true; }, 420); }
+function hideDivine() { divineKey = ''; clearTimeout(divineTimer); if (divine.hidden) return; divine.classList.remove('on'); setTimeout(() => { if (!divine.classList.contains('on')) { divine.hidden = true; divine.classList.remove('word'); } }, 420); }
 function showDivine(d, key) {
   if (!d) return; divineKey = key || '';
   divSay.textContent = '“' + d.say + '”'; divRef.textContent = d.ref || '';
@@ -1802,16 +1802,107 @@ function showDivine(d, key) {
   divineTimer = setTimeout(() => { divine.classList.remove('on'); setTimeout(() => { if (!divine.classList.contains('on')) divine.hidden = true; }, 900); }, 4600);
   sndDuck(true, 4200); setTimeout(() => sfx('divine'), 120);
 }
+/* ============================================================
+   하나님의 말씀 자막 시퀀스 (에덴 0-2 창 2:16–17 · 0-7 창 3:9)
+   BGM 0.4초 페이드다운 → 정적 1.2초 → 금빛 명조 말씀 자막(구절마다 한 줄, 머리말)
+   → 5초 이상 머묾(선택 더빙 슬롯이 있으면 그 길이만큼) → 정적 1.5초 → 선택지
+   · 선택 더빙 슬롯(11_god_command.mp3 · 12_god_where.mp3)은 아직 파일이 없다.
+     OPTIONAL_DUBS 에 등록된 슬롯만 요청하므로 없는 파일을 건드리지 않는다 (404/콘솔 오류 0).
+   ============================================================ */
+const OPTIONAL_DUBS = {};      /* 파일이 저장소에 들어오면 여기에 등록: { god_command: '11_god_command.mp3', god_where: '12_god_where.mp3' } */
+const GOD_WORD_PAUSE_IN = 1200, GOD_WORD_HOLD_MIN = 5200, GOD_WORD_PAUSE_OUT = 1500;
+let godWordKey = '', godWordTimers = [];
+function godWordBusy() { return godWordKey !== ''; }
+function godWordSlotUrl(slot) { const f = slot && OPTIONAL_DUBS[slot]; return f ? (DUB_DIR + f) : ''; }
+function godWordLater(fn, ms) { const id = setTimeout(fn, ms); godWordTimers.push(id); return id; }
+function clearGodWordTimers() { while (godWordTimers.length) clearTimeout(godWordTimers.pop()); }
+function abortGodWord() {
+  clearGodWordTimers();
+  godWordKey = '';
+  if (app.dataset.godword) delete app.dataset.godword;
+  divine.classList.remove('word');
+  hideDivine();
+  if (snd.duck && !voice.playing) sndDuck(false);
+}
+function showDivineWord(d, holdMs, done) {
+  divRef.textContent = d.header || ('여호와 하나님의 말씀 · ' + (d.ref || ''));
+  const lines = (d.lines && d.lines.length) ? d.lines : [d.say || ''];
+  divSay.innerHTML = lines.map(function (t) { return '<span class="dw-line">' + esc(t) + '</span>'; }).join('');
+  divine.hidden = false; divine.classList.add('word');
+  divine.classList.remove('on'); void divine.offsetWidth; divine.classList.add('on');
+  divine.setAttribute('aria-hidden', 'false');
+  setTimeout(function () { sfx('divine'); }, 120);
+  let finished = false;
+  const endNow = function () {
+    if (finished) return; finished = true;
+    divine.classList.remove('on');
+    setTimeout(function () { if (!divine.classList.contains('on')) { divine.hidden = true; divine.classList.remove('word'); } }, 560);
+    done();
+  };
+  const hold = Math.max(GOD_WORD_HOLD_MIN, (holdMs || 0));
+  const url = godWordSlotUrl(d.dub);
+  if (url) {
+    /* 선택 더빙 슬롯이 등록되어 있을 때만 재생 (지금은 비어 있어 요청 자체가 없다) */
+    try {
+      const a = new Audio(url); a.preload = 'auto';
+      a.addEventListener('ended', function () { godWordLater(endNow, 350); });
+      a.addEventListener('error', function () { /* 없거나 못 읽으면 자막만 유지 */ });
+      const pr = a.play(); if (pr && pr.catch) pr.catch(function () {});
+    } catch (e) {}
+  }
+  godWordLater(endNow, hold);
+}
+function startGodWord(d, key) {
+  if (!d || !d.word) return;
+  clearGodWordTimers();
+  godWordKey = key;
+  app.dataset.godword = '1';
+  const holdMs = Math.max(GOD_WORD_HOLD_MIN, d.hold || 0);
+  sndDuck(true, GOD_WORD_PAUSE_IN + holdMs + 560 + GOD_WORD_PAUSE_OUT + 400);   /* 배경음이 ~0.4초에 걸쳐 잔잔히 낮아진다 */
+  godWordLater(function () {
+    if (godWordKey !== key) return;
+    showDivineWord(d, holdMs, function () {
+      if (godWordKey !== key) return;
+      godWordLater(function () {
+        if (godWordKey !== key) return;
+        finishGodWord(key);
+      }, GOD_WORD_PAUSE_OUT);
+    });
+  }, GOD_WORD_PAUSE_IN);
+}
+function finishGodWord(key) {
+  if (godWordKey !== key) return;
+  clearGodWordTimers();
+  godWordKey = '';
+  if (app.dataset.godword) delete app.dataset.godword;
+  if (snd.duck) sndDuck(false);
+  if (G.phase === 'scene' && (G.ch + '-' + G.scene) === key) {
+    /* 말씀이 끝난 뒤에야 장면 카드(선택지)를 연다 — renderAll→sceneCues 가 목표 배너·동작을 이어서 보여 준다 */
+    G.cardOpen = true; _cardKey = ''; renderAll(); scheduleDockLayout();
+  }
+}
+function godWordPending() {
+  if (G.phase !== 'scene') return false;
+  const sc = curScene(); if (!sc || !sc.divine || !sc.divine.word) return false;
+  const k = (G.ch | 0) + '-' + (G.scene | 0);
+  return !_seenDivine[k];
+}
 function sceneCues() {
   if (G.phase !== 'scene') return;
   const ch = curChapter(), sc = ch.scenes[G.scene]; if (!sc) return; const k = G.ch + '-' + G.scene;
-  if (sc.divine && !_seenDivine[k]) { _seenDivine[k] = 1; setTimeout(() => { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === k) showDivine(sc.divine, 'c' + k); }, 520); }
+  const wordNow = !!(sc.divine && !_seenDivine[k] && sc.divine.word);
+  if (sc.divine && !_seenDivine[k]) {
+    _seenDivine[k] = 1;
+    if (sc.divine.word) startGodWord(sc.divine, k);
+    else setTimeout(() => { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === k) showDivine(sc.divine, 'c' + k); }, 520);
+  }
   if (sc.thud && !_seenCue['t' + k]) { _seenCue['t' + k] = 1; setTimeout(() => { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === k) sfx('thud'); }, 420); }
   if (sc.langChaos && !_seenCue['l' + k]) { _seenCue['l' + k] = 1; setTimeout(() => { if (G.phase === 'scene' && (G.ch + '-' + G.scene) === k) startLangChaos(); }, 560); }
   /* 57장면 연출 큐: 구도(pov/third/wide) · bg_cue · actor_action · one_time_monologue · objective_banner */
   const cq = cueForScene(G.ch, G.scene);
   const edenWake = (G.ch === 0 && G.scene === 0);
-  applySceneCue(cq, k, edenWake);
+  const wordHold = godWordBusy() && godWordKey === k;
+  applySceneCue(cq, k, edenWake || wordNow || wordHold);     /* 말씀 시퀀스 중에는 목표 배너·동작을 미뤄 말씀에 집중 */
   /* 장면 연출: 인물이 먼저 서 있지 않아도, 지문 속 동작을 배경·인물이 함께 연기 */
   if (edenWake) {
     if (!_seenCue['pov0']) { _seenCue['pov0'] = 1; startPovBeat(); }
@@ -2004,8 +2095,9 @@ function evePending() {
 }
 function finishEveBeat(silent) {
   const eb = $('#eveBeat'), ev = $('#eveVideo'), ea = $('#eveAnim');
-  clearTimeout(eveT); clearTimeout(eveT2); clearTimeout(eveFallbackT);
   if (!eb || eb.hidden) return;
+  if (!silent && eb.classList.contains('out')) return;   /* 8-1: 건너뛰기 2연타 — 닫기 타이머(eveT2)를 지우기 전에 되돌아간다 */
+  clearTimeout(eveT); clearTimeout(eveT2); clearTimeout(eveFallbackT);
   if (ev) { ev.dataset.on = '0'; try { ev.pause(); } catch (e) {} }
   if (voice.key === 'eve') voiceStop('eve-end');
   const wasDone = !!_seenCue['eve:done'];
@@ -2013,7 +2105,6 @@ function finishEveBeat(silent) {
   /* 하와는 창조 영상(또는 대체 애니메이션)이 끝난 이 순간부터 무대에 선다 */
   if (!wasDone && figurinesAllowed()) buildNpcs(false);
   if (silent) { eb.hidden = true; eb.classList.remove('open', 'out'); if (ev) ev.hidden = true; if (ea) ea.hidden = true; return; }
-  if (eb.classList.contains('out')) return;
   eb.classList.add('out');
   eveT2 = setTimeout(function () {
     eb.hidden = true; eb.classList.remove('open', 'out');
@@ -2826,6 +2917,7 @@ function startNewRun(trait, opts) {
   G.found = {}; G.npcs = []; G.tags = { kind: 0, bold: 0, faith: 0, wise: 0 }; G.picks = 0;
   G.ch = 0; G.scene = 0; G.pending = null; G.pendingDelta = null; G.completed = false; G.hasSave = true; G.snap = null;
   G.memories = []; G.afterglow = null; Object.keys(_seenCue).forEach(function (k) { if (k.indexOf('kd:') === 0) delete _seenCue[k]; });
+  Object.keys(_seenDivine).forEach(function (k) { delete _seenDivine[k]; });   /* 새 여정: 하나님의 말씀 자막을 다시 보여 준다 */
   try { localStorage.removeItem(LSK.memories); } catch (e) {}
   G.pickBack = null; choicesShownFor = ''; narrViewKey = '';   /* 새 여정: 서사 시점을 다시 1인칭부터 */
   if (t.start && ITEMS[t.start] && !G.items.includes(t.start)) G.items.push(t.start);
@@ -2886,6 +2978,7 @@ function startEdenChoiceAction(id, onDone) {
 }
 function choose(id) {
   if (G.phase !== 'scene' || G.tab !== 'story') return;
+  if (godWordBusy()) return;                 /* 하나님의 말씀 자막이 끝나기 전에는 선택지를 받지 않는다 */
   const c = getChoice(id); if (!c) return;
   if (c.ifId) { openIfBranchStage(c.ifId); return; }
   if (voice.key && voice.key.indexOf('key_') === 0) voiceStop('choice');
@@ -2981,6 +3074,10 @@ function resumeSaved() {
 function enterExplore(ch, back) {
   if (G.phase !== 'explore') G.exploreBack = back || G.phase || 'title';
   G.exploreCh = clamp(ch | 0, 0, VIEWS.length - 1); G.phase = 'explore'; G.tab = 'story';
+  narrViewKey = '';
+  /* 장면 자유 탐험은 피규어로 흙길을 걷는 3인칭 무대 — 1인칭으로 들어왔으면 3인칭으로 되돌린다 */
+  if (G.prefs.view === 'pov') { G.prefs.view = 'third'; savePrefs(); }
+  syncViewUI();
   closePinCard(); closeNpcCard(); closeMenu(); hideDivine(); renderAll();
 }
 function exitExplore() {
@@ -3104,7 +3201,8 @@ function sceneHTML() {
   let h = '<div class="p-kicker">' + esc(ch.num) + ' · ' + esc(ch.name) + ' <span style="color:var(--ink-mute);font-weight:500">— 장면 ' + (G.scene + 1) + '/' + ch.scenes.length + '</span></div>';
   h += cueBlockHTML();
   h += '<div class="p-title">' + esc(sc.title) + '</div>';
-  if (sc.divine) h += '<div class="mini-pill" style="margin-bottom:8px">🕊 “' + esc(sc.divine.say) + '” <b>' + esc(sc.divine.ref || '') + '</b></div>';
+  /* 하나님의 말씀 시퀀스(word: 0-2 · 0-7)는 무대의 금빛 자막으로 한 번만 보여 준다 — 카드 안 미니 배지로 중복하지 않는다 */
+  if (sc.divine && !sc.divine.word) h += '<div class="mini-pill" style="margin-bottom:8px">🕊 “' + esc(sc.divine.say) + '” <b>' + esc(sc.divine.ref || '') + '</b></div>';
   (sc.echoes || []).forEach(e => { if (G.flags[e.flag]) h += '<div class="echo-box"><b>앞선 선택이 떠올라요</b>' + esc(e.text) + '</div>'; });
   h += '<p class="p-text">' + esc(sc.text) + '</p>';
   if (G.ch === 0 && G.scene === 0) h += '<p class="p-first-action">첫 행동을 골라 보세요.</p>';
@@ -3265,9 +3363,9 @@ function renderStage() {
   const cine = (G.phase === 'prologue' || G.phase === 'title') ? '1' : '0';
   if (app.dataset.cinema !== cine) { app.dataset.cinema = cine; layout(); }   /* cinema mode: panel hidden, stage fills the screen */
   if (curViewId !== view.id) { curViewId = view.id; actor._placedFor = null; closePinCard(); closeNpcCard(); closeQuestCard(); npcBuiltFor = ''; cam.init = false; clearStageFocus(); if (auto.on) stopAuto(); }
-  if (G.phase !== 'scene' && G.phase !== 'prologue') hideDivine();
+  if (G.phase !== 'scene' && G.phase !== 'prologue') { if (godWordKey) abortGodWord(); hideDivine(); }
   const sk = G.ch + '-' + G.scene;
-  if (sceneKeyCur !== sk) { sceneKeyCur = sk; if (G.phase === 'scene') { hideDivine(); } if (voice.key && voice.key.indexOf('key_') === 0) voiceStop('scene-change'); resetSceneCue(); const qp0 = $('#quietPause'); if (qp0 && !qp0.hidden) { qp0.classList.remove('on'); qp0.hidden = true; } }
+  if (sceneKeyCur !== sk) { sceneKeyCur = sk; if (godWordKey) abortGodWord(); if (G.phase === 'scene') { hideDivine(); } if (voice.key && voice.key.indexOf('key_') === 0) voiceStop('scene-change'); resetSceneCue(); const qp0 = $('#quietPause'); if (qp0 && !qp0.hidden) { qp0.classList.remove('on'); qp0.hidden = true; } }
   if (G.phase !== 'scene') { resetSceneCue(); if (voice.key && voice.key.indexOf('key_') === 0) voiceStop('leave-scene'); }
   if (!(G.phase === 'scene' && G.ch === 0 && G.scene === 0)) stopSceneFx(true);
   if (!(G.phase === 'scene' && G.ch === 0 && G.scene === 4)) { const eb0 = $('#eveBeat'); if (eb0 && !eb0.hidden) finishEveBeat(true); hideSleepLid(true); }
@@ -3381,9 +3479,12 @@ function renderAll() {
     if (wakePending()) G.cardOpen = false;
     /* 하와 창조 장면은 영상(또는 WebP) 1회 재생 뒤에 카드를 연다 */
     if (evePending()) G.cardOpen = false;
+    /* 하나님의 말씀 시퀀스(0-2 · 0-7)는 말씀이 끝난 뒤에 카드(선택지)를 연다 */
+    if (godWordPending()) G.cardOpen = false;
   }
   if (edenChoiceAction) G.cardOpen = false;
-  syncNarrativeView();                      /* 장1 장면 0~3=1인칭 · 깊은 잠 이후=3인칭 (수동 선택은 유지) */
+  syncNarrativeView();                      /* 제1장 에덴(0~9)=항상 1인칭 · 장2부터는 수동 시점 유지 */
+  syncViewUI();                             /* data-edenpov(제1장 3인칭 UI 숨김) 반영 */
   syncCardChrome();
   app.dataset.quiet = edenQuiet() ? '1' : '0';
   renderStage(); renderHUD(); renderPanel(); updateSoundUI(); updateBadges(); syncBgm();
@@ -3409,6 +3510,7 @@ function toast(msg) {
 }
 function toggleTab(tab) {
   if (edenChoiceAction) return;
+  if (godWordBusy()) return;
   if (!['story', 'bag', 'journal'].includes(tab)) return;
   if (isCinemaPhase()) return;                     /* 시작 화면·서막에서는 카드 없음 */
   G.tab = (G.tab === tab) ? 'story' : tab;
@@ -3461,6 +3563,7 @@ function syncScrim() {
 }
 function setCard(open) {
   if (edenChoiceAction) return;
+  if (godWordBusy()) return;                  /* 말씀 시퀀스 중에는 카드를 열지 않는다 */
   if (isCinemaPhase()) { G.cardOpen = false; syncCardChrome(); return; }
   const wasOpen = !!G.cardOpen;
   G.cardOpen = !!open;
@@ -3481,8 +3584,13 @@ function currentObjective() {
   return (cue && cue.objective_banner) ? cue.objective_banner : '';
 }
 /* ---------- 👁 시점 전환 (1인칭 ↔ 3인칭) ---------- */
+/* 제1장 에덴(10장면, index 0~9)은 항상 1인칭(pov) — 바깥 3인칭은 오프닝 영상과 #eveBeat 덮개 안에서만.
+   장면 자유 탐험(explore)은 직접 흙길을 걷는 별도 모드라 제외한다. */
+function edenPovMode() {
+  return (G.ch | 0) === 0 && (G.phase === 'intro' || G.phase === 'scene' || G.phase === 'result' || G.phase === 'crisis');
+}
 function edenEyeVisible() {
-  return !!(edenEye && edenEye.complete && edenEye.naturalWidth && G.prefs.view === 'pov' && G.ch === 0 && G.scene < 4 && (G.phase === 'scene' || G.phase === 'result'));
+  return !!(edenEye && edenEye.complete && edenEye.naturalWidth && G.prefs.view === 'pov' && edenPovMode());
 }
 function syncEdenEye() {
   if (edenEye) edenEye.hidden = !edenEyeVisible();
@@ -3490,6 +3598,8 @@ function syncEdenEye() {
 function syncViewUI() {
   const pov = G.prefs.view === 'pov';
   app.dataset.view = pov ? 'pov' : 'third';
+  const ep = edenPovMode() ? '1' : '0';
+  if (app.dataset.edenpov !== ep) app.dataset.edenpov = ep;
   syncEdenEye();
   const bv = $('#btnView');
   if (bv) {
@@ -3501,28 +3611,27 @@ function syncViewUI() {
 }
 function toggleView() {
   if (edenChoiceAction) return;
+  if (edenPovMode()) return;                 /* 제1장은 항상 1인칭 — 👁 시점 전환은 제1장에서 숨겨 둔다 */
   if (isCinemaPhase()) { toast('여정을 시작하면 시점을 바꿀 수 있어요'); return; }
   G.prefs.view = G.prefs.view === 'pov' ? 'third' : 'pov';
   savePrefs(); syncViewUI(); syncSceneMedia(); layout(); sfx('page');
   const message = edenEyeVisible() ? '👁 아담의 눈으로 동산을 봅니다 · 이동하려면 3인칭으로 전환하세요' : G.prefs.view === 'pov' ? '👁 1인칭 시점 — 내 피규어를 숨기고 눈으로 걷습니다' : '👁 3인칭 시점 — 피규어와 함께 걷습니다';
   toast(message);
 }
-/* ---------- 서사 시점 (3차 패치): 아담이 혼자인 제1장 장면 0~3은 1인칭 에덴 시점을 기본 유지,
-   깊은 잠(장면 5, index 4)에서 눈을 감은 뒤 처음으로 3인칭(잠든 아담을 바깥에서) → 하와와 함께 3인칭 무대.
-   사용자가 👁 시점 전환으로 마음 누르면 그 구간에서는 수동 선택이 그대로 유지된다. ---------- */
+/* ---------- 서사 시점: 제1장 에덴(장면 0~9)은 항상 1인칭(pov) — 3인칭 지도·피규어·걷기는 제1장에서 숨긴다.
+   바깥 3인칭은 오프닝 영상과 #eveBeat 덮개 안에서만. 제1장을 마치고 제2장으로 가면 3인칭으로 자동 복귀. ---------- */
 let narrViewKey = '';
 function narrativeDesiredView() {
-  if (!(G.phase === 'scene' || G.phase === 'result' || G.phase === 'crisis')) return null;
-  if ((G.ch | 0) !== 0) return null;
-  if ((G.scene | 0) <= 3) return 'pov';                              /* 기상·동산을 맡기심·선악과 말씀·이름 짓기 — 아담 혼자 */
-  if ((G.scene | 0) === 4) return _seenCue['sleep:dark'] ? 'third' : 'pov';   /* 눈을 감은 어둠 속에서 3인칭으로 전환 */
+  if (!(G.phase === 'scene' || G.phase === 'result' || G.phase === 'crisis' || G.phase === 'intro')) return null;
+  if ((G.ch | 0) === 0) return 'pov';
+  if (narrViewKey && narrViewKey.indexOf('narr|0|') === 0) return 'third';   /* 제1장 → 제2장: 피규어와 걷는 3인칭으로 복귀 */
   return null;
 }
 function syncNarrativeView() {
   const want = narrativeDesiredView();
   if (!want) { narrViewKey = ''; return; }
   const key = 'narr|' + G.ch + '|' + want;
-  if (key === narrViewKey) return;            /* 같은 구간에서는 수동으로 바꾼 시점을 건드리지 않는다 */
+  if (key === narrViewKey) return;
   narrViewKey = key;
   if (G.prefs.view !== want) { G.prefs.view = want; savePrefs(); syncViewUI(); layout(); }
 }
@@ -3904,6 +4013,8 @@ const IF_STAGE_TEXT = {
   eden_no_fruit: '두 사람이 손을 잡고 돌아서자, 숲을 감싸던 낯선 속삭임이 잦아들었습니다. 닫히지 않은 동산의 문 너머로 아침 햇살이 길게 이어졌습니다.'
 };
 const IF_END_LABELS = { eden_no_fruit: '— 에덴의 평안한 이야기 끝 —' };
+/* 실제 성경과 어긋나는 충실한 IF — 결과를 보여 준 뒤 이 한 줄을 거쳐 선택지로 돌아간다(다음 장면으로 넘어가지 않음) */
+const IF_RETURN_NOTE = { eden_refuse_snake: '성경의 이야기에서는 열매를 먹었습니다' };
 const IF_GRACE_WORDS = ['평안','감사','용서','화해','나란히','따뜻','회복','사랑','함께','웃','축복','평화','쉼','안식','기쁨','손을 잡','길게 이어'];
 const IF_WARN_WORDS = ['경고','어긋','심판','멸망','죽','슬픔','외로','두려','어둠','교만','후회','눈물','상처','저주','무너','홍수','잃','그치지','불에','벼랑'];
 let ifStageState = null, ifStageEndT = 0;
@@ -3925,7 +4036,8 @@ function openIfStage(o) {
   const q = $('#ifStageQ'), body = $('#ifStageStory'), end = $('#ifStageEnd'), acts = $('#ifStageActions');
   if (q) q.textContent = o.q || '';
   if (body) body.textContent = o.text || '';
-  if (end) { end.hidden = !o.endLabel; end.textContent = o.endLabel || ''; }
+  const note = o.returnNote || '';
+  if (end) { end.hidden = !(o.endLabel || note); end.textContent = o.endLabel || note || ''; }
   const btns = [];
   const memPoint = !!(o.source === 'choice' && MEMORY_POINTS[o.id]);
   const lastScene = G.phase === 'scene' && G.scene === curChapter().scenes.length - 1;
@@ -3938,6 +4050,9 @@ function openIfStage(o) {
     } else if (o.endLabel) {
       btns.push('<button class="clay-btn clay-sage" type="button" data-ifstage="back">갈림길로 돌아가기</button>');
       btns.push('<button class="clay-btn clay-gold" type="button" data-ifstage="title">타이틀로</button>');
+    } else if (note) {
+      /* 0-5-2 — 충실한 선택의 IF 결과를 본 뒤에는 선택지(갈림길)로만 돌아간다 */
+      btns.push('<button class="clay-btn clay-sage" type="button" data-ifstage="back">← 갈림길로 돌아가기</button>');
     } else if (lastScene) {
       btns.push('<button class="clay-btn clay-gold" type="button" data-ifstage="next">갈림길로 돌아가기</button>');
       if (memPoint) btns.push('<button class="clay-btn clay-sage ifs-memory-open" type="button" data-ifstage="memory"><span aria-hidden="true">🌙</span> 마음 남기기 <small>(선택)</small></button>');
@@ -4010,7 +4125,7 @@ function openIfBranchStage(id) {
   if (G.cardOpen) { G.cardOpen = false; syncCardChrome(); } else updateKeyDubUI();
   if (!G.ifs.includes(id)) { G.ifs.push(id); saveAll(); updateBadges(); }
   const text = IF_STAGE_TEXT[id] || b.story || '';
-  openIfStage({ id: id, q: '만약, ' + (b.q || ''), text: text, mood: ifMoodFor(id, (b.q || '') + ' ' + text), source: 'choice', endLabel: IF_END_LABELS[id] || '' });
+  openIfStage({ id: id, q: '만약, ' + (b.q || ''), text: text, mood: ifMoodFor(id, (b.q || '') + ' ' + text), source: 'choice', endLabel: IF_END_LABELS[id] || '', returnNote: IF_RETURN_NOTE[id] || '' });
   sfx('bell');
 }
 function ifStageNext(o) {
@@ -4605,7 +4720,8 @@ window.__clay = {
   reactFor: function (ch, sc, ci) { const chd = CHAPTERS[clamp(ch | 0, 0, CHAPTERS.length - 1)]; const c = chd.scenes[clamp(sc | 0, 0, chd.scenes.length - 1)].choices[clamp(ci | 0, 0, 2)]; return reactForChoice(c, ci); },
   focusAt: function (ch, sc) { return focusForScene(ch, sc); },
   constraints: function () { const id = curView().id; const d = doorClamp(id, actor.x, actor.y); const t = trunkClamp(id, actor.x, actor.y); return { id: id, x: actor.x, y: actor.y, doorHit: !!d.hit, trunkHit: !!t.hit }; },
-  viewMode: function () { return { mode: app.dataset.view || 'third', pov: G.prefs.view === 'pov', btn: !!btnView && !!btnView.getClientRects().length, btnText: btnView ? btnView.innerText.replace(/\s+/g, ' ').trim() : '', actorOpacity: actorEl ? +getComputedStyle(actorEl).opacity : null, zoom: cam.s }; },
+  viewMode: function () { return { mode: app.dataset.view || 'third', pov: G.prefs.view === 'pov', btn: !!btnView && !!btnView.getClientRects().length, btnText: btnView ? btnView.innerText.replace(/\s+/g, ' ').trim() : '', actorOpacity: actorEl ? +getComputedStyle(actorEl).opacity : null, zoom: cam.s, edenpov: app.dataset.edenpov === '1', eye: edenEyeVisible() }; },
+  godWord: function () { const d = $('#divine'); return { busy: godWordBusy(), key: godWordKey || '', attr: app.dataset.godword || '', visible: !!(d && !d.hidden && d.getClientRects().length), on: !!(d && d.classList.contains('on')), word: !!(d && d.classList.contains('word')), header: divRef ? divRef.textContent : '', say: divSay ? divSay.innerText.replace(/\s+/g, ' ').trim() : '', lines: Array.from(document.querySelectorAll('#divSay .dw-line')).map(function (e) { return e.textContent; }), card: !!G.cardOpen, optionalDubs: Object.keys(OPTIONAL_DUBS) }; },
   explore: function (i, back) { enterExplore(i | 0, back || 'title'); },
   checkpoint: function () { finishGenesis(); },
   future: function () { return { enabled: !!(FUTURE_ENDINGS && FUTURE_ENDINGS.enabled), scenes: Object.keys((FUTURE_ENDINGS && FUTURE_ENDINGS.scenes) || {}), bg: ['heaven.webp', 'hell.webp'] }; },

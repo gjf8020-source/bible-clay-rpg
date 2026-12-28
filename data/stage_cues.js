@@ -22,7 +22,7 @@ window.CLAY_CUES = {
    "camera_mode": "third",
    "bg_cue": "day",
    "actor_action": "흙을 고르고 나무를 올려다보다 한 나무 앞에서 멈춘다",
-   "one_time_monologue": "모두 누려도 되지만, 저 나무의 열매만은 아니다.",
+   "one_time_monologue": "이 동산을 돌보라 하셨다.",
    "objective_banner": "동산을 돌보고 금지된 나무를 기억하자",
    "no": 2
   },
@@ -638,7 +638,7 @@ window.CLAY_CUES = {
    "camera_mode": "third",
    "bg_cue": "day",
    "actor_action": "동산 한가운데 나무 앞에 멈춰 서서 그 열매를 오래 올려다본다",
-   "one_time_monologue": "모두 내 것이라 하셨지만, 저 열매만은 손대지 말라 하셨다.",
+   "one_time_monologue": "",
    "objective_banner": "금지된 나무의 말씀을 마음에 새기자",
    "no": 58
   },

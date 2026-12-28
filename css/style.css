@@ -708,10 +708,12 @@ img{-webkit-user-drag:none}
 #edenNature{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
 #edenEye[hidden] + #edenNature{display:none}
 #edenNature::before{content:"";position:absolute;inset:0;background:url(../bg/eden_eye_level.webp) center/cover;mask-image:radial-gradient(ellipse 15% 12% at 17% 12%,#000 25%,transparent 85%),radial-gradient(ellipse 19% 13% at 81% 10%,#000 28%,transparent 87%);transform-origin:50% 30%;animation:edenLeavesSway 6s ease-in-out infinite alternate}
-#edenNature::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(97deg,transparent 0 11px,rgba(214,253,250,.65) 13px,transparent 17px),repeating-linear-gradient(172deg,transparent 0 13px,rgba(234,255,247,.8) 15px,transparent 20px);background-size:108px 58px,120px 28px;mask-image:radial-gradient(ellipse 9% 19% at 96% 68%,#000 20%,transparent 90%);mix-blend-mode:screen;opacity:.37;animation:edenFallFlow .85s linear infinite}
-#edenNature i{position:absolute;right:0;bottom:10%;width:23%;height:8%;border-radius:50%;background:repeating-radial-gradient(ellipse at 73% 27%,transparent 0 13px,rgba(229,255,248,.55) 14px,transparent 17px);mask-image:radial-gradient(ellipse at center,#000,transparent 72%);animation:edenRipples 2.6s ease-out infinite;mix-blend-mode:screen}
+/* 8-3: 폭포·물의 반복 격자 무늬 제거 — 부드러운 빛 흐름(shimmer)만 남긴다 */
+#edenNature::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(226,255,250,0) 0%,rgba(232,255,250,.44) 38%,rgba(226,255,250,0) 78%);background-size:100% 70%;background-repeat:no-repeat;mask-image:radial-gradient(ellipse 9% 19% at 96% 68%,#000 20%,transparent 90%);mix-blend-mode:screen;opacity:.34;animation:edenFallDrift 2.6s ease-in-out infinite alternate}
+#edenNature i{position:absolute;right:0;bottom:10%;width:23%;height:8%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(229,255,248,.32) 0%,rgba(229,255,248,.14) 44%,rgba(229,255,248,0) 74%);mask-image:radial-gradient(ellipse at center,#000,transparent 72%);animation:edenRipples 2.6s ease-out infinite;mix-blend-mode:screen}
 @keyframes edenLeavesSway{from{transform:translateX(-.23%) rotate(-.1deg)}to{transform:translateX(.24%) rotate(.12deg)}}
 @keyframes edenFallFlow{from{background-position:0 0,0 0}to{background-position:0 58px,0 28px}}
+@keyframes edenFallDrift{from{background-position:0 -35%;opacity:.2}to{background-position:0 65%;opacity:.45}}
 @keyframes edenRipples{0%{transform:scale(.8);opacity:.18}55%{opacity:.65}100%{transform:scale(1.16);opacity:.15}}
 #app[data-layout="portrait"] #edenNature::after,#app[data-layout="portrait"] #edenNature i{display:none}
 #app[data-reduce="1"] #edenNature{display:none}
@@ -724,9 +726,9 @@ img{-webkit-user-drag:none}
 #edenChoiceScene[data-action="prayer"] .ec-landscape{animation:edenEyesBow 1.5s ease both}
 #edenChoiceScene[data-action="scoop"]{animation:edenChoiceInhale 2.65s ease both}
 #edenChoiceScene[data-action="scoop"] .ec-landscape{background-image:url(../bg/eden_water_bank.webp);animation:edenKneel 2.65s ease both;background-position:50% 53%}
-#edenChoiceScene[data-action="scoop"] .ec-landscape::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(168deg,transparent 0 9px,rgba(211,253,255,.65) 12px,transparent 17px);background-size:120px 36px;mask-image:radial-gradient(ellipse 12% 19% at 78% 25%,#000 25%,transparent 90%);mix-blend-mode:screen;animation:edenFallFlow .75s linear infinite;opacity:.34}
+#edenChoiceScene[data-action="scoop"] .ec-landscape::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(220,253,255,0) 0%,rgba(220,253,255,.42) 40%,rgba(220,253,255,0) 80%);background-size:100% 66%;background-repeat:no-repeat;mask-image:radial-gradient(ellipse 12% 19% at 78% 25%,#000 25%,transparent 90%);mix-blend-mode:screen;opacity:.32;animation:edenFallDrift 2.2s ease-in-out infinite alternate}
 #edenChoiceScene .ec-hands,#edenChoiceScene .ec-current,#edenChoiceScene .ec-splash{display:none}
-#edenChoiceScene[data-action="scoop"] .ec-current{display:block;position:absolute;inset:0;background:repeating-radial-gradient(ellipse at 52% 60%,transparent 0 15px,rgba(228,255,250,.35) 18px,transparent 23px);mask-image:radial-gradient(ellipse 54% 36% at 52% 65%,#000 22%,transparent 86%);animation:edenRipples 1.6s ease-out infinite}
+#edenChoiceScene[data-action="scoop"] .ec-current{display:block;position:absolute;inset:0;background:radial-gradient(ellipse 54% 36% at 52% 65%,rgba(228,255,250,.28) 0%,rgba(228,255,250,.12) 45%,rgba(228,255,250,0) 78%);mask-image:radial-gradient(ellipse 54% 36% at 52% 65%,#000 22%,transparent 86%);animation:edenRipples 1.6s ease-out infinite}
 #edenChoiceScene[data-action="scoop"] .ec-hands{display:block;position:absolute;left:50%;bottom:-8%;width:min(82vw,720px);height:auto;transform-origin:50% 100%;mask-image:linear-gradient(#000 86%,transparent 100%);animation:edenScoopHands 2.65s ease-in-out both}
 #edenChoiceScene[data-action="scoop"] .ec-splash{display:block;position:absolute;left:50%;bottom:16%;width:15%;height:14%;z-index:2;pointer-events:none}
 .ec-splash i{--drop-x:-26px;position:absolute;width:4px;height:11px;border-radius:60%;background:#d8f8ff;opacity:0;animation:edenDroplet .66s .92s ease-out both}
@@ -1033,7 +1035,7 @@ img{-webkit-user-drag:none}
 /* ---------- 하와 창조 장면 영상(창 2:21–22): #eveBeat ---------- */
 #eveBeat{position:absolute;inset:0;z-index:48;background:#050608;opacity:0;transition:opacity .55s ease;overflow:hidden;pointer-events:auto}
 #eveBeat.open{opacity:1}
-#eveBeat.out{opacity:0;transition:opacity .5s ease}
+#eveBeat.out{opacity:0;transition:opacity .5s ease;pointer-events:none}
 #eveBeat video,#eveBeat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#050608}
 #eveBeat .eve-scrim{position:absolute;left:0;right:0;bottom:0;height:26%;pointer-events:none;background:linear-gradient(180deg,rgba(5,6,8,0),rgba(5,6,8,.62))}
 #eveBeat .eve-skip{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;z-index:3;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,224,163,.4);background:rgba(16,12,8,.72);color:#ffe9bd;font-family:var(--round);font-size:14px;letter-spacing:.02em;backdrop-filter:blur(6px);cursor:pointer}
@@ -1498,3 +1500,56 @@ img{-webkit-user-drag:none}
 /* 오프닝 단일 연속 MP4 — 모션 줄이기에서는 전환 효과 없음 */
 #app[data-reduce="1"] #proVideo{transition:none !important}
 
+
+/* ============================================================
+   2026-12-28 제1장 에덴 1인칭 리뉴얼 1단계 패치
+   · 8-1 #eveBeat.out 터치 차단 해제 · 8-2 1인칭 손 하단 밀착 + 첫 문답 위로 + 물 뜨기 캡션 위로
+   · 하나님의 말씀 자막(#divine.word) · 제1장 3인칭 UI 숨김(data-edenpov) · IF 무대 분위기(눈높이 배경)
+   ============================================================ */
+
+/* ---------- 8-2: 1인칭 손을 화면 하단에 붙이고 문답은 위로 (390×844 · 360×640 · 844×390 · 1280×720) ---------- */
+#povBeat .pov-qa{top:0;bottom:auto;padding:calc(env(safe-area-inset-top,0px) + clamp(16px,9dvh,90px)) 16px 24px}
+#povBeat .pov-qa::before{background:linear-gradient(0deg,rgba(6,8,6,0),rgba(6,8,6,.55) 40%,rgba(6,8,6,.75))}
+#app[data-layout] #povBeat[id] img.pov-hands{left:50%;top:auto;bottom:0;width:min(100%,72dvh)}
+#app #povBeat.open img.pov-hands{animation:povHandsIn 1.7s cubic-bezier(.2,.7,.3,1) both,povHandsIdle 5.4s ease-in-out 1.8s infinite alternate}
+#app #povBeat.out img.pov-hands{animation:povHandsDown 1.4s ease-in both}
+@keyframes povHandsIn{from{opacity:0;transform:translateX(-50%) translateY(45%)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes povHandsIdle{from{opacity:1;transform:translateX(-50%) translateY(0)}to{opacity:1;transform:translateX(-50%) translateY(1.5%)}}
+@keyframes povHandsDown{from{opacity:1;transform:translateX(-50%) translateY(0)}to{opacity:0;transform:translateX(-50%) translateY(100%)}}
+/* 모션 줄이기에서도 손은 바닥에 붙은 채 보인다 */
+#app[data-reduce="1"] #povBeat.open img.pov-hands{opacity:1;transform:translateX(-50%) translateY(0)}
+/* 물 뜨기 캡션은 손이 없는 위쪽으로 */
+#edenChoiceActionText{top:18%!important;bottom:auto!important}
+
+/* ---------- 8-1: 투명해진 #eveBeat 가 터치를 가로막지 않도록 ---------- */
+#eveBeat.out{pointer-events:none}
+
+/* ---------- 제1장 에덴 1인칭 고정: 3인칭 지도·인형·하와 피규어·👁 전환·걷기/자동 탐험 숨김 ---------- */
+#app[data-edenpov="1"] #diorama,#app[data-edenpov="1"] #sceneAnim,#app[data-edenpov="1"] #sceneVideo{visibility:hidden}
+#app[data-edenpov="1"] #actor,#app[data-edenpov="1"] #npcs{display:none !important}
+#app[data-edenpov="1"] #btnView{display:none !important}
+#app[data-edenpov="1"] #spotPill{display:none !important}
+#app[data-godword="1"] #btnExpand{display:none !important}
+
+/* ---------- 하나님의 말씀 자막(0-2 창 2:16–17 · 0-7 창 3:9): 머리말 + 구절마다 한 줄, 금빛 명조, 화면 중앙 ---------- */
+#app[data-layout] #divine.word{align-items:center;padding-bottom:0}
+#divine.word .beam{top:-16%;height:120%;background:radial-gradient(ellipse at 50% 0%,rgba(255,226,150,.5),rgba(255,226,150,.12) 46%,transparent 74%)}
+#divine.word .dwrap{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:min(940px,calc(100% - 32px));padding:26px 30px 28px;border-radius:34px;background:radial-gradient(ellipse at 50% 46%,rgba(8,6,4,.8) 0%,rgba(8,6,4,.55) 52%,rgba(8,6,4,0) 82%)}
+#divine.word .dref{order:-1;margin:0;font-family:var(--serif);font-weight:700;font-size:clamp(12.5px,1.5vw,17px);letter-spacing:.12em;color:#ffd98f;text-shadow:0 1px 8px rgba(0,0,0,.9)}
+#divine.word .dsay{font-size:clamp(21px,3.1vw,40px);line-height:1.5;color:#fff3d0;text-shadow:0 2px 8px rgba(0,0,0,.82),0 0 34px rgba(255,208,120,.5)}
+#divine.word .dsay .dw-line{display:block}
+#divine.word .dsay .dw-line + .dw-line{margin-top:.16em}
+@media (max-width:480px){
+  #divine.word .dwrap{padding:18px 14px 20px;gap:10px}
+  #divine.word .dsay{font-size:clamp(15px,4.2vw,21px);line-height:1.55}
+  #divine.word .dref{font-size:11.5px;letter-spacing:.06em}
+}
+
+/* ---------- IF 0-5-2: 충실한 선택 결과 아래 ‘성경의 이야기에서는 열매를 먹었습니다’ 한 줄 ---------- */
+#ifStage .ifs-end{font-family:var(--serif);font-weight:700;letter-spacing:.02em;font-size:clamp(12.5px,1.5vw,15px);color:#ffe2a6}
+
+/* ---------- 제1장 1인칭(눈높이 배경 #edenEye)에서도 IF 무대 분위기(은혜·경고·호기심) 적용 ---------- */
+#stageWrap[data-if-mood="grace"] #edenEye{filter:brightness(1.08) saturate(1.08) sepia(.06);animation:ifsSlowZoom 7.5s cubic-bezier(.2,.5,.3,1) both}
+#stageWrap[data-if-mood="warn"] #edenEye{filter:saturate(.52) brightness(.78) contrast(1.05) sepia(.18);animation:ifsShiver 5.5s ease-in-out infinite}
+#stageWrap[data-if-mood="wonder"] #edenEye{filter:contrast(1.08) saturate(1.12) brightness(.96) sepia(.1);animation:ifsSlowZoom 8s cubic-bezier(.2,.5,.3,1) both}
+#app[data-reduce="1"] #stageWrap[data-if-mood] #edenEye{filter:none;animation:none !important}
