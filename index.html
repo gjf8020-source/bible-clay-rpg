@@ -90,6 +90,16 @@
       <!-- 5단계-D: 무드·IF 분위기 톤 오버레이 — 애니메이션 이미지에 filter 를 걸지 않기 위한 정적 레이어 -->
       <div id="kfTint" aria-hidden="true"></div>
     </div>
+    <!-- 6단계: 장면 전환 호흡(#sceneBridge) — 장면이 바뀔 때 1.1초 잔잔한 전환 안내(탭·클릭하면 즉시 건너뛰기, 막힘 0). 타이틀·서막·피규어 선택·IF 무대·자유 탐험·모션 줄이기에서는 표시하지 않는다 -->
+    <div id="sceneBridge" hidden aria-hidden="true" data-sb-kind="flow">
+      <div class="sb-scrim" aria-hidden="true"></div>
+      <div class="sb-card">
+        <span class="sb-k" id="sbKicker"></span>
+        <p class="sb-title" id="sbTitle"></p>
+        <p class="sb-sub" id="sbSub"></p>
+        <p class="sb-hint" id="sbHint">탭하면 건너뜁니다</p>
+      </div>
+    </div>
     <div id="edenNature" aria-hidden="true"><i></i></div>
     <div id="edenChoiceScene" hidden>
       <div class="ec-landscape" aria-hidden="true"></div>
@@ -312,6 +322,7 @@
 <script src="data/chapter_closure.js"></script>
 <script src="data/stage_direction.js"></script>
 <script src="data/motion_manifest.js"></script>
+<script src="data/continuity_manifest.js"></script>
 <script src="data/endings.js"></script>
 <script src="js/app.js"></script>
 <script>

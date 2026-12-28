@@ -103,6 +103,13 @@ const KF_REC = {};
 if (KFM && Array.isArray(KFM.scene_records)) KFM.scene_records.forEach(function (r) { if (r && r.scene_id) KF_REC[r.scene_id] = r; });
 const KF_VIEW_GEN = ['02', '04', '06', '11', '12', '19', '22', '28', '32', '41', '46'];   /* 장 index → 대표 창세기 장(폴백 키프레임 GEN_XX) */
 const KF_DUR = { kfZoomIn: 16, kfZoomOut: 16, kfPanL: 16, kfPanR: 16, kfSway: 16, kfDriftUp: 16 };   /* 5단계-D: 6종 모두 16초 — 중앙 기준 pure scale(1.005↔1.045) ease-in-out infinite alternate */
+/* 6단계: GPT 316동작 비트(data/continuity_manifest.js) — 장면 전환 호흡(#sceneBridge)과 4박자 동작 스트립(#kfBeats)의 근거
+   · continuity_manifest.json 79 scene_records × 4 shots = 316 shot_id (establish → prepare → action → settle)
+   · 실시간 3D 스켈레탈 메시 엔진이 아니라 '살아 있는 그림책' 연출을 잇는 동작 비트 표다 */
+const CONT_MAN = window.CLAY_CONTINUITY_MANIFEST || null;
+const CONT_REC = {};
+if (CONT_MAN && Array.isArray(CONT_MAN.records)) CONT_MAN.records.forEach(function (r) { if (r && r.scene_id) CONT_REC[r.scene_id] = r; });
+const BEAT_LABELS = ['준비', '행동', '반응', '마무리'];   /* 4박자: establish → prepare_or_transition → action_progression → settle_and_handoff */
 /* 장 마무리 말씀 · 핵심 명장면 더빙 10종 · 마음 남기기(기억·후회·기도) (data/chapter_closure.js) */
 const CLOSURE = window.CLAY_CLOSURE || { chapterVerses: {}, keyDubs: [], memoryTabs: [], memoryPoints: {} };
 const CHAPTER_VERSES = CLOSURE.chapterVerses || {};
@@ -211,6 +218,7 @@ const tHp = $('#tHp'), tFood = $('#tFood'), hudNarr = $('#hudNarr');
 const btnSound = $('#btnSound'), btnJournal = $('#btnJournal'), btnBag = $('#btnBag'), btnIf = $('#btnIf'), btnMenu = $('#btnMenu'), btnExpand = $('#btnExpand'), btnCollapse = $('#btnCollapse');
 const btnQuest = $('#btnQuest'), questCount = $('#questCount'), questCard = $('#questCard'), btnAuto = $('#btnAuto');
 const spotPill = $('#spotPill'), spotPillText = $('#spotPillText'), btnNextSpot = $('#btnNextSpot');
+const sceneBridgeEl = $('#sceneBridge'), sbKicker = $('#sbKicker'), sbTitle = $('#sbTitle'), sbSub = $('#sbSub');
 const divine = $('#divine'), divSay = $('#divSay'), divRef = $('#divRef');
 const pinCard = $('#pinCard'), npcCard = $('#npcCard');
 const panelScroll = $('#panelScroll'), tabsEl = $('#tabs'), badgeBag = $('#badgeBag'), badgeJournal = $('#badgeJournal');
@@ -339,12 +347,25 @@ function syncHudNarrSpace() {
 function syncHudSpace() {
   syncFloatsPos();
   syncHudNarrSpace();
+  syncBottomSpace();
   /* wide/compact HUD: keep the stat pills strictly left of the top-right action buttons */
   const hud = $('#hud'), btns = $('#hudBtns');
   if (!hud || !btns || app.dataset.layout !== 'wide' || G.phase === 'title') { app.style.removeProperty('--hudMax'); return; }
   const avail = Math.max(140, Math.round(btns.offsetLeft - hud.offsetLeft - 8));
   const val = avail + 'px';
   if (app.style.getPropertyValue('--hudMax') !== val) app.style.setProperty('--hudMax', val);
+}
+function syncBottomSpace() {
+  /* 6단계: 카드가 접혀 있을 때 📖 이야기(#btnExpand)가 하단 '숨은 지점 / 자동 탐험 / 다음 지점'(#spotPill) 바 위에
+     겹침 0px로 놓이도록 실측 위치를 --expandBottom 으로 넘긴다 (스테이지 하단 - spotPill 상단 + 10px 호흡) */
+  let bottom = 16;
+  const sp = spotPill;
+  if (sp && !sp.hidden && sp.getClientRects().length) {
+    const sr = stageWrap.getBoundingClientRect(), pr = sp.getBoundingClientRect();
+    if (pr.height > 0 && sr.height > 0) bottom = Math.max(16, Math.ceil(sr.bottom - pr.top) + 10);
+  }
+  const val = bottom + 'px';
+  if (app.style.getPropertyValue('--expandBottom') !== val) app.style.setProperty('--expandBottom', val);
 }
 /* 장면·선택 카메라 포커스가 주인공을 화면 밖으로 밀어내지 않도록 가시 영역(도크 위 무대) 안으로 보정 */
 function limitFocusForActor(f, zoom) {
@@ -1508,7 +1529,7 @@ function sparkleAt(x, y) {
 function renderSpotPill() {
   const view = curView(); const hs = view.hotspots || [];
   const show = pinsAllowed() && hs.length > 0;
-  if (!show) { spotPill.hidden = true; if (auto.on) stopAuto(); return; }
+  if (!show) { spotPill.hidden = true; if (auto.on) stopAuto(); syncBottomSpace(); return; }
   spotPill.hidden = false;
   const found = hs.filter((_, i) => G.found[view.id + ':' + i]).length;
   spotPillText.textContent = '숨은 지점 ' + found + '/' + hs.length;
@@ -1517,6 +1538,7 @@ function renderSpotPill() {
   const remain = autoTargets().length;
   if (btnAuto) btnAuto.disabled = remain === 0;
   updateQuestUI();
+  syncBottomSpace();
 }
 function positionPinCard(hs) {
   if (!hs) return;
@@ -2964,6 +2986,8 @@ function resetOpeningStage() {
   const pv = proVideoEl(); if (pv) { try { if (pv.currentTime) pv.currentTime = PRO_BEAT_TS[0] || 0; } catch (e) {} }
   G.proBeat = 0; G._proFx = -1;
   resetKfStage();                 /* 5단계-C hotfix1: 클레이 키프레임 무대도 오프닝 흑암 위에 남지 않게 즉시 초기화 */
+  dismissSceneBridge(true);       /* 6단계: 전환 안내도 즉시 내린다 */
+  clearTimeout(kfBeatT); kfBeatT = 0; kfBeatKey = ''; kfBeatIdx = -1;
 }
 function newRunFlow() {
   closeMenu(); closePinCard(); closeNpcCard(); hideDivine();
@@ -3147,6 +3171,7 @@ function startEdenChoiceAction(id, onDone) {
 function choose(id) {
   if (G.phase !== 'scene' || G.tab !== 'story') return;
   if (godWordBusy()) return;                 /* 하나님의 말씀 자막이 끝나기 전에는 선택지를 받지 않는다 */
+  if (sbActive) dismissSceneBridge(true);    /* 6단계: 전환 안내 중에 바로 선택해도 막지 않는다 */
   const c = getChoice(id); if (!c) return;
   if (c.ifId) { openIfBranchStage(c.ifId); return; }
   if (voice.key && voice.key.indexOf('key_') === 0) voiceStop('choice');
@@ -3209,6 +3234,7 @@ function retryChapter() {
 }
 function warmTransition(fn) {
   if (proReduce()) { fn(); return; }
+  if (sbActive) dismissSceneBridge(true);    /* 6단계: 장면 전환 페이드가 시작되면 전환 안내는 바로 내린다 */
   sceneFade.classList.add('on');
   setTimeout(() => { fn(); requestAnimationFrame(() => sceneFade.classList.remove('on')); }, 340);
 }
@@ -3374,6 +3400,7 @@ function sceneHTML() {
   const ch = curChapter(), sc = ch.scenes[G.scene]; if (!sc) return '';
   let h = '<div class="p-kicker">' + esc(ch.num) + ' · ' + esc(ch.name) + ' <span style="color:var(--ink-mute);font-weight:500">— 장면 ' + (G.scene + 1) + '/' + ch.scenes.length + '</span></div>';
   h += cueBlockHTML();
+  h += kfBeatsHTML();                    /* 6단계: 4박자 동작 스트립(1 준비 → 2 행동 → 3 반응 → 4 마무리) */
   h += '<div class="p-title">' + esc(sc.title) + '</div>';
   /* 창세기 4장(가인) 기록장 콜백 — 창세기 37(요셉의 형제들)에 들어오면, 내가 남긴 기록이 있을 때만 조용한 알약을 띄운다 */
   if (atGenesis37() && (G.phase === 'scene' || G.phase === 'result') && pjChapterNotes(4).length) h += '<button class="pj-recall-pill" type="button" data-pj="recall" id="pjRecallPill">📖 ' + esc(pjRecallPillLabel()) + '</button>';
@@ -3411,7 +3438,7 @@ function advanceLabel() {
 }
 function resultHTML() {
   const c = getChoice(G.pending); if (!c) return sceneHTML();
-  let main = '<p class="result-caption">선택 결과</p><div class="result-head"><span class="tag">' + esc(tagLabel(c)) + '</span><span class="rq">' + esc(c.text) + '</span></div>';
+  let main = kfBeatsHTML() + '<p class="result-caption">선택 결과</p><div class="result-head"><span class="tag">' + esc(tagLabel(c)) + '</span><span class="rq">' + esc(c.text) + '</span></div>';
   main += '<p class="p-text">' + esc(c.result || '') + '</p>';
   if (c.verse) main += verseBlock(c.verse);
   let side = deltaHTML(G.pendingDelta);
@@ -3891,6 +3918,7 @@ function syncEdenScene() {
   syncEdenBg();
   syncEdenZoom();
   syncKfStage();
+  syncSceneBridge();              /* 6단계: 장면이 바뀌면 잔잔한 전환 호흡(#sceneBridge) — 탭하면 즉시 건너뛰기 */
 }
 
 /* ============================================================
@@ -4054,6 +4082,142 @@ function syncKfStage() {
   if (tg.url === kfCurUrl) { if (tg.id !== kfCurId) { kfCurId = tg.id; kfCurKind = tg.kind; } kfActivate(layer); return; }
   kfSwapTo(tg.url, tg.id, tg.kind, tg.fb);
   kfPreloadNext();
+}
+
+/* ============================================================
+   6단계 — 장면 전환 호흡(#sceneBridge) · 4박자 동작 스트립(#kfBeats)
+   · data/continuity_manifest.js(window.CLAY_CONTINUITY_MANIFEST)의 316 동작 비트(장면마다 4 shots)를 읽어
+     ① 장면이 바뀔 때 1.1초의 잔잔한 전환 안내(#sceneBridge)를 띄운다 — 탭·클릭하면 즉시 건너뛰고 막지 않는다.
+        선호 전환(preferred_transition)이 explicit_temporal_or_pov_transition 이면 '시간이 흐릅니다'로 결을 달리한다.
+        타이틀·서막·피규어 선택·IF 무대·자유 탐험·모션 줄이기(prefers-reduced-motion 포함)에서는 표시하지 않는다.
+     ② 장면 카드 안에는 4박자(1 준비 → 2 행동 → 3 반응 → 4 마무리) 동작 스트립(#kfBeats)을 한 줄로 조용히 보여 준다.
+        장면 → 선택지 등장 → 선택 결과 순서로 활성 박자가 천천히 넘어간다.
+   · 실시간 3D 스켈레탈 메시 엔진이 아니라 '살아 있는 그림책' 연출을 잇는 보조 장치다.
+   ============================================================ */
+const SB_HOLD_MS = 1100;           /* 전환 안내 총 길이 — 0.34s 페이드인 + 머무름 + 0.34s 페이드아웃 */
+let sbActive = false, sbTimer = 0, sbOutT = 0, sbLastKey = '', sbInfo = null;
+let kfBeatKey = '', kfBeatIdx = -1, kfBeatT = 0, kfBeatsOpen = false;   /* 6단계: 기본은 접힌 한 줄(4박자 칩) — 탭하면 동작 설명까지 펼친다 */
+function ctRec(sid) { return CONT_REC[sid] || null; }
+function sbFrameOf(sc) { return (sc && sc.frame && typeof sc.frame === 'object') ? sc.frame : null; }
+function sbReduced() { return kfReduced() || proReduce(); }
+function sbBlocked(sc) {
+  return kfHardOff() || G.phase !== 'scene' || G.tab !== 'story' || app.dataset.ifstage === '1' || bridge.on || !!edenCut
+    || wakePending() || evePending() || godWordBusy() || !!(sc && sc.divine && sc.divine.word)
+    || (G.ch === 0 && G.scene === 0) || sbReduced();
+}
+function sceneBridgeInfo(sid) {
+  const rec = ctRec(sid); if (!rec || !Array.isArray(rec.shots) || !rec.shots.length) return null;
+  const ch = curChapter(), sc = curScene(), fr = sbFrameOf(sc);
+  const b1 = rec.shots[0] || {};
+  const trans = b1.preferred_transition === 'explicit_temporal_or_pov_transition' ? 'time' : 'flow';
+  const ref = String(rec.bible_ref || '').trim();
+  const kicker = (fr && fr.kicker) ? fr.kicker : ((ch.num || '') + ' ' + (ch.name || '') + (ref ? ' · ' + ref : ''));
+  const sub = (fr && fr.note) ? fr.note : String(b1.visual_action || '');
+  return { sid: sid, kind: (fr && fr.kind) ? fr.kind : trans, trans: trans, kicker: kicker, title: (sc && sc.title) || '', sub: sub };
+}
+function showSceneBridge(info) {
+  if (!sceneBridgeEl || !info) return;
+  clearTimeout(sbTimer); clearTimeout(sbOutT); sbTimer = 0; sbOutT = 0;
+  sbInfo = info; sbActive = true;
+  if (sbKicker) sbKicker.textContent = info.kicker || '';
+  if (sbTitle) sbTitle.textContent = info.title || '';
+  if (sbSub) sbSub.textContent = info.sub || '';
+  sceneBridgeEl.dataset.sbKind = info.trans || 'flow';
+  sceneBridgeEl.dataset.sbFrame = info.kind || '';
+  sceneBridgeEl.hidden = false;
+  sceneBridgeEl.classList.remove('on', 'out');
+  void sceneBridgeEl.offsetWidth;
+  sceneBridgeEl.classList.add('on');
+  app.dataset.sceneBridge = '1';
+  sbTimer = setTimeout(function () { dismissSceneBridge(false); }, SB_HOLD_MS);
+}
+function dismissSceneBridge(instant) {
+  clearTimeout(sbTimer); sbTimer = 0;
+  if (app.dataset.sceneBridge) delete app.dataset.sceneBridge;
+  sbActive = false; sbInfo = null;
+  const el = sceneBridgeEl; if (!el) return;
+  el.classList.remove('on');
+  clearTimeout(sbOutT); sbOutT = 0;
+  if (instant || sbReduced()) { el.hidden = true; el.classList.remove('out'); return; }
+  el.classList.add('out');
+  sbOutT = setTimeout(function () { sbOutT = 0; if (!sbActive && el.classList.contains('out')) { el.hidden = true; el.classList.remove('out'); } }, 220);
+}
+function syncSceneBridge() {
+  if (!sceneBridgeEl) return;
+  if (G.phase !== 'scene' || G.tab !== 'story') { if (sbActive) dismissSceneBridge(true); return; }
+  const sid = (G.ch | 0) + '-' + (G.scene | 0);
+  const sc = curScene();
+  if (sbBlocked(sc)) { if (sbActive) dismissSceneBridge(true); sbLastKey = sid; return; }
+  if (sid === sbLastKey) return;
+  sbLastKey = sid;
+  const info = sceneBridgeInfo(sid);
+  if (info) showSceneBridge(info);
+}
+function kfBeatsFor(sid) {
+  const rec = ctRec(sid); if (!rec || !Array.isArray(rec.shots) || rec.shots.length < 4) return null;
+  return rec.shots.slice(0, 4).map(function (s, i) { return { label: BEAT_LABELS[i] || String(i + 1), text: String(s.visual_action || '') }; });
+}
+function kfBeatsHTML() {
+  if (!(G.phase === 'scene' || G.phase === 'result' || G.phase === 'crisis')) return '';
+  const sid = (G.ch | 0) + '-' + (G.scene | 0), list = kfBeatsFor(sid); if (!list) return '';
+  const sc = curScene(), fr = sbFrameOf(sc);
+  let idx = (kfBeatIdx >= 0 && kfBeatKey === sid) ? kfBeatIdx : (G.phase === 'result' ? 2 : G.phase === 'crisis' ? 3 : 1);
+  if (idx < 0 || idx > 3) idx = 0;
+  let h = '<div id="kfBeats" data-open="' + (kfBeatsOpen ? '1' : '0') + '" data-active="' + idx + '" data-scene="' + esc(sid) + '" data-beats="4" aria-label="장면 동작 4박자">';
+  if (fr && fr.kicker) h += '<div class="kb-frow"><span class="kb-frame" data-kind="' + esc(fr.kind || '') + '">' + esc(fr.kicker) + '</span></div>';
+  h += '<div class="kb-head"><ol class="kb-list">';
+  list.forEach(function (b, i) {
+    h += '<li class="kb-b' + (i === idx ? ' on' : (i < idx ? ' done' : '')) + '" data-i="' + i + '"' + (i === idx ? ' aria-current="step"' : '') + '><b>' + (i + 1) + '</b>' + esc(b.label) + '</li>';
+  });
+  h += '</ol><button class="kb-toggle" type="button" data-kb="toggle" aria-expanded="' + (kfBeatsOpen ? 'true' : 'false') + '" aria-label="4박자 동작 접기 또는 펼치기">' + (kfBeatsOpen ? '▾' : '▸') + '</button></div>';
+  if (fr && fr.note) h += '<p class="kb-note">' + esc(fr.note) + '</p>';
+  if (fr && Array.isArray(fr.steps) && fr.steps.length) h += '<p class="kb-steps">' + fr.steps.map(function (s) { return esc(s); }).join(' <span aria-hidden="true">→</span> ') + '</p>';
+  const cur = list[idx];
+  h += '<p class="kb-cap"><b>' + (idx + 1) + ' ' + esc(cur.label) + '</b>' + esc(cur.text) + '</p>';
+  h += '</div>';
+  return h;
+}
+function applyKfBeatDom(i) {
+  const el = $('#kfBeats'); if (!el) return;
+  el.dataset.active = String(i);
+  const list = kfBeatsFor(el.dataset.scene || ''); if (!list) return;
+  $$('.kb-b', el).forEach(function (b) {
+    const k = +b.dataset.i;
+    b.classList.toggle('on', k === i);
+    b.classList.toggle('done', k < i);
+    if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+  });
+  const cap = el.querySelector('.kb-cap');
+  const cur = list[i] || list[0];
+  if (cap && cur) cap.innerHTML = '<b>' + (i + 1) + ' ' + esc(cur.label) + '</b>' + esc(cur.text);
+}
+function setKfBeat(i) {
+  if (i < 0 || i > 3) return;
+  kfBeatIdx = i; applyKfBeatDom(i);
+}
+function syncKfBeats() {
+  clearTimeout(kfBeatT); kfBeatT = 0;
+  const el = $('#kfBeats'); if (!el) return;
+  const sid = (G.ch | 0) + '-' + (G.scene | 0);
+  kfBeatKey = sid;
+  let idx = 0;
+  if (G.phase === 'result') idx = 2;
+  else if (G.phase === 'crisis') idx = 3;
+  else idx = choicesPending() ? 0 : 1;
+  kfBeatIdx = idx; applyKfBeatDom(idx);
+  if (G.phase === 'result') {
+    const pend = G.pending;
+    kfBeatT = setTimeout(function () {
+      if (G.phase === 'result' && G.pending === pend && kfBeatKey === sid && kfBeatIdx === 2) setKfBeat(3);
+    }, 720);
+  }
+}
+function toggleKfBeats() {
+  kfBeatsOpen = !kfBeatsOpen;
+  const el = $('#kfBeats'); if (!el) return;
+  el.dataset.open = kfBeatsOpen ? '1' : '0';
+  const btn = el.querySelector('.kb-toggle');
+  if (btn) { btn.setAttribute('aria-expanded', kfBeatsOpen ? 'true' : 'false'); btn.textContent = kfBeatsOpen ? '▾' : '▸'; }
 }
 
 /* ============================================================
@@ -4249,6 +4413,7 @@ function renderPanel(keepScroll) {
   syncDockHead();
   updateBadges();
   armSceneChoices();
+  syncKfBeats();                      /* 6단계: 4박자 스트립의 활성 박자를 지금 단계에 맞춘다 */
   if (dockMode()) { measureDock(); scheduleDockLayout(); }
 }
 /* 질문 먼저 → 선택지 나중에: 장면 카드가 열리면 질문/상황이 먼저 보이고,
@@ -4259,7 +4424,10 @@ function choicesPending() { const b = $('#choices'); return !!(b && b.classList.
 function revealSceneChoices() {
   clearTimeout(choicesTimer); choicesTimer = 0;
   const box = $('#choices'); if (!box) return;
-  if (box.classList.contains('pending')) { box.classList.remove('pending'); choicesShownFor = sceneChoiceKey(); choicesRevealMs = choicesArmAt ? Math.round(performance.now() - choicesArmAt) : null; }
+  if (box.classList.contains('pending')) { box.classList.remove('pending'); choicesShownFor = sceneChoiceKey(); choicesRevealMs = choicesArmAt ? Math.round(performance.now() - choicesArmAt) : null;
+    /* 6단계: 선택지가 나타나면 4박자 스트립이 1 준비 → 2 행동으로 살짝 넘어간다 */
+    if (G.phase === 'scene' && kfBeatIdx === 0 && kfBeatKey === sceneChoiceKey()) setKfBeat(1);
+  }
 }
 function armSceneChoices() {
   clearTimeout(choicesTimer); choicesTimer = 0;
@@ -4428,6 +4596,8 @@ let narrViewKey = '';
 function narrativeDesiredView() {
   if (!(G.phase === 'scene' || G.phase === 'result' || G.phase === 'crisis' || G.phase === 'intro')) return null;
   if ((G.ch | 0) === 0) return 'pov';
+  /* 6단계: 창세기 50장 요셉의 마지막 유언·임종(10-3)은 관람형 — 요셉 1인칭 손으로 자기 임종을 보는 구조를 막는다 */
+  if ((G.ch | 0) === 10 && (G.scene | 0) === 3) return 'third';
   if (narrViewKey && narrViewKey.indexOf('narr|0|') === 0) return 'third';   /* 제1장 → 제2장: 피규어와 걷는 3인칭으로 복귀 */
   return null;
 }
@@ -5485,6 +5655,7 @@ function loop(t) {
    events
    ============================================================ */
 function onPanelClick(e) {
+  const kbBtn = e.target.closest('[data-kb="toggle"]'); if (kbBtn) { toggleKfBeats(); return; }   /* 6단계: 4박자 스트립 접기/펼치기 */
   if (choicesPending() && e.target.closest('#panelScroll .p-text, #panelScroll .p-title')) { revealSceneChoices(); return; }   /* 질문을 탭하면 선택지가 즉시 나타난다 */
   const chBtn = e.target.closest('[data-choice]'); if (chBtn) { if (choicesPending()) { revealSceneChoices(); return; } choose(chBtn.dataset.choice); return; }
   const useBtn = e.target.closest('[data-use]'); if (useBtn) { useItem(useBtn.dataset.use); return; }
@@ -5521,6 +5692,8 @@ function onPanelClick(e) {
   }
 }
 function onStageClick(e) {
+  /* 6단계: 장면 전환 호흡(#sceneBridge)이 떠 있으면 탭으로 즉시 건너뛴다 — 다른 동작을 가로채지 않는다 */
+  if (sbActive) { dismissSceneBridge(false); return; }
   /* Stage 4: 제1→2장 정착 다리 — 건너뛰기 · 탭으로 다음 컷 */
   if (e.target.closest('#btnBridgeSkip')) { finishBridge(true); return; }
   if (bridge.on) { bridgeNext(); return; }
@@ -5992,6 +6165,27 @@ window.__clay = {
       layerOpacity: layer ? Math.round((+lcs.opacity) * 100) / 100 : 0, display: lcs ? lcs.display : '',
       motion: act ? (act.dataset.kfMotion || '') : '', anim: (cs && cs.animationName) || '', filter: (cs && cs.filter) || '',
       playState: cs ? cs.animationPlayState : '', preset: kfPresetNow, curUrl: kfCurUrl, manifest: !!KFM, records: Object.keys(KF_REC).length, reduced: kfReduced() };
+  },
+  sceneBridge: function () {
+    const el = $('#sceneBridge'); const cs = el ? getComputedStyle(el) : null;
+    const r = el && el.getClientRects().length ? el.getBoundingClientRect() : null;
+    return { active: sbActive, hidden: !el || el.hidden, visible: !!(r && r.width > 0 && r.height > 0 && cs && cs.display !== 'none'), on: !!(el && el.classList.contains('on')),
+      opacity: cs ? Math.round((+cs.opacity) * 100) / 100 : 0, kind: el ? (el.dataset.sbKind || '') : '', frame: el ? (el.dataset.sbFrame || '') : '',
+      kicker: sbKicker ? sbKicker.textContent : '', title: sbTitle ? sbTitle.textContent : '', sub: sbSub ? sbSub.textContent : '',
+      info: sbInfo ? Object.assign({}, sbInfo) : null, lastKey: sbLastKey, dataAttr: app.dataset.sceneBridge || '',
+      manifest: !!CONT_MAN, records: Object.keys(CONT_REC).length, holdMs: SB_HOLD_MS, reduced: sbReduced() };
+  },
+  beats: function () {
+    const el = $('#kfBeats'); const cs = el ? getComputedStyle(el) : null;
+    const r = el && el.getClientRects().length ? el.getBoundingClientRect() : null;
+    const sid = el ? (el.dataset.scene || '') : ''; const list = sid ? kfBeatsFor(sid) : null;
+    const cap = el ? el.querySelector('.kb-cap') : null;
+    return { present: !!el, visible: !!(r && r.width > 0 && r.height > 0 && cs && cs.display !== 'none'), scene: sid, active: el ? +(el.dataset.active || -1) : -1, beats: el ? +(el.dataset.beats || 0) : 0,
+      open: !!(el && el.dataset.open === '1'), labels: list ? list.map(function (b) { return b.label; }) : [], texts: list ? list.map(function (b) { return b.text; }) : [],
+      chips: el ? $$('.kb-b', el).map(function (b) { return { i: +b.dataset.i, label: b.textContent.trim(), on: b.classList.contains('on'), done: b.classList.contains('done') }; }) : [],
+      caption: cap ? cap.textContent : '', frameTag: el && el.querySelector('.kb-frame') ? el.querySelector('.kb-frame').textContent : '',
+      frameKind: el && el.querySelector('.kb-frame') ? (el.querySelector('.kb-frame').dataset.kind || '') : '', note: el && el.querySelector('.kb-note') ? el.querySelector('.kb-note').textContent : '',
+      steps: el && el.querySelector('.kb-steps') ? el.querySelector('.kb-steps').textContent : '', h: r ? Math.round(r.height) : 0, stateKey: kfBeatKey, idx: kfBeatIdx };
   },
   ifPilot: function () {
     const st = $('#ifStage');

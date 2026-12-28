@@ -2001,3 +2001,96 @@ img{-webkit-user-drag:none}
   #kfStage .kf-img{animation:none!important;transition:none!important}
   #kfStage #kfTint{transition:none!important}
 }
+
+/* ============================================================
+   Stage 6단계 — 장면 전환 호흡(#sceneBridge) · 4박자 동작 스트립(#kfBeats) · 하단 겹침 수정
+   · 장면이 바뀔 때 1.1초 잔잔한 전환 안내 — 탭·클릭하면 즉시 건너뛰고, 모션 줄이기·prefers-reduced-motion에서는 표시하지 않는다
+   · 장면 카드 안 4박자(준비→행동→반응→마무리) 한 줄 스트립 — 접기/펼치기 가능
+   · 세로 화면 카드 접힘 상태에서 📖 이야기(#btnExpand)가 하단 바(#spotPill) 위로 올라간다 (--expandBottom)
+   ============================================================ */
+#sceneBridge{position:absolute;inset:0;z-index:34;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding:0 18px clamp(14px,6dvh,56px);opacity:0;transition:opacity .34s ease}
+#sceneBridge.on{opacity:1}
+#sceneBridge.out{opacity:0;transition:opacity .2s ease}
+#sceneBridge[hidden]{display:none!important}
+#sceneBridge .sb-scrim{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,rgba(8,6,4,.30) 0%,rgba(8,6,4,.60) 100%)}
+#sceneBridge .sb-card{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:5px;max-width:min(560px,100%);padding:14px 24px 12px;border-radius:20px;text-align:center;background:linear-gradient(180deg,rgba(26,19,11,.84),rgba(10,7,4,.92));border:1px solid rgba(255,224,163,.4);box-shadow:0 14px 36px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,236,190,.16);transform:translateY(6px);transition:transform .34s cubic-bezier(.22,1,.36,1)}
+#sceneBridge.on .sb-card{transform:none}
+#sceneBridge .sb-k{font-family:var(--round);font-size:clamp(10.5px,1.4vw,12.5px);letter-spacing:.08em;color:#ffd98f}
+#sceneBridge .sb-title{margin:0;font-family:var(--serif);font-weight:700;font-size:clamp(17px,2.4vw,24px);line-height:1.35;color:#fff3d9;text-shadow:0 2px 10px rgba(0,0,0,.8);word-break:keep-all}
+#sceneBridge .sb-sub{margin:0;font-family:var(--serif);font-size:clamp(12px,1.5vw,14px);line-height:1.5;color:#f0e2c8;word-break:keep-all}
+#sceneBridge .sb-sub:empty{display:none}
+#sceneBridge .sb-hint{margin:2px 0 0;font-size:10.5px;letter-spacing:.04em;color:rgba(246,236,218,.6)}
+#sceneBridge[data-sb-kind="time"] .sb-card{border-color:rgba(186,214,255,.44)}
+#sceneBridge[data-sb-kind="time"] .sb-k{color:#cfe2ff}
+#sceneBridge[data-sb-frame="flashback"] .sb-card{border-color:rgba(190,210,255,.5)}
+#sceneBridge[data-sb-frame="flashback"] .sb-k{color:#d7e4ff}
+#sceneBridge[data-sb-frame="observational"] .sb-card{border-style:dashed}
+@media (orientation:portrait){
+  #sceneBridge{padding:0 12px clamp(12px,5dvh,44px)}
+  #sceneBridge .sb-card{padding:12px 15px 10px;border-radius:17px}
+  #sceneBridge .sb-title{font-size:clamp(16px,4.6vw,20px)}
+  #sceneBridge .sb-sub{font-size:clamp(11.5px,3.2vw,13px)}
+  #sceneBridge .sb-hint{display:none}
+}
+@media (max-height:470px){
+  #sceneBridge .sb-card{padding:8px 14px 7px;border-radius:14px;gap:3px}
+  #sceneBridge .sb-title{font-size:15px}
+  #sceneBridge .sb-sub{font-size:11.5px}
+  #sceneBridge .sb-hint{display:none}
+}
+/* 장면 카드 안 4박자 동작 스트립 */
+#kfBeats{display:flex;flex-direction:column;gap:4px;margin:0 0 9px;padding:6px 9px 6px;border-radius:12px;background:rgba(255,214,120,.06);border:1px solid rgba(255,224,163,.2)}
+#kfBeats .kb-frow{display:flex;align-items:center;gap:5px;min-width:0}
+#kfBeats .kb-frame{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--round);font-size:10.5px;line-height:18px;letter-spacing:.03em;color:#2b1a06;background:linear-gradient(180deg,#f3d492,#d9ad5d);border-radius:999px;padding:0 9px}
+#kfBeats .kb-frame[data-kind="observational"]{background:linear-gradient(180deg,#e8e0cf,#c3b28a)}
+#kfBeats .kb-frame[data-kind="flashback"],#kfBeats .kb-frame[data-kind="return"]{background:linear-gradient(180deg,#d9e6ff,#a9c1e8)}
+#kfBeats .kb-frame[data-kind="sequence"]{background:linear-gradient(180deg,#f0dfc0,#cfb27c)}
+#kfBeats .kb-head{display:flex;align-items:center;gap:5px;min-width:0}
+#kfBeats .kb-list{display:flex;align-items:center;gap:4px;list-style:none;margin:0;padding:0;flex:1 1 auto;min-width:0;overflow:hidden}
+#kfBeats .kb-b{flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;font-family:var(--round);font-size:10.5px;line-height:1.25;color:rgba(246,236,218,.52);border:1px solid rgba(255,224,163,.14);white-space:nowrap}
+#kfBeats .kb-b b{font-weight:800;font-size:9.5px;opacity:.82}
+#kfBeats .kb-b.done{color:rgba(246,236,218,.74);border-color:rgba(255,224,163,.26)}
+#kfBeats .kb-b.on{color:#2b1a06;background:linear-gradient(180deg,#f6d999,#dfb463);border-color:rgba(255,236,190,.7);font-weight:700}
+#kfBeats .kb-toggle{flex:none;min-width:28px;min-height:24px;padding:0 6px;border-radius:8px;border:1px solid rgba(255,224,163,.24);background:rgba(14,10,6,.42);color:#ffe3a6;font-size:11px;line-height:1;cursor:pointer}
+#kfBeats .kb-cap{margin:0;font-family:var(--serif);font-size:11.6px;line-height:1.45;color:#eadbc0;word-break:keep-all}
+#kfBeats .kb-cap b{font-family:var(--round);font-size:10.2px;color:#ffd98f;font-weight:700;margin-right:5px}
+#kfBeats[data-open="0"] .kb-cap,#kfBeats[data-open="0"] .kb-note,#kfBeats[data-open="0"] .kb-steps{display:none}
+#kfBeats .kb-note{margin:0;font-family:var(--round);font-size:10.6px;line-height:1.45;color:#ffe6b0;word-break:keep-all}
+#kfBeats .kb-steps{margin:0;font-family:var(--round);font-size:10.6px;line-height:1.45;color:#f1e2c4;word-break:keep-all}
+#kfBeats .kb-steps span{color:#ffd98f}
+#app[data-cardmode="dock"] #kfBeats{margin-bottom:6px;padding:5px 8px}
+#app[data-cardmode="dock"] #kfBeats .kb-cap{font-size:11px;line-height:1.38}
+#app[data-cardmode="dock"] #kfBeats .kb-note,#app[data-cardmode="dock"] #kfBeats .kb-steps{font-size:10.2px}
+@media (max-height:470px){
+  #kfBeats{flex-direction:row;align-items:center;gap:5px;margin-bottom:4px;padding:3px 7px;overflow:hidden}
+  #kfBeats .kb-frow{flex:0 1 auto;min-width:0}
+  #kfBeats .kb-head{flex:1 1 auto;min-width:0}
+  #kfBeats .kb-cap,#kfBeats .kb-note,#kfBeats .kb-steps{display:none}
+  #kfBeats .kb-toggle{display:none}
+  #kfBeats .kb-b{font-size:9.5px;padding:1px 6px}
+}
+#app[data-layout="portrait"] #kfBeats .kb-b{font-size:10px;padding:2px 6px}
+/* 하단 겹침 수정: 카드가 접힌 동안 📖 이야기(#btnExpand)가 '숨은 지점 / 자동 탐험 / 다음 지점'(#spotPill) 바 위로
+   — 390×844 · 360×640(세로)뿐 아니라 844×390 · 1024×768 · 1280×720(가로)에서도 0px 겹침 (JS syncBottomSpace 실측 --expandBottom) */
+#btnExpand,#app[data-layout="portrait"] #btnExpand,#app[data-compact="1"] #btnExpand,#app[data-collapsed="1"] #btnExpand{
+  left:50%;right:auto;top:auto;transform:translateX(-50%);
+  bottom:calc(var(--expandBottom, 16px) + env(safe-area-inset-bottom, 0px));
+}
+#app[data-reduce="1"] #sceneBridge{display:none!important}
+#app[data-reduce="1"] #sceneBridge .sb-card{transition:none!important}
+@media (prefers-reduced-motion: reduce){
+  #sceneBridge{display:none!important}
+  #kfBeats .kb-b{transition:none!important}
+}
+
+/* 6단계: 4박자 스트립(접힌 한 줄 ~26px)이 들어와도 장면 본문이 가려지지 않게 세로 도크를 조금 키운다
+   (390×844: 무대 64dvh / 도크 36dvh · 짧은 세로 360×640: 62dvh / 38dvh · 가로: 도크 max-height 32dvh) */
+#app[data-cardmode="dock"][data-card="1"] #panel{max-height:32dvh}
+@media (orientation:portrait){
+  #app[data-layout="portrait"][data-cardmode="dock"][data-card="1"] #stageWrap{height:64dvh}
+  #app[data-layout="portrait"][data-cardmode="dock"][data-card="1"] #panel{top:64dvh;height:36dvh}
+}
+@media (orientation: portrait) and (max-height: 700px){
+  #app[data-layout="portrait"][data-cardmode="dock"][data-card="1"] #stageWrap{height:62dvh}
+  #app[data-layout="portrait"][data-cardmode="dock"][data-card="1"] #panel{top:62dvh;height:38dvh}
+}
