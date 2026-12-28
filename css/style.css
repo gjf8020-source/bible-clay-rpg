@@ -1785,7 +1785,8 @@ img{-webkit-user-drag:none}
 /* 결함 2: 세로 폰에서 현재 목표 알약(#questPill)이 상단 줄 오른쪽 아이콘 버튼 뒤로 삐져나와 글자가 비치던 문제
    → 상단 줄 바로 아래 왼쪽에 단독 배치(아이콘 줄과 0px 겹침, 하늘 위에 깔끔하게) */
 @media (orientation: portrait){
-  #app[data-layout="portrait"] #questPill{position:absolute;left:0;top:calc(100% + 4px);max-width:calc(100vw - 12px);z-index:29}}
+  /* 5단계-C: #hudNarr 서술줄(절대 배치, top:100%+4px) 바로 아래로 목표 알약을 내린다 — JS가 --narrH(서술줄 높이+3px)를 넣어 준다 */
+  #app[data-layout="portrait"] #questPill{position:absolute;left:0;top:calc(100% + 4px + var(--narrH, 0px));max-width:calc(100vw - 12px);z-index:29}}
 
 /* 결함 3: 선택지 버튼에는 점수·결말 힌트를 렌더하지 않으며(JS), 버튼 높이는 태블릿·PC ≥48px · 모바일 세로 ≥44px */
 #app[data-layout="wide"][data-cardmode="dock"] .choice{min-height:48px}
@@ -1942,3 +1943,50 @@ img{-webkit-user-drag:none}
 #app[data-ending="1"] .cp-journal-note,#app[data-ending="1"] .cp-restart-note{font-size:11.5px;margin:5px 0 2px}
 #app[data-ending="1"] .cp-next-teaser{margin:6px 0 2px;padding:4px 10px;font-size:11px}
 #app[data-layout="portrait"] .cp-next-teaser{margin:6px 0 2px;padding:4px 10px;font-size:11px}
+
+/* ============================================================
+   Stage 5단계-C — 살아 있는 클레이 키프레임 무대(#kfStage)
+   · 장면마다 GPT 클레이 키프레임(scene_keyframes 79 · chapter_keyframes 50)을
+     A/B 크로스페이드로 보여 주는 그림책 무대 (실시간 3D 스켈레탈 메시 엔진 아님)
+   · motion_manifest.json 의 idle 묘사를 옮긴 아주 잔잔한 Ken Burns 줌·드리프트
+   · hotfix1: 타이틀·서막(흑암)·피규어 선택에서는 display:none !important 로 즉시 숨김
+   ============================================================ */
+#kfStage{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden;background:transparent;opacity:0;transition:opacity .5s ease}
+#kfStage.on{opacity:1}
+#kfStage[hidden]{display:none!important}
+#kfStage .kf-img{position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover;object-position:50% 50%;opacity:0;transition:opacity .62s ease;will-change:opacity,transform;transform-origin:50% 50%;pointer-events:none;user-select:none;-webkit-user-select:none}
+#kfStage .kf-img.on{opacity:1}
+/* hotfix1 유지 — 타이틀·서막(흑암)·피규어 선택에서는 페이드 잔상도 없이 즉시 숨김 */
+#app[data-screen="title"] #kfStage,#app[data-screen="prologue"] #kfStage,#app[data-screen="pick"] #kfStage,
+#app[data-screen="title"] #kfStage .kf-img,#app[data-screen="prologue"] #kfStage .kf-img,#app[data-screen="pick"] #kfStage .kf-img{display:none!important;opacity:0!important;transition:none!important;animation:none!important}
+/* 키프레임 무대가 장면을 그리는 동안에는 그 아래 걷던 피규어·말풍선·목표 링이 키프레임 위로 비치지 않는다 (퀘스트 알약·카드는 그대로) */
+#app[data-kf="1"] #actor,#app[data-kf="1"] #npcs,#app[data-kf="1"] #pins,#app[data-kf="1"] #harv,#app[data-kf="1"] #puffs,#app[data-kf="1"] #questHalo,#app[data-kf="1"] #world > .actor-bubble{display:none!important}
+#app[data-kf="1"] #edenNature{display:none!important}
+/* 잔잔한 그림책 움직임 — 모션 줄이기 · prefers-reduced-motion 에서는 완전히 멈춘다 */
+@keyframes kfZoomIn{from{transform:scale(1.02) translate3d(0,0,0)}to{transform:scale(1.075) translate3d(0,-0.8%,0)}}
+@keyframes kfZoomOut{from{transform:scale(1.075) translate3d(0,0.6%,0)}to{transform:scale(1.02) translate3d(0,0,0)}}
+@keyframes kfPanL{from{transform:scale(1.06) translate3d(1.5%,0,0)}to{transform:scale(1.06) translate3d(-1.5%,0,0)}}
+@keyframes kfPanR{from{transform:scale(1.06) translate3d(-1.5%,0,0)}to{transform:scale(1.06) translate3d(1.5%,0,0)}}
+@keyframes kfSway{from{transform:scale(1.04) translate3d(-0.7%,0.3%,0)}to{transform:scale(1.058) translate3d(0.7%,-0.3%,0)}}
+@keyframes kfDriftUp{from{transform:scale(1.05) translate3d(0,1.2%,0)}to{transform:scale(1.06) translate3d(0,-1.2%,0)}}
+/* 하나님의 말씀 자막(divine.word) · 장 마무리 말씀 · 결과 묵상(reflection) 동안에는 그림책 움직임을 멈춘다 */
+#app[data-godword="1"] #kfStage .kf-img,
+#app[data-chverse="1"] #kfStage .kf-img,
+#app[data-kfpause="1"] #kfStage .kf-img{animation-play-state:paused!important}
+/* 무드 톤 — 기존 #diorama 필터와 같은 결 */
+#app[data-mood="storm"] #kfStage .kf-img{filter:saturate(.86) brightness(.86) contrast(1.05)}
+#app[data-mood="tension"] #kfStage .kf-img{filter:saturate(.96) brightness(.94) contrast(1.04)}
+#app[data-mood="night"] #kfStage .kf-img{filter:saturate(1.02) brightness(.95)}
+#app[data-mood="dawn"] #kfStage .kf-img{filter:saturate(1.04) brightness(1.02)}
+#app[data-mood="awe"] #kfStage .kf-img{filter:saturate(1.05) brightness(1.04)}
+#app[data-mood="warm"] #kfStage .kf-img{filter:saturate(1.05) brightness(1.02) sepia(.05)}
+#app[data-mood="calm"] #kfStage .kf-img{filter:saturate(1.03) brightness(1.01)}
+/* 장면 위 IF 무대 분위기(은혜·경고·호기심) — 키프레임에도 같은 빛·색을 입힌다 */
+#stageWrap[data-if-mood="grace"] #kfStage .kf-img{filter:brightness(1.08) saturate(1.08) sepia(.06)}
+#stageWrap[data-if-mood="warn"] #kfStage .kf-img{filter:saturate(.52) brightness(.78) contrast(1.05) sepia(.18)}
+#stageWrap[data-if-mood="wonder"] #kfStage .kf-img{filter:contrast(1.08) saturate(1.12) brightness(.96) sepia(.1)}
+#app[data-reduce="1"] #kfStage .kf-img{animation:none!important;transition:none!important}
+#app[data-reduce="1"] #stageWrap[data-if-mood] #kfStage .kf-img{filter:none}
+@media (prefers-reduced-motion: reduce){
+  #kfStage .kf-img{animation:none!important;transition:none!important}
+}

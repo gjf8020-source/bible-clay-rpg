@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0806">
-<meta name="description" content="성경 3D 생존 RPG — 클레이 완결판. 창세기 1–50장을 16:9 둥글둥글 클레이 디오라마로 걷는 선택형 생존 스토리 RPG (PC·가로형).">
+<meta name="description" content="성경 클레이 생존 RPG — 클레이 키프레임 + 움직이는 그림책 연출. 창세기 1–50장을 16:9 둥글둥글 매트 클레이 장면으로 걷는 선택형 스토리 RPG (PC·가로형).">
 <title>성경 클레이 생존 RPG</title>
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -82,6 +82,11 @@
     <div id="edenBg" aria-hidden="true" data-on="0">
       <img id="edenBgA" class="eb-img" alt="" draggable="false" decoding="async">
       <img id="edenBgB" class="eb-img" alt="" draggable="false" decoding="async">
+    </div>
+    <!-- 5단계-C: 살아 있는 클레이 키프레임 무대 — 장면마다 GPT 클레이 키프레임(img/kf/sc)을 A/B 크로스페이드 + 잔잔한 그림책 움직임(motion_manifest). 타이틀·서막(흑암)·피규어 선택에서는 절대 표시하지 않는다(hotfix1) -->
+    <div id="kfStage" aria-hidden="true" data-on="0" hidden>
+      <img id="kfA" class="kf-img" alt="" draggable="false" decoding="async">
+      <img id="kfB" class="kf-img" alt="" draggable="false" decoding="async">
     </div>
     <div id="edenNature" aria-hidden="true"><i></i></div>
     <div id="edenChoiceScene" hidden>
@@ -304,6 +309,7 @@
 <script src="data/stage_cues.js"></script>
 <script src="data/chapter_closure.js"></script>
 <script src="data/stage_direction.js"></script>
+<script src="data/motion_manifest.js"></script>
 <script src="data/endings.js"></script>
 <script src="js/app.js"></script>
 <script>

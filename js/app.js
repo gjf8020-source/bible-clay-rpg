@@ -97,6 +97,12 @@ const SDIR_MAP = SDIR.map || {};
 const SDIR_META = SDIR.meta || {};
 const SDIR_RENDER = SDIR_META.render || { max_particles: 40, fps_cap: 30, particle_blend: 'source-over' };
 const SDIR_ACTOR_SAFE = (SDIR_META.actor && SDIR_META.actor.safe_area_pct) || { x_min: 38, x_max: 62, y_min: 52, y_max: 78 };
+/* 5단계-C: GPT 연출 매니페스트(data/motion_manifest.js) — 장면별 키프레임과 잔잔한 그림책 움직임의 근거 */
+const KFM = window.CLAY_MOTION_MANIFEST || null;
+const KF_REC = {};
+if (KFM && Array.isArray(KFM.scene_records)) KFM.scene_records.forEach(function (r) { if (r && r.scene_id) KF_REC[r.scene_id] = r; });
+const KF_VIEW_GEN = ['02', '04', '06', '11', '12', '19', '22', '28', '32', '41', '46'];   /* 장 index → 대표 창세기 장(폴백 키프레임 GEN_XX) */
+const KF_DUR = { kfZoomIn: 30, kfZoomOut: 32, kfPanL: 34, kfPanR: 34, kfSway: 24, kfDriftUp: 28 };
 /* 장 마무리 말씀 · 핵심 명장면 더빙 10종 · 마음 남기기(기억·후회·기도) (data/chapter_closure.js) */
 const CLOSURE = window.CLAY_CLOSURE || { chapterVerses: {}, keyDubs: [], memoryTabs: [], memoryPoints: {} };
 const CHAPTER_VERSES = CLOSURE.chapterVerses || {};
@@ -298,12 +304,27 @@ function syncFloatsPos() {
   if (hud && G.phase !== 'title') {
     const r = hud.getBoundingClientRect();
     if (r.height > 0) top = Math.round(r.bottom + 8);
+    /* 5단계-C: HUD 아래에 절대 배치된 서술줄(#hudNarr)·목표 알약(#questPill)이 보이면 그 아래로 내려 겹침 0 */
+    [hudNarr, questPill].forEach(function (el) {
+      if (!el || el.hidden || !el.getClientRects().length) return;
+      const rr = el.getBoundingClientRect();
+      if (rr.height > 0 && rr.bottom + 8 > top) top = Math.round(rr.bottom + 8);
+    });
   }
   const val = top + 'px';
   if (floatsEl.style.top !== val) floatsEl.style.top = val;
 }
+function syncHudNarrSpace() {
+  /* 5단계-C: 세로 화면에서 목표 알약(#questPill)이 HUD 서술줄(#hudNarr) 바로 아래에 오도록 서술줄 높이를 --narrH 로 넘긴다 (0px 겹침) */
+  const hud = $('#hud'); if (!hud || !hudNarr) return;
+  const vis = !hudNarr.hidden && hudNarr.getClientRects().length > 0;
+  const h = vis ? Math.ceil(hudNarr.offsetHeight) + 3 : 0;
+  const val = h + 'px';
+  if (hud.style.getPropertyValue('--narrH') !== val) hud.style.setProperty('--narrH', val);
+}
 function syncHudSpace() {
   syncFloatsPos();
+  syncHudNarrSpace();
   /* wide/compact HUD: keep the stat pills strictly left of the top-right action buttons */
   const hud = $('#hud'), btns = $('#hudBtns');
   if (!hud || !btns || app.dataset.layout !== 'wide' || G.phase === 'title') { app.style.removeProperty('--hudMax'); return; }
@@ -1050,6 +1071,7 @@ function startChapterOutro(nextFn) {
   if (t) t.textContent = v.text || '';
   if (r) r.textContent = v.ref ? ('성경 이야기 · ' + v.ref) : '성경 이야기';
   app.dataset.chverse = '1';
+  syncKfPause();
   if (voice.el) voiceStop('chapter-outro');
   if (objBannerEl) { objBannerEl.hidden = true; objBannerEl.classList.remove('on'); }
   if (monologueEl) { monologueEl.hidden = true; monologueEl.classList.remove('on'); }
@@ -1064,6 +1086,7 @@ function finishChapterOutro(clicked) {
   if (!outro.on) return;
   outro.on = false; outro.clicked = !!clicked; outro.auto = !clicked;
   clearTimeout(outro.tm);
+  syncKfPause();
   const el = $('#chVerse');
   if (el) { el.classList.remove('on'); el.classList.add('out'); outro.tm2 = setTimeout(function () { if (!outro.on) { el.hidden = true; el.classList.remove('out'); app.dataset.chverse = '0'; } }, 340); el.setAttribute('aria-hidden', 'true'); }
   /* data-chverse는 페이드아웃(340ms)이 끝난 뒤에 끈다 — 말씀 자막이 사라지는 동안에도 캐릭터 이름표·말풍선이 절대 겹치지 않도록 */
@@ -1830,6 +1853,7 @@ function abortGodWord() {
   clearGodWordTimers();
   godWordKey = '';
   if (app.dataset.godword) delete app.dataset.godword;
+  syncKfPause();
   divine.classList.remove('word');
   hideDivine();
   if (snd.duck && !voice.playing) sndDuck(false);
@@ -1867,6 +1891,7 @@ function startGodWord(d, key) {
   clearGodWordTimers();
   godWordKey = key;
   app.dataset.godword = '1';
+  syncKfPause();
   const holdMs = Math.max(GOD_WORD_HOLD_MIN, d.hold || 0);
   sndDuck(true, GOD_WORD_PAUSE_IN + holdMs + 560 + GOD_WORD_PAUSE_OUT + 400);   /* 배경음이 ~0.4초에 걸쳐 잔잔히 낮아진다 */
   godWordLater(function () {
@@ -1885,6 +1910,7 @@ function finishGodWord(key) {
   clearGodWordTimers();
   godWordKey = '';
   if (app.dataset.godword) delete app.dataset.godword;
+  syncKfPause();
   if (snd.duck) sndDuck(false);
   if (G.phase === 'scene' && (G.ch + '-' + G.scene) === key) {
     /* 말씀이 끝난 뒤에야 장면 카드(선택지)를 연다 — renderAll→sceneCues 가 목표 배너·동작을 이어서 보여 준다 */
@@ -2923,6 +2949,7 @@ function resetOpeningStage() {
   if (app.dataset.edenclearing !== '0') app.dataset.edenclearing = '0';
   const pv = proVideoEl(); if (pv) { try { if (pv.currentTime) pv.currentTime = PRO_BEAT_TS[0] || 0; } catch (e) {} }
   G.proBeat = 0; G._proFx = -1;
+  resetKfStage();                 /* 5단계-C hotfix1: 클레이 키프레임 무대도 오프닝 흑암 위에 남지 않게 즉시 초기화 */
 }
 function newRunFlow() {
   closeMenu(); closePinCard(); closeNpcCard(); hideDivine();
@@ -3858,6 +3885,162 @@ function syncEdenScene() {
   if (G.ch === 0 && G.scene >= 1) edenPreloadAssets();
   syncEdenBg();
   syncEdenZoom();
+  syncKfStage();
+}
+
+/* ============================================================
+   5단계-C — 살아 있는 클레이 키프레임 무대 (#kfStage)
+   · GPT 클레이 키프레임(scene_keyframes 79 + chapter_keyframes 50)을
+     장면마다 A/B 크로스페이드로 보여 주는 그림책 무대다.
+     (실시간 3D 스켈레탈 메시 엔진이 아니다 — 정지 클레이 키프레임 + 움직이는 그림책 연출)
+   · motion_manifest.json(window.CLAY_MOTION_MANIFEST)의 idle 묘사를 읽어
+     아주 잔잔한 CSS Ken Burns(줌·드리프트)를 고른다.
+   · hotfix1: 타이틀·서막(흑암)·피규어 선택에서는 즉시 숨기고(resetKfStage),
+     자유 탐험(걷는 디오라마)과 제1장 선택 연출 컷(#edenBg/#edenCut)에는 양보한다.
+   ============================================================ */
+let kfCurUrl = '', kfCurId = '', kfCurKind = '', kfCurIdx = -1, kfPresetNow = '', kfFadeT = 0;
+const kfFail = {};
+function kfPad2(n) { n = n | 0; return (n < 10 ? '0' : '') + n; }
+function kfChapterUrl(genCh) { return 'img/kf/ch/GEN_' + kfPad2(clamp(genCh | 0, 1, 50)) + '.webp'; }
+function kfHardOff() { return G.phase === 'title' || G.phase === 'prologue' || G.phase === 'pick'; }
+function kfReduced() { try { if (G.prefs && G.prefs.reduce) return true; return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
+function kfYieldEdenCut() {
+  /* 제1장 선택 연출 컷(0-5 열매 따서 먹기→건넴 · 장면 일러스트 줌) 동안에는 기존 에덴 일체형 컷(#edenBg/#edenCut)이 앞에 선다 */
+  if ((G.ch | 0) !== 0) return false;
+  if (edenCut) return true;
+  if (G.phase === 'result' && G.pending === '0-5-0') return true;
+  return false;
+}
+function kfTarget() {
+  if (kfHardOff()) return null;
+  if (G.phase === 'explore') return null;            /* 자유 탐험은 직접 걷는 디오라마 그대로 */
+  if (kfYieldEdenCut()) return null;
+  if (G.phase === 'checkpoint') return { id: 'GEN_50', kind: 'chapter', url: kfChapterUrl(50), fb: '' };
+  const sid = (G.ch | 0) + '-' + (G.scene | 0);
+  const rec = KF_REC[sid];
+  if (rec && rec.reference_image) {
+    const file = String(rec.reference_image).split('/').pop();
+    if (/^[0-9a-zA-Z-]+\.webp$/.test(file)) return { id: sid, kind: 'scene', url: 'img/kf/sc/' + file, fb: kfChapterUrl(+KF_VIEW_GEN[G.ch | 0] || 1) };
+  }
+  const gen = +KF_VIEW_GEN[G.ch | 0] || 1;
+  return { id: 'GEN_' + kfPad2(gen), kind: 'chapter', url: kfChapterUrl(gen), fb: '' };
+}
+function kfHash(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; }
+function kfPresetFor(id) {
+  /* motion_manifest 의 idle 묘사 키워드(물·바람·빛·생명)를 움직임 결로 옮기고, scene_id 해시로 장면마다 하나를 고른다 */
+  const rec = KF_REC[id];
+  if (!rec) return ['kfZoomIn', 'kfZoomOut', 'kfPanL', 'kfPanR'][kfHash(String(id)) % 4];
+  let idle = '';
+  (rec.motion_timeline || []).forEach(function (t) { if (t && t.phase === 'idle') idle += ' ' + (t.description || ''); });
+  const hay = (rec.title || '') + ' ' + idle;
+  const clean = hay.replace(/동물|새끼|사람들?|인물|아내의/g, ' ');
+  const c = [];
+  if (/물결|물이|물을|물가|물속|물에|강물|개울|시냇|샘물|파도|홍수|수면|잔물결|흐르는 물|비,|비가|우물/.test(clean)) c.push('kfDriftUp', 'kfPanR');
+  if (/바람|풀 |풀,|풀\.|풀 흔|잎 흔들|나뭇잎|나뭇가지|천막|옷감|옷자락|옷\/|천\/|천 |천,|깃발|연기|횃불|촛불/.test(hay)) c.push('kfSway', 'kfZoomIn');
+  if (/노을|석양|자연광|광원|노출|별|구름|하늘|안개|먼지|새벽 빛|아침 빛|따뜻한 빛|불빛/.test(hay)) c.push('kfZoomOut', 'kfDriftUp');
+  if (/양 |양의|양,|양 보|가축|무리|보행|행렬|호흡|인물|사람/.test(hay)) c.push('kfPanL', 'kfPanR');
+  c.push('kfZoomIn', 'kfZoomOut', 'kfPanL', 'kfPanR');
+  return c[kfHash(String(id)) % c.length];
+}
+function kfPlayMotion(el, preset) {
+  kfPresetNow = preset; el.dataset.kfMotion = preset;
+  el.style.animation = 'none';
+  if (kfReduced()) { el.style.animation = ''; return; }
+  void el.offsetWidth;
+  el.style.animation = preset + ' ' + (KF_DUR[preset] || 30) + 's ease-in-out ' + (preset === 'kfSway' ? 'infinite alternate' : 'both');
+}
+function kfPreload(url) {
+  if (!url || kfFail[url]) return;
+  const im = new Image(); im.onerror = function () { kfFail[url] = 1; }; im.src = url;
+}
+function kfPreloadNext() {
+  /* 지금 장면 다음의 키프레임을 미리 받아 두어 장면 전환 때 빈틈이 없다 */
+  const ch = curChapter(); if (!ch) return;
+  const n = (ch.scenes || []).length;
+  let sid = '';
+  if ((G.scene | 0) < n - 1) sid = (G.ch | 0) + '-' + ((G.scene | 0) + 1);
+  else if ((G.ch | 0) < CHAPTERS.length - 1) sid = ((G.ch | 0) + 1) + '-0';
+  if (sid && KF_REC[sid]) kfPreload('img/kf/sc/' + sid + '.webp');
+}
+function resetKfStage() {
+  clearTimeout(kfFadeT); kfFadeT = 0;
+  kfCurUrl = ''; kfCurId = ''; kfCurKind = ''; kfCurIdx = -1; kfPresetNow = '';
+  const layer = $('#kfStage');
+  if (layer) { layer.classList.remove('on'); layer.dataset.on = '0'; layer.dataset.kfId = ''; layer.dataset.kfKind = ''; layer.hidden = true; }
+  ['#kfA', '#kfB'].forEach(function (s) {
+    const im = $(s); if (!im) return;
+    im.onload = null; im.onerror = null; im.classList.remove('on'); im.style.animation = 'none'; im.style.zIndex = ''; im.removeAttribute('src'); im.removeAttribute('data-kf-motion'); delete im.dataset.kfId; delete im.dataset.kfKind;
+  });
+  if (app.dataset.kf !== '0') app.dataset.kf = '0';
+  if (app.dataset.kfpause !== '0') app.dataset.kfpause = '0';
+}
+function syncKfPause() {
+  /* 하나님의 말씀 자막 · 장 마무리 말씀 · 결과 묵상 · 고요한 쉼표 동안에는 그림책 움직임을 멈춘다 */
+  const qp = $('#quietPause');
+  const paused = godWordBusy() || !!outro.on || G.phase === 'result' || !!(qp && !qp.hidden && qp.classList.contains('on'));
+  const v = paused ? '1' : '0';
+  if (app.dataset.kfpause !== v) app.dataset.kfpause = v;
+}
+function kfActivate(layer) {
+  if (!layer) return;
+  if (layer.hidden) layer.hidden = false;
+  if (!layer.classList.contains('on')) { void layer.offsetWidth; layer.classList.add('on'); }
+  layer.dataset.on = '1';
+  if (app.dataset.kf !== '1') app.dataset.kf = '1';
+}
+function kfSwapTo(url, id, kind, fb) {
+  const imgs = [$('#kfA'), $('#kfB')];
+  const cur = kfCurIdx >= 0 ? imgs[kfCurIdx] : null;
+  const nxtIdx = kfCurIdx === 0 ? 1 : 0;
+  const nxt = imgs[nxtIdx]; if (!nxt) return;
+  kfCurUrl = url; kfCurId = id; kfCurKind = kind; kfCurIdx = nxtIdx;
+  const preset = kfPresetFor(id);
+  const apply = function () {
+    if (kfCurUrl !== url || kfCurIdx !== nxtIdx) return;
+    nxt.onload = null; nxt.onerror = null;
+    if (cur) cur.style.zIndex = '1';
+    nxt.style.zIndex = '2';
+    nxt.dataset.kfId = id; nxt.dataset.kfKind = kind;
+    nxt.classList.remove('on'); void nxt.offsetWidth;
+    kfPlayMotion(nxt, preset);
+    nxt.classList.add('on');
+    kfActivate($('#kfStage'));
+    clearTimeout(kfFadeT);
+    kfFadeT = setTimeout(function () {
+      if (cur && cur !== imgs[kfCurIdx] && kfCurIdx === nxtIdx) { cur.classList.remove('on'); cur.style.animation = 'none'; }
+    }, 700);
+  };
+  if (!kfFail[url] && nxt.getAttribute('src') === url && nxt.complete && nxt.naturalWidth) { apply(); return; }
+  nxt.classList.remove('on');
+  nxt.onload = function () { apply(); };
+  nxt.onerror = function () {
+    nxt.onerror = null; nxt.onload = null; kfFail[url] = 1;
+    if (kfCurUrl !== url) return;
+    if (fb && fb !== url && !kfFail[fb]) { kfSwapTo(fb, 'GEN_FB', 'chapter', ''); return; }
+    kfCurUrl = ''; kfCurId = '';
+    const layer = $('#kfStage'); if (layer) { layer.classList.remove('on'); layer.dataset.on = '0'; }
+    if (app.dataset.kf !== '0') app.dataset.kf = '0';
+  };
+  nxt.setAttribute('src', url);
+  if (nxt.complete && nxt.naturalWidth) { apply(); }
+}
+function syncKfStage() {
+  const layer = $('#kfStage'); if (!layer) return;
+  syncKfPause();
+  if (kfHardOff()) { resetKfStage(); return; }
+  const tg = kfTarget();
+  if (!tg) {
+    /* 지금은 키프레임이 앞에 나서지 않는 순간(자유 탐험 · 제1장 선택 연출 컷) — 부드럽게 물러난다 */
+    clearTimeout(kfFadeT); kfFadeT = 0; kfCurUrl = ''; kfCurId = ''; kfCurKind = ''; kfCurIdx = -1; kfPresetNow = '';
+    layer.classList.remove('on'); layer.dataset.on = '0';
+    ['#kfA', '#kfB'].forEach(function (s) { const im = $(s); if (im) im.classList.remove('on'); });
+    if (app.dataset.kf !== '0') app.dataset.kf = '0';
+    return;
+  }
+  layer.dataset.kfId = tg.id; layer.dataset.kfKind = tg.kind;
+  if (tg.url === kfCurUrl) { kfActivate(layer); return; }
+  kfSwapTo(tg.url, tg.id, tg.kind, tg.fb);
+  kfPreloadNext();
 }
 
 /* ============================================================
@@ -3867,26 +4050,26 @@ function syncEdenScene() {
    ============================================================ */
 const BRIDGE_STEPS = [
   {
-    id: 'camp', land: 'bg/bridge_camp_hearth.webp', port: 'bg/bridge_camp_hearth_portrait.webp',
+    id: 'camp', land: 'bg/bridge_camp_hearth.webp', port: 'bg/bridge_camp_hearth_portrait.webp', kf: 'img/kf/sc/bridge-home.webp',
     kicker: '동산 밖 · 첫 저녁', title: '닫힌 문 너머, 첫 저녁',
     text: '무겁게 닫힌 에덴 문이 뒤로 멀어집니다. 아담과 하와는 풀밭에 돌을 모아 작은 불자리를 만들고, 나뭇가지와 돌로 몸을 누일 자그마한 움막을 세웁니다. 별이 뜨는 들판에 두 사람의 첫 불빛이 살아납니다.',
     verse: '창세기 3:24 · 하나님이 사람을 쫓아내시고, 에덴 동산 동쪽에 그룹들과 두루 도는 불 칼을 두어 생명 나무의 길을 지키게 하셨다'
   },
   {
-    id: 'soil', land: 'bg/bridge_tilling_soil.webp', port: 'bg/bridge_tilling_soil_portrait.webp',
+    id: 'soil', land: 'bg/bridge_tilling_soil.webp', port: 'bg/bridge_tilling_soil_portrait.webp', kf: 'img/kf/sc/bridge-soil.webp',
     kicker: '땅을 가는 첫 수고', title: '흙 묻은 두 손, 첫 새싹',
     text: '세월이 흐르고 두 사람은 들판에 터를 잡습니다. 흙 묻은 두 손으로 고랑을 고르고 씨를 뿌리자, 단단한 흙 사이로 연둣빛 새싹이 하나둘 고개를 밀어 올립니다. 아담의 이마에는 땀방울이 맺히고, 하와의 손끝에는 흙내음이 묻습니다.',
     verse: '창세기 3:23 · 여호와 하나님이 사람을 에덴 동산에서 내보내어 그가 지은 땅을 경작하게 하셨다'
   },
   {
-    id: 'hand', land: 'bg/bridge_newborn_hand.webp', port: 'bg/bridge_newborn_hand_portrait.webp',
+    id: 'hand', land: 'bg/bridge_newborn_hand.webp', port: 'bg/bridge_newborn_hand_portrait.webp', kf: 'img/kf/sc/bridge-hand.webp',
     kicker: '생명의 이어짐 · 창세기 4:1', title: '여린 손가락이 감싼 첫 약속',
     text: '어느 따뜻한 새벽, 작은 집에 첫 아기가 울음을 터뜨립니다. 갓 태어난 여린 손가락이 아담의 거친 손가락을 힘껏 감쌉니다. “내가 여호와로 말미암아 득남하였다.” 하와가 그 아이의 이름을 가인이라 부릅니다.',
     verse: '창세기 4:1 · 아담이 아내 하와와 동침하매 하와가 아들을 낳고 “내가 여호와로 말미암아 득남하였다” 하였다'
   }
 ];
 const bridge = { on: false, i: 0, next: null };
-function bridgeArtUrl(st) { return app.dataset.layout === 'portrait' ? st.port : st.land; }
+function bridgeArtUrl(st) { return st.kf || (app.dataset.layout === 'portrait' ? st.port : st.land); }
 function syncBridge() {
   if (!bridge.on) return;
   const el = $('#bridgeSeq'); if (!el) return;
@@ -4030,6 +4213,7 @@ function renderHUD() {
         (mt ? '<span class="hn-row mind" data-k="mind"><i>마음</i><b>' + esc(mt.word) + '</b> — ' + esc(mt.line) + '</span>' : '')
       : '';
   }
+  syncHudNarrSpace();
   renderQuestPill();
   syncFloatsPos();
 }
@@ -4698,6 +4882,7 @@ function openIfStage(o) {
   if (monologueEl) { monologueEl.hidden = true; monologueEl.classList.remove('on'); }
   if (objBannerEl) { objBannerEl.hidden = true; objBannerEl.classList.remove('on'); }
   if (actionCueEl) { actionCueEl.hidden = true; actionCueEl.classList.remove('on'); }
+  if (!(o.pilot && pilotBranch) && o.source === 'store') st.style.background = ifChapterBackdrop(o.chapter || 1);
   app.dataset.ifstage = '1';
   st.hidden = false; st.classList.remove('ending'); void st.offsetWidth; st.classList.add('open');
   st.setAttribute('aria-hidden', 'false');
@@ -4743,6 +4928,7 @@ function ifStageClose() {
   resetIfPilotUI();
   delete app.dataset.ifstage;
   setTone(toneForState());
+  syncKfStage();                  /* 5단계-C: IF 무대를 닫으면 키프레임 무대를 현재 화면 상태에 맞게 되돌린다(타이틀이면 완전히 지움) */
 }
 function openIfBranchStage(id) {
   const b = IFS[id]; if (!b) return;
@@ -4888,19 +5074,15 @@ function renderIfPilotStep(step, followupId) {
     return;
   }
 }
-const IF_BACKDROPS = [
-  [1, 'eden_eye_level'], [2, 'eden_animals_meadow'], [3, 'eden_tree_clearing'],
-  [4, 'cain_abel'], [5, 'bridge_camp_hearth'], [9, 'ark'], [10, 'bridge_camp_hearth'],
-  [11, 'babel'], [18, 'abraham'], [19, 'sodom'], [21, 'abraham'], [22, 'moriah'],
-  [27, 'abraham'], [28, 'jacob_ladder'], [31, 'bridge_camp_hearth'], [32, 'jabbok'],
-  [38, 'abraham'], [45, 'joseph'], [50, 'goshen']
-];
+/* 5단계-C: IF 저장소에서 연 IF 무대의 장 미리보기 배경 — 창세기 1~50장 장별 클레이 키프레임(chapter_keyframes GEN_XX) */
+function ifChapterBackdrop(chNo) {
+  return 'center / cover no-repeat url("' + kfChapterUrl(clamp(chNo | 0, 1, 50)) + '")';
+}
 function openIfPilotStage(sceneId, branchId, opts) {
   const sc = ifPilotScene(sceneId), br = ifPilotBranch(sceneId, branchId); if (!sc || !br) return;
   const o = opts || {};
-  const art = IF_BACKDROPS.find(([last]) => sc.chapter <= last);
-  if (art && o.source === 'store') {
-    $('#ifStage').style.background = 'center / cover no-repeat url("bg/' + art[1] + '.webp")';
+  if (o.source === 'store') {
+    $('#ifStage').style.background = ifChapterBackdrop(sc.chapter);
   }
   openIfStage({ id: br.id, q: '만약, ' + (sc.question || ''), text: ((br.outcome && br.outcome.subtitle) || ''), mood: ifPilotMood(br), source: o.source || 'store', chapter: o.chapter || sc.chapter || 0, endLabel: '', returnNote: '', pilot: { sceneId: sceneId, branchId: branchId, fromIfId: br.id } });
 }
@@ -4989,9 +5171,11 @@ function showQuietPause(text) {
   const reopen = !!G.cardOpen;
   if (reopen) { G.cardOpen = false; syncCardChrome(); }
   ln.textContent = text || ''; qp.hidden = false; qp.classList.remove('on'); void qp.offsetWidth; qp.classList.add('on');
+  syncKfPause();
   if (G.prefs.sound) sndDuck(true, 2600);
   clearTimeout(qpT); qpT = setTimeout(function () {
     qp.classList.remove('on');
+    syncKfPause();
     setTimeout(function () {
       if (!qp.classList.contains('on')) qp.hidden = true;
       if (reopen && G.phase === 'scene' && !G.cardOpen && !anyModalOpen()) { G.cardOpen = true; syncCardChrome(); renderPanel(true); layout(); }
@@ -5378,6 +5562,7 @@ function onStageClick(e) {
   if (e.target.closest('.npc')) return;
   if (!pinCard.hidden) closePinCard(); if (!npcCard.hidden) closeNpcCard(); if (!questCard.hidden) closeQuestCard();
   if (edenEyeVisible()) { if (!G.cardOpen && !anyModalOpen()) setCard(true); return; }
+  if (app.dataset.kf === '1') { if (!G.cardOpen && !anyModalOpen() && G.phase === 'scene') setCard(true); return; }   /* 5단계-C: 키프레임 무대 탭 → 이야기 카드 열기 */
   if (!actorVisible()) return;
   const r = localRect(world), pt = localPoint(e.clientX, e.clientY);
   if (pt.x < r.left || pt.x > r.right || pt.y < r.top || pt.y > r.bottom) return;
@@ -5595,7 +5780,7 @@ function bind() {
   window.addEventListener('blur', () => keys.clear());
   window.addEventListener('resize', onViewportChange);
   if (window.ResizeObserver) {
-    try { const ro = new ResizeObserver(function () { if (dockMode()) scheduleDockLayout(); }); const pn = $('#panel'); if (pn) ro.observe(pn); } catch (e) {}
+    try { const ro = new ResizeObserver(function () { if (dockMode()) scheduleDockLayout(); syncHudNarrSpace(); }); const pn = $('#panel'); if (pn) ro.observe(pn); if (hudNarr) ro.observe(hudNarr); } catch (e) {}
   }
   window.addEventListener('orientationchange', onViewportChange);
   if (window.visualViewport && window.visualViewport.addEventListener) { try { window.visualViewport.addEventListener('resize', onViewportChange); } catch (e) {} }
@@ -5777,6 +5962,20 @@ window.__clay = {
       cardVisible: !!(el && el.querySelector('.br-card') && el.querySelector('.br-card').getClientRects().length),
       skipVisible: !!(document.getElementById('btnBridgeSkip') && document.getElementById('btnBridgeSkip').getClientRects().length),
       steps: BRIDGE_STEPS.map(function (s) { return s.id; }) };
+  },
+  kf: function () {
+    const layer = $('#kfStage'), a = $('#kfA'), b = $('#kfB');
+    const act = (a && a.classList.contains('on')) ? a : ((b && b.classList.contains('on')) ? b : null);
+    const cs = act ? getComputedStyle(act) : null;
+    const lcs = layer ? getComputedStyle(layer) : null;
+    return { has: !!layer, on: !!(layer && layer.classList.contains('on')), shown: !!(layer && layer.getClientRects().length && lcs && lcs.display !== 'none' && (+lcs.opacity > 0.05)),
+      attr: app.dataset.kf || '', pause: app.dataset.kfpause || '', id: act ? (act.dataset.kfId || '') : '', kind: act ? (act.dataset.kfKind || '') : '', wantId: layer ? (layer.dataset.kfId || '') : '',
+      src: act ? (act.getAttribute('src') || '') : '', srcA: a ? (a.getAttribute('src') || '') : '', srcB: b ? (b.getAttribute('src') || '') : '',
+      aOn: !!(a && a.classList.contains('on')), bOn: !!(b && b.classList.contains('on')),
+      complete: !!(act && act.complete), natural: act ? (act.naturalWidth || 0) : 0, opacity: act ? Math.round((+getComputedStyle(act).opacity) * 100) / 100 : 0,
+      layerOpacity: layer ? Math.round((+lcs.opacity) * 100) / 100 : 0, display: lcs ? lcs.display : '',
+      motion: act ? (act.dataset.kfMotion || '') : '', anim: (cs && cs.animationName) || '',
+      playState: cs ? cs.animationPlayState : '', preset: kfPresetNow, curUrl: kfCurUrl, manifest: !!KFM, records: Object.keys(KF_REC).length, reduced: kfReduced() };
   },
   ifPilot: function () {
     const st = $('#ifStage');
