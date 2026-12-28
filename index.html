@@ -78,20 +78,10 @@
     </div>
 
     <img id="edenEye" src="bg/eden_eye_level.webp" alt="" draggable="false" decoding="async" hidden>
-    <!-- Stage 2 P0 클레이 자산: 선악과 나무 빈터 배경(0-2 · 0-5 · 0-6 · 0-7) + 동물 3종 · 여자 3표정 · 뱀 2자세 · 여자 손 2종 -->
-    <div id="edenBg" aria-hidden="true" data-on="0"><img id="edenBgImg" alt="" draggable="false" decoding="async" src="bg/eden_tree_clearing.webp"></div>
-    <div id="edenScene" aria-hidden="true" hidden data-show="">
-      <img class="es-animal es-deer" id="esDeer" src="img/eden_deer.webp" alt="" draggable="false" decoding="async">
-      <img class="es-animal es-sheep" id="esSheep" src="img/eden_sheep.webp" alt="" draggable="false" decoding="async">
-      <img class="es-animal es-bird" id="esBird" src="img/eden_bird.webp" alt="" draggable="false" decoding="async">
-      <img class="es-eve" id="esEveCalm" src="img/eve_close_calm.webp" alt="" draggable="false" decoding="async">
-      <img class="es-eve" id="esEveCurious" src="img/eve_close_curious.webp" alt="" draggable="false" decoding="async">
-      <img class="es-eve" id="esEveSorrow" src="img/eve_close_sorrow.webp" alt="" draggable="false" decoding="async">
-      <span class="es-eve-name" id="esEveName">여자</span>
-      <img class="es-serpent" id="esSerpentHide" src="img/eden_serpent_hide.webp" alt="" draggable="false" decoding="async">
-      <img class="es-serpent" id="esSerpentDown" src="img/eden_serpent_down.webp" alt="" draggable="false" decoding="async">
-      <img class="es-hand" id="esHandRest" src="img/eve_hand_rest.webp" alt="" draggable="false" decoding="async">
-      <img class="es-hand" id="esHandReach" src="img/eve_hand_reach.webp" alt="" draggable="false" decoding="async">
+    <!-- Stage 4: 제1장 에덴 장면별 일체형 클레이 배경 — 스티커 0, 16:9·9:16 자동 교체(A/B 크로스페이드) -->
+    <div id="edenBg" aria-hidden="true" data-on="0">
+      <img id="edenBgA" class="eb-img" alt="" draggable="false" decoding="async">
+      <img id="edenBgB" class="eb-img" alt="" draggable="false" decoding="async">
     </div>
     <div id="edenNature" aria-hidden="true"><i></i></div>
     <div id="edenChoiceScene" hidden>
@@ -102,6 +92,15 @@
       <p id="edenChoiceActionText" role="status"></p>
     </div>
 
+    <!-- Stage 4: 선택 연출 컷 — 고른 선택이 무대에서 먼저 눈에 보인다 (0-3 동물 반응 · 0-5 열매 따서 먹기 → 아담에게 건넴) -->
+    <div id="edenCut" hidden aria-live="polite">
+      <div class="ec-bar">
+        <p class="ec-txt" id="edenCutText"></p>
+        <p class="ec-ref" id="edenCutRef"></p>
+        <p class="ec-hint" id="edenCutHint" hidden>탭 · Enter 로 다음</p>
+      </div>
+    </div>
+
     <button id="btnExpand" type="button" aria-label="이야기 대화창 열기"><span class="lbl-wide">📖 이야기</span><span class="lbl-tall">📖 이야기</span></button>
 
     <!-- 2차 통합 패치: 10개 무대 Canvas 경량 연출(ambient_fx) · 무드 팔레트 · 50장 엔딩 새벽빛 · 장 마무리 말씀 · 핵심 명장면 다시 듣기 · 마음 남기기 여운 -->
@@ -110,6 +109,22 @@
     <div id="endingFx" aria-hidden="true"></div>
     <canvas id="ambientFx" aria-hidden="true" hidden></canvas>
     <div id="afterBanner" role="status" hidden></div>
+    <!-- Stage 4: 제1장 → 제2장 정착 다리 (동산 밖 첫 저녁 → 땅 가는 첫 수고 → 생명의 이어짐, 탭/Enter로 3컷) -->
+    <div id="bridgeSeq" hidden role="dialog" aria-label="동산 밖 정착 이야기" aria-live="polite">
+      <img id="bridgeImg" alt="" draggable="false" decoding="async">
+      <div class="br-scrim" aria-hidden="true"></div>
+      <button type="button" class="br-skip" id="btnBridgeSkip" aria-label="정착 이야기 건너뛰기">건너뛰기 <span aria-hidden="true">›</span></button>
+      <div class="br-card">
+        <div class="br-head"><span class="br-kicker" id="bridgeKicker"></span><span class="br-step" id="bridgeStep"></span></div>
+        <h2 class="br-title" id="bridgeTitle"></h2>
+        <p class="br-text" id="bridgeText"></p>
+        <p class="br-verse" id="bridgeVerse"></p>
+        <div class="br-foot">
+          <span class="br-hint">탭 · Enter 로 이어집니다</span>
+          <button type="button" class="clay-btn clay-gold br-next" id="btnBridgeNext">다음 ›</button>
+        </div>
+      </div>
+    </div>
     <div id="chVerse" hidden aria-hidden="true" role="dialog" aria-label="장 마무리 말씀">
       <div class="cv-scrim" aria-hidden="true"></div>
       <div class="cv-inner">

@@ -390,11 +390,9 @@ img{-webkit-user-drag:none}
 
 /* compact stage on phone landscape (height < 470, or small landscape viewport) */
 @media (orientation: landscape) and (max-width: 1300px), (orientation: landscape) and (max-height: 900px){
-  :root{--panelW:268px}
-}
+  :root{--panelW:268px}}
 @media (orientation: landscape) and (max-height: 470px), (orientation: landscape) and (max-width: 960px) and (max-height: 560px){
-  :root{--panelW:256px}
-}
+  :root{--panelW:256px}}
 /* quest card */
 #questCard{width:min(330px,calc(100% - 20px))}
 .quest-list{display:flex;flex-direction:column;gap:6px;margin-top:4px}
@@ -409,7 +407,7 @@ img{-webkit-user-drag:none}
 .quest-row .q-go:hover{background:rgba(233,197,124,.18)}
 /* touch screens: keep keyboard-only hints out of the panel */
 #app[data-touch="1"] .keys-help{display:none}
-@media (hover: none) and (pointer: coarse){ .keys-help{display:none} }
+@media (hover: none) and (pointer: coarse){ .keys-help{display:none}}
 @media (max-height: 470px) and (orientation: landscape){
   #hud{left:6px;top:6px;gap:4px;max-width:var(--hudMax,calc(100% - var(--panelW) - 256px))}
   #hudStats{gap:4px;flex-wrap:wrap}
@@ -430,8 +428,7 @@ img{-webkit-user-drag:none}
   #btnCollapse .lbl-wide{display:none} #btnCollapse .lbl-tall{display:inline}
   #btnExpand{top:auto;bottom:10px;right:8px;height:44px;padding:0 14px;font-size:13px;font-weight:700;background:rgba(14,10,6,.9);box-shadow:0 6px 18px rgba(0,0,0,.5)}
   #btnExpand .lbl-wide{display:none} #btnExpand .lbl-tall{display:inline}
-  #spotPill{bottom:10px;left:6px}
-}
+  #spotPill{bottom:10px;left:6px}}
 /* ============================================================
    phone portrait: compact HUD header (in flow) + 50dvh camera stage
    + bottom story sheet (접기/펼치기)
@@ -891,7 +888,7 @@ img{-webkit-user-drag:none}
 #app[data-collapsed="1"] #btnExpand{display:inline-flex}
 #btnExpand .lbl-tall{display:none !important}
 #btnExpand .lbl-wide,#app[data-layout="portrait"] #btnExpand .lbl-wide,#app[data-compact="1"] #btnExpand .lbl-wide{display:inline}
-@media (orientation:portrait),(max-height:470px){ #btnExpand{bottom:calc(72px + env(safe-area-inset-bottom,0px))} }
+@media (orientation:portrait),(max-height:470px){ #btnExpand{bottom:calc(72px + env(safe-area-inset-bottom,0px))}}
 
 /* ---------- 대화·발견·퀘스트도 같은 중앙 클레이 카드로 ---------- */
 .float-card,#app[data-layout="portrait"] .float-card,#questCard{
@@ -924,7 +921,7 @@ img{-webkit-user-drag:none}
 #actionCue .ac-k{flex:none;padding:1px 8px;border-radius:999px;background:rgba(233,197,124,.92);color:#2b1a06;font-weight:800;font-size:10.5px;font-family:var(--round)}
 #actionCue .ac-t{min-width:0}
 @keyframes actCueIn{0%{opacity:0;transform:translate(-50%,-6px)}5%{opacity:1;transform:translate(-50%,0)}88%{opacity:1}100%{opacity:0}}
-@media (max-height:470px){ #actionCue{top:54px;font-size:11px;max-width:calc(100% - 210px)} }
+@media (max-height:470px){ #actionCue{top:54px;font-size:11px;max-width:calc(100% - 210px)}}
 
 /* ---------- 장면 연출 큐: 구도(wide 시네마 바·pov 비네트) + 배경 조명(bg_cue) ---------- */
 #shotFx{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
@@ -1059,8 +1056,7 @@ img{-webkit-user-drag:none}
   .ifs-caption{padding-top:12px;gap:4px}
   .ifs-caption .ifs-story{font-size:13px;line-height:1.5}
   .ifs-caption .ifs-q{font-size:12.5px}
-  .ifs-actions button{min-height:44px;padding:7px 14px;font-size:13px}
-}
+  .ifs-actions button{min-height:44px;padding:7px 14px;font-size:13px}}
 /* 긍정/믿음/희망 IF — 따뜻한 금빛 광채 + 느린 줌 + 기쁨/기도 동작 */
 #stageWrap[data-if-mood="grace"] #ifStage .ifs-rays{opacity:1;background:conic-gradient(from 150deg at 30% -8%,rgba(255,232,160,0) 0deg,rgba(255,236,170,.5) 8deg,rgba(255,232,160,0) 18deg,rgba(255,224,150,.4) 30deg,rgba(255,232,160,0) 42deg);mix-blend-mode:screen;filter:blur(4px);animation:ifsRays 5s ease-out both}
 #stageWrap[data-if-mood="grace"] #ifStage .ifs-glow{opacity:1;background:radial-gradient(ellipse at 50% 78%,rgba(255,214,138,.34),rgba(255,206,130,.12) 40%,rgba(255,206,130,0) 70%);animation:ifsGlow 4.5s ease-in-out infinite alternate}
@@ -1138,13 +1134,11 @@ img{-webkit-user-drag:none}
 @media (max-height:470px){
   #objBanner{top:86px;padding:8px 14px 8px 10px;font-size:13px}
   #monologue{bottom:74px;padding:8px 14px 9px}
-  #actionCue{top:52px}
-}
+  #actionCue{top:52px}}
 @media (orientation:portrait){
   #objBanner{top:calc(116px + env(safe-area-inset-top,0px));max-width:calc(100% - 20px)}
   #actionCue{top:calc(178px + env(safe-area-inset-top,0px));bottom:auto;max-width:calc(100% - 20px)}
-  #monologue{bottom:calc(148px + env(safe-area-inset-bottom,0px))}
-}
+  #monologue{bottom:calc(148px + env(safe-area-inset-bottom,0px))}}
 
 /* 카드가 떠 있을 때 하늘의 음성(#divine)은 빛줄기만 남기고 문구는 카드 안 미니 배지로 (뒤에서 글자가 비치지 않게) */
 #divine .dwrap{transition:opacity .3s ease}
@@ -1274,11 +1268,9 @@ img{-webkit-user-drag:none}
   #app[data-cardmode="dock"] .choice .chint{display:none}
   #app[data-cardmode="dock"] .res-grid{flex-direction:column;align-items:stretch;gap:5px}
   #app[data-cardmode="dock"] .res-side{max-width:none;min-width:0}
-  #app[data-cardmode="dock"] #dockHead .dh-sub{display:none}
-}
+  #app[data-cardmode="dock"] #dockHead .dh-sub{display:none}}
 @media (max-width:520px) and (orientation:landscape){
-  #app[data-cardmode="dock"] #dockHead .dh-sub{display:none}
-}
+  #app[data-cardmode="dock"] #dockHead .dh-sub{display:none}}
 
 /* 낮은 가로 화면(폰 가로 height ≤ 470 등): 도크를 더 얇은 컴팩트 바로 — 무대가 50% 밑으로 쪼그라들지 않게 */
 @media (max-height:470px){
@@ -1306,8 +1298,7 @@ img{-webkit-user-drag:none}
   #app[data-cardmode="dock"] .res-grid{flex-direction:row;align-items:center;gap:8px}
   #app[data-cardmode="dock"] .res-side{min-width:132px;max-width:42%}
   #app[data-cardmode="dock"] #btnAdvance{min-height:34px;font-size:12.5px;padding:0 12px}
-  #app[data-cardmode="dock"] .delta{font-size:10px;padding:1px 6px}
-}
+  #app[data-cardmode="dock"] .delta{font-size:10px;padding:1px 6px}}
 #app[data-reduce="1"][data-cardmode="dock"][data-card="1"] #panel{animation:none !important}
 /* NPC 동반 반응 모션 (선택 반응 때 방향 전환 + 기쁨/기도/나눔) */
 .npc[data-anim="hop"] .actor-imgwrap{animation:hopOnce .55s ease-out 1}
@@ -1317,8 +1308,7 @@ img{-webkit-user-drag:none}
 /* 세로(폰) 결과 화면: [변화 + 다음 장면] 줄을 스크롤 끝에 고정해 버튼이 항상 보이게 */
 @media (orientation:portrait){
   #app[data-cardmode="dock"] .res-side{position:sticky;bottom:-8px;z-index:2;padding:4px 0 8px;background:linear-gradient(180deg,rgba(15,10,6,0),rgba(15,10,6,.94) 36%,rgba(14,10,6,.98))}
-  #app[data-cardmode="dock"] #panelScroll .verse{font-size:11.4px;line-height:1.4;margin:3px 0 4px}
-}
+  #app[data-cardmode="dock"] #panelScroll .verse{font-size:11.4px;line-height:1.4;margin:3px 0 4px}}
 /* 도크 선택지 고정 줄 (#dockChoices) — 본문만 스크롤, 선택지는 도크 하단에 항상 노출 */
 #dockChoices{flex:0 0 auto}
 #app[data-cardmode="dock"] #dockChoices:not([hidden]){display:block;padding:4px 16px 7px;border-top:1px solid rgba(233,197,124,.10);background:rgba(10,7,4,.32)}
@@ -1327,36 +1317,29 @@ img{-webkit-user-drag:none}
 #app[data-cardmode="dock"] #panelScroll .p-text:last-child{margin-bottom:2px}
 @media (orientation:portrait){
   #app[data-cardmode="dock"] #dockChoices:not([hidden]){padding:4px 11px 6px}
-  #app[data-cardmode="dock"] #panelScroll{padding-bottom:4px}
-}
+  #app[data-cardmode="dock"] #panelScroll{padding-bottom:4px}}
 @media (max-height:470px){
   #app[data-cardmode="dock"] #dockChoices:not([hidden]){padding:3px 10px 4px}
-  #app[data-cardmode="dock"] #panelScroll{padding-bottom:3px}
-}
+  #app[data-cardmode="dock"] #panelScroll{padding-bottom:3px}}
 /* 모바일 웹 브라우저 대응: 동적 뷰포트(100dvh) + 하단 제스처/홈바 안전영역(env(safe-area-inset-bottom)) */
 #app{height:100vh;height:100dvh}
 #app[data-cardmode="dock"] #tabs{height:auto;min-height:32px;padding-bottom:calc(3px + env(safe-area-inset-bottom,0px))}
 #app[data-cardmode="dock"] #dockChoices:not([hidden]){padding-bottom:calc(7px + 0px)}
 @media (orientation:portrait){
-  #app[data-cardmode="dock"] #tabs{min-height:32px;padding-bottom:calc(3px + env(safe-area-inset-bottom,0px))}
-}
+  #app[data-cardmode="dock"] #tabs{min-height:32px;padding-bottom:calc(3px + env(safe-area-inset-bottom,0px))}}
 @media (max-height:470px){
-  #app[data-cardmode="dock"] #tabs{min-height:26px;padding-bottom:calc(2px + env(safe-area-inset-bottom,0px))}
-}
+  #app[data-cardmode="dock"] #tabs{min-height:26px;padding-bottom:calc(2px + env(safe-area-inset-bottom,0px))}}
 /* 터치 영역: 모바일에서 선택지 버튼은 최소 40px 높이 유지 */
 @media (pointer:coarse){
   #app[data-cardmode="dock"] .choice{min-height:44px}
   #app[data-cardmode="dock"] #panelTop #btnCollapse,
-  #app[data-cardmode="dock"] #panelTop #btnQuest{min-height:30px}
-}
+  #app[data-cardmode="dock"] #panelTop #btnQuest{min-height:30px}}
 @media (pointer:coarse) and (max-height:470px){
-  #app[data-cardmode="dock"] .choice{min-height:38px}
-}
+  #app[data-cardmode="dock"] .choice{min-height:38px}}
 /* 세로 화면에서 도크가 열려 있을 때 토스트가 도크 선택지를 덮지 않도록 — 무대 영역(도크 바로 위) 안쪽에 띄운다 */
 #app[data-layout="portrait"][data-cardmode="dock"][data-card="1"] #toast{position:absolute;left:50%;bottom:10px;z-index:45;max-width:calc(100% - 24px);font-size:12.5px;padding:6px 14px}
 @media (max-height:470px){
-  #app[data-cardmode="dock"][data-card="1"] #toast{position:absolute;bottom:8px;z-index:45}
-}
+  #app[data-cardmode="dock"][data-card="1"] #toast{position:absolute;bottom:8px;z-index:45}}
 /* IF 무대 동안에는 목표 배지·남은 무대 배너를 숨겨 IF 자막과 겹치지 않게 */
 #app[data-ifstage="1"] #questPill,#app[data-ifstage="1"] #objBanner,#app[data-ifstage="1"] #monologue,#app[data-ifstage="1"] #actionCue{display:none !important}
 /* IF 무대 동안에는 인물 말풍선도 잠시 숨겨 IF 자막과 겹치지 않게 */
@@ -1430,8 +1413,8 @@ img{-webkit-user-drag:none}
 #btnDubReplay:hover{background:rgba(52,37,19,.82)}
 #btnDubReplay:active{transform:translateY(1px)}
 #btnDubReplay[hidden]{display:none}
-@media (orientation:portrait),(max-height:470px){ #btnDubReplay{right:8px;bottom:7px;min-height:30px;padding:3px 10px;font-size:11px} }
-@media (pointer:coarse){ #btnDubReplay{min-height:38px} }
+@media (orientation:portrait),(max-height:470px){ #btnDubReplay{right:8px;bottom:7px;min-height:30px;padding:3px 10px;font-size:11px}}
+@media (pointer:coarse){ #btnDubReplay{min-height:38px}}
 
 /* ---------- 마음 남기기 직후 다음 장면의 짧은 여운 배너 ---------- */
 #afterBanner{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);z-index:46;display:flex;flex-direction:column;align-items:center;gap:2px;max-width:min(560px,calc(100% - 30px));padding:8px 16px 9px;border-radius:16px;pointer-events:none;text-align:center;
@@ -1475,8 +1458,7 @@ img{-webkit-user-drag:none}
   .ifm-inner{padding:10px 12px 9px;gap:6px;border-radius:16px;margin-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
   .ifm-kicker{font-size:13.5px}.ifm-prompt{font-size:11.5px}.ifm-rec-t{font-size:12.5px}
   .ifm-input{height:40px;font-size:12.5px}.ifm-save{min-height:40px;padding:0 10px;font-size:12px}
-  .ifm-tab{min-height:36px;font-size:12.5px}.ifm-note{display:none}.ifm-cancel{min-height:30px}
-}
+  .ifm-tab{min-height:36px;font-size:12.5px}.ifm-note{display:none}.ifm-cancel{min-height:30px}}
 
 /* ---------- 창세기 50장 열린 마무리 엔딩 (중앙 클레이 엔딩 카드) ---------- */
 .cp-verse-hero{margin:8px 0 10px;padding:12px 14px}
@@ -1499,7 +1481,6 @@ img{-webkit-user-drag:none}
 .cp-end-more button{font-size:12px;min-height:36px}
 /* 오프닝 단일 연속 MP4 — 모션 줄이기에서는 전환 효과 없음 */
 #app[data-reduce="1"] #proVideo{transition:none !important}
-
 
 /* ============================================================
    2026-12-28 제1장 에덴 1인칭 리뉴얼 1단계 패치
@@ -1542,8 +1523,7 @@ img{-webkit-user-drag:none}
 @media (max-width:480px){
   #divine.word .dwrap{padding:18px 14px 20px;gap:10px}
   #divine.word .dsay{font-size:clamp(15px,4.2vw,21px);line-height:1.55}
-  #divine.word .dref{font-size:11.5px;letter-spacing:.06em}
-}
+  #divine.word .dref{font-size:11.5px;letter-spacing:.06em}}
 
 /* ---------- IF 0-5-2: 충실한 선택 결과 아래 ‘성경의 이야기에서는 열매를 먹었습니다’ 한 줄 ---------- */
 #ifStage .ifs-end{font-family:var(--serif);font-weight:700;letter-spacing:.02em;font-size:clamp(12.5px,1.5vw,15px);color:#ffe2a6}
@@ -1560,77 +1540,29 @@ img{-webkit-user-drag:none}
    ============================================================ */
 
 /* ---------- 선악과 나무 빈터 배경 + 클레이 컷아웃 레이어 (제1장 1인칭 위) ---------- */
-#edenBg{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .65s ease}
+#edenBg{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;overflow:hidden;transition:opacity .55s ease,transform 1.05s cubic-bezier(.22,.61,.36,1);transform-origin:50% 50%;will-change:transform}
 #edenBg.on{opacity:1}
-#edenBg img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+#edenBg .eb-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;opacity:0;transition:opacity .5s ease;will-change:opacity}
+#edenBg .eb-img.on{opacity:1}
 #app[data-edenclearing="1"] #edenNature{display:none}
-#edenScene{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
-#edenScene[hidden]{display:none !important}
-#edenScene .es-eve,#edenScene .es-serpent,#edenScene .es-hand,#edenScene .es-animal{position:absolute;display:none;width:auto;max-width:none;pointer-events:none;user-select:none;
-  filter:drop-shadow(0 10px 18px rgba(8,6,4,.42));will-change:transform,opacity}
-#edenScene .es-serpent{z-index:1}
-#edenScene .es-eve{z-index:2}
-#edenScene .es-animal{z-index:2}
-#edenScene .es-hand{z-index:3}
 
 /* 0-3 동물 3종(이름 짓기) — 세로(모바일) 기본 구도 */
-#edenScene[data-show="0-3"] .es-animal{display:block;pointer-events:auto;cursor:pointer;transform-origin:50% 100%;animation:esAnimalIdle 3.8s ease-in-out infinite alternate}
-#edenScene[data-show="0-3"] .es-animal.in{animation:esAnimalIn .75s cubic-bezier(.2,.8,.3,1) both,esAnimalIdle 3.8s ease-in-out .95s infinite alternate}
-#edenScene[data-show="0-3"] .es-animal.react{animation:esAnimalReact 1.15s cubic-bezier(.3,.7,.3,1) both !important}
-#edenScene[data-show="0-3"] .es-deer{left:2%;bottom:8%;height:40%;animation-delay:.0s,.95s}
-#edenScene[data-show="0-3"] .es-sheep{right:1%;bottom:7%;height:35%;animation-delay:.12s,1.2s}
-#edenScene[data-show="0-3"] .es-bird{right:26%;bottom:46%;height:21%;animation-delay:.24s,1.45s}
-@keyframes esAnimalIn{from{opacity:0;transform:translateY(12%) scale(.82)}to{opacity:1;transform:none}}
-@keyframes esAnimalIdle{from{transform:translateY(0) rotate(0deg)}to{transform:translateY(-2.2%) rotate(1.1deg)}}
-@keyframes esAnimalReact{0%{transform:none}22%{transform:rotate(-7deg) translateY(-6%) scale(1.04)}46%{transform:rotate(6deg) translateY(-2%)}68%{transform:rotate(-4deg) translateY(-3%)}86%{transform:rotate(2deg)}100%{transform:none}}
 
 /* 0-4 여자(창 2:23 “여자”) — 첫 만남, 부드러운 미소 */
-#edenScene[data-show="0-4"] #esEveCalm{display:block;left:0;right:0;bottom:0;margin:0 auto;height:82%;
-  animation:esEveIn .9s cubic-bezier(.2,.8,.3,1) both,esEveBreath 5.4s ease-in-out 1.1s infinite alternate}
-@keyframes esEveIn{from{opacity:0;transform:translateY(4%) scale(.94)}to{opacity:1;transform:none}}
-@keyframes esEveBreath{from{transform:translateY(0)}to{transform:translateY(-1.1%)}}
-#edenScene .es-eve-name{position:absolute;display:none;align-items:center;gap:5px;top:calc(60px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:6;
-  padding:4px 13px;border-radius:999px;background:rgba(20,14,8,.84);border:1px solid rgba(255,224,163,.5);color:#ffe9bd;font-family:var(--round);font-size:13.5px;letter-spacing:.06em;
-  text-shadow:0 1px 4px rgba(0,0,0,.8);box-shadow:0 4px 12px rgba(0,0,0,.35);white-space:nowrap}
-#edenScene .es-eve-name::before{content:"✦";color:#ffd27a;font-size:10px}
-#edenScene[data-show="0-4"] #esEveName{display:inline-flex}
 
 /* 0-5 여자 시점: 가지 위 뱀(숨김→내려옴) + 궁금한 표정 + 손(쉼→뻗음, 화면 하단 밀착) */
-#edenScene[data-show="0-5"] #esEveCurious{display:none} /* Stage 3 결함 1: 0-5 · 0-5-2 IF 무대에서 떠다니는 여자 흉상 숨김 — 1인칭 손 + 뱀 + 선악과 빈터가 화면을 맡는다 */
-@keyframes esEveLeftIn{from{opacity:0;transform:translateX(-5%) scale(.95)}to{opacity:1;transform:none}}
-#edenScene[data-show="0-5"] .es-serpent{display:block;right:-10%;top:15%;width:92%;opacity:0;transition:opacity .75s ease;animation:esSerpentSway 4.2s ease-in-out infinite alternate}
-#edenScene[data-show="0-5"][data-serpent="hide"] #esSerpentHide{opacity:1}
-#edenScene[data-show="0-5"][data-serpent="down"] #esSerpentDown{opacity:1}
-@keyframes esSerpentSway{from{transform:translateY(0) rotate(0deg)}to{transform:translateY(1.4%) rotate(.5deg)}}
-#edenScene[data-show="0-5"] .es-hand{display:block;left:0;right:0;bottom:0;margin:0 auto;width:96%;opacity:0;transition:opacity .7s ease;
-  animation:esHandIn 1s cubic-bezier(.2,.8,.3,1) both}
-#edenScene[data-show="0-5"][data-hand="rest"] #esHandRest{opacity:1}
-#edenScene[data-show="0-5"][data-hand="reach"] #esHandReach{opacity:1}
-@keyframes esHandIn{from{transform:translateY(30%)}to{transform:none}}
+ /* Stage 3 결함 1: 0-5 · 0-5-2 IF 무대에서 떠다니는 여자 흉상 숨김 — 1인칭 손 + 뱀 + 선악과 빈터가 화면을 맡는다 */
 
 /* 0-6 · 0-7 타락 뒤: 조용히 내려앉은 여자의 표정 (수수하게 작게) */
-#edenScene[data-show="0-6"] #esEveSorrow,#edenScene[data-show="0-7"] #esEveSorrow{display:block;left:3%;bottom:0;height:36%;
-  animation:esEveSoftIn 1.2s ease both;-webkit-mask-image:linear-gradient(#000 72%,rgba(0,0,0,.35) 92%,transparent 100%);mask-image:linear-gradient(#000 72%,rgba(0,0,0,.35) 92%,transparent 100%)}
-@keyframes esEveSoftIn{from{opacity:0;transform:translateY(3%)}to{opacity:.94;transform:none}}
 
 /* 가로(PC·가로 휴대폰) 구도 */
-#app[data-layout="wide"] #edenScene[data-show="0-3"] .es-deer{left:9%;bottom:8%;height:52%}
-#app[data-layout="wide"] #edenScene[data-show="0-3"] .es-sheep{right:9%;bottom:7%;height:46%}
-#app[data-layout="wide"] #edenScene[data-show="0-3"] .es-bird{right:auto;left:40%;bottom:36%;height:28%}
-#app[data-layout="wide"] #edenScene[data-show="0-4"] #esEveCalm{left:auto;right:7%;margin:0;height:92%}
-#app[data-layout="wide"] #edenScene .es-eve-name{top:14px}
-#app[data-layout="wide"] #edenScene[data-show="0-4"] #esEveName{left:auto;right:24%;top:12%;transform:none}
-#app[data-layout="wide"] #edenScene[data-show="0-5"] #esEveCurious{left:5%;top:5%;width:auto;height:90%}
-#app[data-layout="wide"] #edenScene[data-show="0-5"] .es-serpent{right:-2%;top:8%;width:52%}
-#app[data-layout="wide"] #edenScene[data-show="0-5"] .es-hand{width:46%}
-#app[data-layout="wide"] #edenScene[data-show="0-6"] #esEveSorrow,#app[data-layout="wide"] #edenScene[data-show="0-7"] #esEveSorrow{left:2%;bottom:0;height:50%}
 
 /* IF 무대 분위기(은혜·경고·호기심)를 빈터 배경·클레이 레이어에도 적용 */
-#stageWrap[data-if-mood="grace"] #edenBg,#stageWrap[data-if-mood="grace"] #edenScene{filter:brightness(1.08) saturate(1.08) sepia(.06)}
-#stageWrap[data-if-mood="warn"] #edenBg,#stageWrap[data-if-mood="warn"] #edenScene{filter:saturate(.52) brightness(.78) contrast(1.05) sepia(.18)}
-#stageWrap[data-if-mood="wonder"] #edenBg,#stageWrap[data-if-mood="wonder"] #edenScene{filter:contrast(1.08) saturate(1.12) brightness(.96) sepia(.1)}
-#app[data-reduce="1"] #edenScene img,#app[data-reduce="1"] #edenBg{animation:none !important;transition:none !important}
-#app[data-reduce="1"] #stageWrap[data-if-mood] #edenBg,#app[data-reduce="1"] #stageWrap[data-if-mood] #edenScene{filter:none}
+#stageWrap[data-if-mood="grace"] #edenBg{filter:brightness(1.08) saturate(1.08) sepia(.06)}
+#stageWrap[data-if-mood="warn"] #edenBg{filter:saturate(.52) brightness(.78) contrast(1.05) sepia(.18)}
+#stageWrap[data-if-mood="wonder"] #edenBg{filter:contrast(1.08) saturate(1.12) brightness(.96) sepia(.1)}
+#app[data-reduce="1"] #edenBg,#app[data-reduce="1"] #edenBg .eb-img{animation:none !important;transition:none !important}
+#app[data-reduce="1"] #stageWrap[data-if-mood] #edenBg{filter:none}
 
 /* ---------- IF 무대: 배지 비겹침(JS 배치) · 2단 후속 선택 · 상상 이야기 배지 ---------- */
 #ifStage .ifs-badge{transition:left .2s ease,top .2s ease;max-width:calc(100% - 16px);pointer-events:none}
@@ -1655,15 +1587,13 @@ img{-webkit-user-drag:none}
   .ifp-follow-btns{flex-direction:column;align-items:stretch}
   .ifp-follow-btn{width:100%;max-width:none;text-align:left;display:flex;align-items:center}
   .ifs-actions{flex-direction:column;width:100%;align-items:stretch}
-  .ifs-actions button{width:100%}
-}
+  .ifs-actions button{width:100%}}
 @media (max-height:470px){
   .ifs-imag-note{display:none}
   .ifp-follow{gap:4px;margin-top:0}
   .ifp-follow-btn{min-height:40px;padding:5px 12px;font-size:12.5px}
   .ifp-react-text{font-size:13px;line-height:1.48}
-  .ifs-caption{gap:4px}
-}
+  .ifs-caption{gap:4px}}
 
 /* ---------- 나의 기록장 (개인 기록 · localStorage · 일지 탭/모달) ---------- */
 #journalModal{position:fixed;inset:0;z-index:122;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(4,3,2,.74);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);overflow-y:auto}
@@ -1745,38 +1675,34 @@ img{-webkit-user-drag:none}
   #app[data-layout="portrait"][data-cardmode="dock"][data-card="1"] #stageWrap::after{height:46px}
 
   /* 세로 전용 9:16 자산 구도 — 조금 더 크게, 화면 밖으로 잘리지 않게 */
-  #edenScene[data-show="0-3"] .es-deer{left:2%;bottom:8%;height:42%}
-  #edenScene[data-show="0-3"] .es-sheep{right:1.5%;bottom:7%;height:37%}
-  #edenScene[data-show="0-3"] .es-bird{right:24%;bottom:47%;height:22%}
-  #edenScene[data-show="0-4"] #esEveCalm{height:86%;margin:0 auto}
-  #edenScene[data-show="0-5"] #esEveCurious{left:2%;top:21%;width:44%}
-  #edenScene[data-show="0-5"] .es-serpent{right:2%;top:15%;width:92%}
-  #edenScene[data-show="0-5"] .es-hand{width:98%}
-  #edenScene[data-show="0-6"] #esEveSorrow,#edenScene[data-show="0-7"] #esEveSorrow{left:4%;bottom:0;height:38%}
+  
+  
+  
+  
+  
+  
+  
+  
 
   /* 위→아래 시선 리듬: 장면이 바뀔 때 빛 위쪽에서 나무·선택지 쪽으로 천천히 기울며 내려온다 */
-  #app[data-layout="portrait"] #edenBg.on,#app[data-layout="portrait"] #edenScene{transition:opacity .6s ease}
-  #app[data-layout="portrait"] #edenBg.gaze>img{animation:esGazePan 2.9s cubic-bezier(.25,.6,.3,1) both}
-  #app[data-layout="portrait"] #edenScene.gaze{animation:esGazePanScene 2.9s cubic-bezier(.25,.6,.3,1) both}
+    #app[data-layout="portrait"] #edenBg.gaze .eb-img.on{animation:esGazePan 2.9s cubic-bezier(.25,.6,.3,1) both}
+  
   /* 하나님의 말씀(창 2:16–17 · 창 3:9) 동안: 위의 빛에서 나무/말씀 아래로 더 길게 시선이 내려온다 */
-  #app[data-layout="portrait"][data-godword="1"] #edenBg.on>img{animation:esGazeWord 5.4s cubic-bezier(.3,.55,.35,1) both}
-  #app[data-layout="portrait"][data-godword="1"] #edenScene{animation:esGazeWordScene 5.4s cubic-bezier(.3,.55,.35,1) both}
-}
+  #app[data-layout="portrait"][data-godword="1"] #edenBg.on .eb-img.on{animation:esGazeWord 5.4s cubic-bezier(.3,.55,.35,1) both}
+  }
 @keyframes esGazePan{0%{transform:translateY(-4.5%) scale(1.08)}55%{transform:translateY(-1.5%) scale(1.055)}100%{transform:translateY(0) scale(1.035)}}
-@keyframes esGazePanScene{0%{transform:translateY(2.4%) scale(1.02)}100%{transform:translateY(0) scale(1)}}
+
 @keyframes esGazeWord{0%{transform:translateY(-5.5%) scale(1.09)}45%{transform:translateY(-1%) scale(1.06)}100%{transform:translateY(1.6%) scale(1.04)}}
-@keyframes esGazeWordScene{0%{transform:translateY(2.2%) scale(1.02)}100%{transform:translateY(0) scale(1)}}
+
 @media (orientation: portrait) and (max-height: 700px){
   #app[data-layout="portrait"][data-cardmode="dock"][data-card="1"] #stageWrap{height:65dvh}
   #app[data-layout="portrait"][data-cardmode="dock"][data-card="1"] #panel{top:65dvh;height:35dvh}
   #app[data-layout="portrait"][data-cardmode="dock"][data-card="1"] #panelTop{height:28px;min-height:28px}
   #app[data-layout="portrait"][data-cardmode="dock"] .choice{min-height:42px;padding:5px 9px 5px 7px}
-  #app[data-layout="portrait"][data-cardmode="dock"] #panelScroll{padding:5px 11px 4px}
-}
-#app[data-reduce="1"][data-layout="portrait"] #edenBg>img,#app[data-reduce="1"][data-layout="portrait"] #edenScene{animation:none !important}
+  #app[data-layout="portrait"][data-cardmode="dock"] #panelScroll{padding:5px 11px 4px}}
+#app[data-reduce="1"][data-layout="portrait"] #edenBg .eb-img{animation:none !important}
 @media (prefers-reduced-motion: reduce){
-  #app[data-layout="portrait"] #edenBg>img,#app[data-layout="portrait"] #edenScene{animation:none !important}
-}
+  #app[data-layout="portrait"] #edenBg .eb-img{animation:none !important}}
 
 /* 가로(태블릿 1024×768 · PC 1280×720): 하단 도크를 읽기 좋은 폭으로 가운데 정렬 */
 #app[data-layout="wide"][data-cardmode="dock"][data-card="1"] #panel{
@@ -1792,14 +1718,7 @@ img{-webkit-user-drag:none}
 #app[data-layout="wide"][data-cardmode="dock"][data-card="1"] #dockChoices:not([hidden]){padding-left:22px;padding-right:22px}
 
 /* ---------- Stage 2 미세 보정: 세로 자산 크기 상한(무대가 커져도 잘리지 않게) · IF 파일럿 자막 가독성 ---------- */
-@media (orientation: portrait){
-  #edenScene[data-show="0-3"] .es-deer{height:min(42%,28dvh)}
-  #edenScene[data-show="0-3"] .es-sheep{height:min(37%,25dvh)}
-  #edenScene[data-show="0-3"] .es-bird{height:min(22%,15dvh)}
-  #edenScene[data-show="0-4"] #esEveCalm{height:auto;width:min(94%,43.5dvh);left:0;right:0;margin:0 auto;bottom:0}
-  #edenScene[data-show="0-5"] #esEveCurious{width:min(44%,23dvh)}
-  #edenScene[data-show="0-6"] #esEveSorrow,#edenScene[data-show="0-7"] #esEveSorrow{height:min(38%,28dvh)}
-}
+
 /* IF 파일럿(2단 후속 선택) 자막은 내용이 길어지므로 아래쪽 어둠을 더 진하게 — 배경 나무·사과 위에서도 글자가 또렷하게 */
 #ifStage[data-pilot-step] .ifs-caption{background:linear-gradient(180deg,rgba(5,6,8,0) 0%,rgba(5,6,8,.62) 16%,rgba(5,6,8,.9) 52%,rgba(5,6,8,.97) 100%)}
 #ifStage[data-pilot-step] .ifs-caption .ifs-q,#ifStage[data-pilot-step] .ifs-caption .ifs-story{text-shadow:0 2px 10px rgba(0,0,0,.98),0 0 18px rgba(0,0,0,.7)}
@@ -1813,8 +1732,7 @@ img{-webkit-user-drag:none}
   #app[data-layout="portrait"] #hudStats{gap:3px}
   #app[data-layout="portrait"] .stat{padding:0 5px;gap:2px}
   #app[data-layout="portrait"] .stat svg{width:12px;height:12px}
-  #app[data-layout="portrait"] .stat b{font-size:10.5px;min-width:13px}
-}
+  #app[data-layout="portrait"] .stat b{font-size:10.5px;min-width:13px}}
 @media (orientation: portrait) and (max-height: 700px){
   #app[data-layout="portrait"][data-cardmode="dock"][data-card="1"] #panelTop{height:24px;min-height:24px;padding:0 7px 0 10px}
   #app[data-layout="portrait"][data-cardmode="dock"][data-card="1"] #dockHead .dh-title{font-size:13px}
@@ -1827,55 +1745,36 @@ img{-webkit-user-drag:none}
   #app[data-layout="portrait"][data-cardmode="dock"] .choice{min-height:42px;padding:4px 9px 4px 7px}
   #app[data-layout="portrait"][data-cardmode="dock"] #dockChoices:not([hidden]){padding:3px 10px calc(4px + env(safe-area-inset-bottom,0px))}
   #app[data-layout="portrait"][data-cardmode="dock"] #tabs{min-height:26px;padding:0 4px calc(1px + env(safe-area-inset-bottom,0px))}
-  #app[data-layout="portrait"][data-cardmode="dock"] .tab{min-height:24px;height:24px;font-size:11px;padding:0 10px}
-}
+  #app[data-layout="portrait"][data-cardmode="dock"] .tab{min-height:24px;height:24px;font-size:11px;padding:0 10px}}
 /* 가로(PC·태블릿): 뱀·여자·손이 상단 HUD·우측 버튼과 겹치지 않고 화면 밖으로 잘리지 않게 */
-#app[data-layout="wide"] #edenScene[data-show="0-5"] #esEveCurious{left:4%;top:16%;height:82%}
-#app[data-layout="wide"] #edenScene[data-show="0-5"] .es-serpent{right:2%;top:11%;width:52%}
+
 /* 가로 폰(낮은 가로 화면, compact): 자산을 조금 작게 해 상단 줄 아래로 */
-#app[data-layout="wide"][data-compact="1"] #edenScene[data-show="0-5"] #esEveCurious{left:2%;top:26%;height:68%;width:auto}
-#app[data-layout="wide"][data-compact="1"] #edenScene[data-show="0-5"] .es-serpent{right:2%;top:22%;width:40%}
-#app[data-layout="wide"][data-compact="1"] #edenScene[data-show="0-5"] .es-hand{width:36%}
-#app[data-layout="wide"][data-compact="1"] #edenScene[data-show="0-4"] #esEveName{right:4%;top:12px}
-#app[data-layout="wide"][data-compact="1"] #edenScene[data-show="0-4"] #esEveCalm{right:8%;height:86%}
-#app[data-layout="wide"][data-compact="1"] #edenScene[data-show="0-3"] .es-deer{height:46%}
-#app[data-layout="wide"][data-compact="1"] #edenScene[data-show="0-3"] .es-sheep{height:42%}
-#app[data-layout="wide"][data-compact="1"] #edenScene[data-show="0-3"] .es-bird{height:24%;bottom:34%}
-#app[data-layout="wide"][data-compact="1"] #edenScene[data-show="0-6"] #esEveSorrow,
-#app[data-layout="wide"][data-compact="1"] #edenScene[data-show="0-7"] #esEveSorrow{height:46%}
+
 @media (orientation: portrait) and (max-width: 380px){
   #app[data-layout="portrait"] #hud{gap:3px;max-width:calc(100% - 152px)}
   #app[data-layout="portrait"] .stat{padding:0 4px;gap:1px}
   #app[data-layout="portrait"] .stat svg{width:11px;height:11px}
-  #app[data-layout="portrait"] .stat b{font-size:10px;min-width:12px}
-}
+  #app[data-layout="portrait"] .stat b{font-size:10px;min-width:12px}}
 /* 세로 시선(gaze) 보정: 장면 레이어는 아래 모서리를 축으로 위에서 내려앉기만 해 하단 밀착 자산(손·여자)이 잘리지 않는다 */
-#app[data-layout="portrait"] #edenScene{transform-origin:50% 100%}
-@keyframes esGazePanScene{0%{transform:translateY(-1.6%) scale(1.03)}100%{transform:translateY(0) scale(1)}}
-@keyframes esGazeWordScene{0%{transform:translateY(-1.8%) scale(1.03)}100%{transform:translateY(0) scale(1)}}
+
 /* Stage 2 미세 보정 3: 가로 0-4 여자(우측 상단 아이콘 비겹침) · 가로폰 compact 뱀(하단 잘림·흔들림 여유) */
-#app[data-layout="wide"] #edenScene[data-show="0-4"] #esEveCalm{height:82%}
-#app[data-layout="wide"][data-compact="1"] #edenScene[data-show="0-5"] .es-serpent{width:38%}
+
 /* 세로에서 3인칭 장(제2장 이후 · 👁 버튼 포함 4버튼)은 HUD를 두 줄로 접어 우측 아이콘과 0px 겹침 유지 (제1장 edenpov=1 한 줄 슬림 유지) */
 @media (orientation: portrait){
   #app[data-layout="portrait"][data-edenpov="0"] #hud{flex-wrap:wrap;height:auto;max-width:calc(100% - 200px)}
   #app[data-layout="portrait"][data-edenpov="0"] #hudStats{flex-wrap:wrap;height:auto}
-  #app[data-layout="portrait"][data-edenpov="0"] #hud .hud-row{height:44px}
-}
+  #app[data-layout="portrait"][data-edenpov="0"] #hud .hud-row{height:44px}}
 
 /* ============================================================
    Stage 3 통합 패치 — 결함 3건(0-5 흉상·상단 글자 비침·선택지 힌트) · 키보드 초점 · 태블릿 그립 코너 · 선택지 높이
    ============================================================ */
 
 /* 결함 1 후속: 0-6 · 0-7 여자 sorrow 는 아래 모서리에 바닥 밀착(떠 있지 않게) — 세로·가로 모두 */
-#edenScene[data-show="0-6"] #esEveSorrow,#edenScene[data-show="0-7"] #esEveSorrow{bottom:0}
-#app[data-layout="wide"] #edenScene[data-show="0-6"] #esEveSorrow,#app[data-layout="wide"] #edenScene[data-show="0-7"] #esEveSorrow{bottom:0}
 
 /* 결함 2: 세로 폰에서 현재 목표 알약(#questPill)이 상단 줄 오른쪽 아이콘 버튼 뒤로 삐져나와 글자가 비치던 문제
    → 상단 줄 바로 아래 왼쪽에 단독 배치(아이콘 줄과 0px 겹침, 하늘 위에 깔끔하게) */
 @media (orientation: portrait){
-  #app[data-layout="portrait"] #questPill{position:absolute;left:0;top:calc(100% + 4px);max-width:calc(100vw - 12px);z-index:29}
-}
+  #app[data-layout="portrait"] #questPill{position:absolute;left:0;top:calc(100% + 4px);max-width:calc(100vw - 12px);z-index:29}}
 
 /* 결함 3: 선택지 버튼에는 점수·결말 힌트를 렌더하지 않으며(JS), 버튼 높이는 태블릿·PC ≥48px · 모바일 세로 ≥44px */
 #app[data-layout="wide"][data-cardmode="dock"] .choice{min-height:48px}
@@ -1898,13 +1797,100 @@ img{-webkit-user-drag:none}
   #app[data-layout="portrait"][data-cardmode="dock"] .choices{max-width:600px;margin-left:auto;margin-right:auto}
   #app[data-layout="portrait"][data-cardmode="dock"] #tabs{justify-content:center}
   /* 아래 양 끝 그립 코너의 조작(숨은 지점 알약)도 가운데로 */
-  #app[data-layout="portrait"] #spotPill{left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px))}
-}
+  #app[data-layout="portrait"] #spotPill{left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px))}}
 @media (orientation: landscape) and (min-width: 700px){
   #app[data-layout="wide"][data-cardmode="dock"] #dockChoices:not([hidden]){padding-left:36px;padding-right:36px}
   #app[data-layout="wide"][data-cardmode="dock"] #tabs{padding-left:30px;padding-right:30px}
   #app[data-layout="wide"] #ifStage .ifp-follow-btns,
   #app[data-layout="wide"] #ifStage .ifs-actions{max-width:820px;margin-left:auto;margin-right:auto}
   /* 가로 태블릿: 숨은 지점 알약(왼쪽 아래 그립 코너)을 가운데 아래로 */
-  #app[data-layout="wide"] #spotPill{left:50%;transform:translateX(-50%);bottom:12px}
+  #app[data-layout="wide"] #spotPill{left:50%;transform:translateX(-50%);bottom:12px}}
+/* ============================================================
+   Stage 4 — 제1장 일체형 클레이 장면(스티커 0) · 선택 연출 컷 · 제1→2장 정착 다리
+   ============================================================ */
+
+/* ---------- 선택 반응 줌: 현재 장면 일러스트가 고른 대상 쪽으로 부드럽게 다가간다 ---------- */
+#edenBg.zoom-wide,#edenEye.zoom-wide{transform:scale(1.07);transform-origin:50% 50%}
+#edenBg.zoom-center,#edenEye.zoom-center{transform:scale(1.18);transform-origin:50% 55%}
+#edenBg.zoom-tree,#edenEye.zoom-tree{transform:scale(1.24);transform-origin:50% 34%}
+#edenBg.zoom-woman,#edenEye.zoom-woman{transform:scale(1.2);transform-origin:50% 52%}
+#edenBg.zoom-deer,#edenEye.zoom-deer{transform:scale(1.26);transform-origin:26% 72%}
+#edenBg.zoom-sheep,#edenEye.zoom-sheep{transform:scale(1.26);transform-origin:70% 72%}
+#edenBg.zoom-thicket,#edenEye.zoom-thicket{transform:scale(1.2);transform-origin:30% 76%}
+#edenBg.zoom-gate,#edenEye.zoom-gate{transform:scale(1.2);transform-origin:62% 48%}
+#edenEye{transition:opacity .45s ease,transform 1.05s cubic-bezier(.22,.61,.36,1);will-change:transform}
+/* 가로(PC·태블릿) 구도는 피사체 위치가 달라 초점만 보정 */
+#app[data-layout="wide"] #edenBg.zoom-deer,#app[data-layout="wide"] #edenEye.zoom-deer{transform-origin:20% 68%}
+#app[data-layout="wide"] #edenBg.zoom-sheep,#app[data-layout="wide"] #edenEye.zoom-sheep{transform-origin:80% 68%}
+#app[data-layout="wide"] #edenBg.zoom-thicket,#app[data-layout="wide"] #edenEye.zoom-thicket{transform-origin:24% 70%}
+#app[data-layout="wide"] #edenBg.zoom-gate,#app[data-layout="wide"] #edenEye.zoom-gate{transform-origin:66% 48%}
+#app[data-layout="wide"] #edenBg.zoom-tree,#app[data-layout="wide"] #edenEye.zoom-tree{transform-origin:50% 32%}
+#app[data-reduce="1"] #edenEye{transition:opacity .2s ease!important;transform:none!important}
+
+/* ---------- 선택 연출 컷(#edenCut): 0-3 동물 반응 · 0-5 열매 따서 먹기 → 아담에게 건넴 ---------- */
+#edenCut{position:absolute;inset:0;z-index:26;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding:0 16px calc(24px + env(safe-area-inset-bottom,0px))}
+#edenCut[hidden]{display:none!important}
+#edenCut::before{content:"";position:absolute;left:0;right:0;bottom:0;height:44%;pointer-events:none;background:linear-gradient(180deg,rgba(8,6,4,0),rgba(8,6,4,.46) 52%,rgba(8,6,4,.84))}
+#edenCut .ec-bar{position:relative;width:min(100%,760px);margin-bottom:clamp(8px,4dvh,56px);padding:14px 20px 12px;border-radius:20px;background:linear-gradient(180deg,rgba(30,22,13,.88),rgba(14,10,6,.94));border:1px solid rgba(255,224,163,.4);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,236,190,.18);text-align:center;animation:ecBarIn .42s cubic-bezier(.2,.8,.3,1) both}
+@keyframes ecBarIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#edenCut .ec-txt{margin:0;font-family:var(--serif);font-weight:700;font-size:clamp(15px,2.1vw,21px);line-height:1.55;color:#fff6e4;text-shadow:0 1px 6px rgba(0,0,0,.85);word-break:keep-all}
+#edenCut .ec-ref{margin:7px 0 0;font-family:var(--round);font-size:clamp(11.5px,1.4vw,13.5px);color:#ffd98f;letter-spacing:.05em}
+#edenCut .ec-ref:empty{display:none}
+#edenCut .ec-hint{margin:6px 0 0;font-size:clamp(10.5px,1.2vw,12px);color:rgba(246,236,218,.66);letter-spacing:.03em}
+#edenCut .ec-hint[hidden]{display:none}
+@media (orientation:portrait){
+  #edenCut{padding:0 12px calc(18px + env(safe-area-inset-bottom,0px))}
+  #edenCut .ec-bar{margin-bottom:clamp(10px,5dvh,60px);padding:13px 14px 11px;border-radius:18px}
+  #edenCut .ec-txt{font-size:clamp(14.5px,4.1vw,18px)}
 }
+@media (max-height:470px){
+  #edenCut{align-items:center;padding-bottom:0}
+  #edenCut::before{height:100%;background:linear-gradient(90deg,rgba(8,6,4,.06),rgba(8,6,4,.55) 60%,rgba(8,6,4,.72))}
+  #edenCut .ec-bar{margin-bottom:0;width:min(100%,620px);padding:9px 14px}
+  #edenCut .ec-txt{font-size:13.5px}
+  #edenCut .ec-hint{display:none}
+}
+#app[data-reduce="1"] #edenCut .ec-bar{animation:none!important}
+
+/* ---------- 제1→2장 정착 다리(#bridgeSeq): 동산 밖 첫 저녁 → 땅 가는 첫 수고 → 생명의 이어짐 ---------- */
+#app[data-bridge="1"] #panel,#app[data-bridge="1"] #hud,#app[data-bridge="1"] #hudBtns,#app[data-bridge="1"] #btnExpand,
+#app[data-bridge="1"] #cardScrim,#app[data-bridge="1"] #questPill,#app[data-bridge="1"] #toast{display:none!important}
+#app[data-bridge="1"] #stageWrap{inset:0!important;width:100%!important;height:100%!important;border-radius:0!important}
+#bridgeSeq{position:absolute;inset:0;z-index:58;overflow:hidden;background:#0b0806;opacity:0;transition:opacity .5s ease;cursor:pointer}
+#bridgeSeq.on{opacity:1}
+#bridgeSeq[hidden]{display:none!important}
+#bridgeSeq #bridgeImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;animation:brImgDrift 9s ease-out both}
+@keyframes brImgDrift{from{transform:scale(1.06)}to{transform:scale(1)}}
+#bridgeSeq .br-scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,5,3,.16) 0%,rgba(6,5,3,0) 26%,rgba(6,5,3,.52) 56%,rgba(6,5,3,.92) 100%)}
+#bridgeSeq .br-skip{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;z-index:4;min-height:40px;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,224,163,.4);background:rgba(16,12,8,.66);color:#ffe9bd;font-family:var(--round);font-size:13px;letter-spacing:.02em;backdrop-filter:blur(6px);cursor:pointer}
+#bridgeSeq .br-card{position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(calc(100% - 28px),780px);padding:18px 22px 15px;border-radius:24px;background:linear-gradient(180deg,rgba(28,20,12,.86),rgba(12,9,5,.94));border:1px solid rgba(255,224,163,.42);box-shadow:0 14px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,236,190,.18);cursor:default;animation:brCardIn .45s cubic-bezier(.2,.8,.3,1) both}
+@keyframes brCardIn{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
+#bridgeSeq .br-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+#bridgeSeq .br-kicker{font-family:var(--round);font-size:clamp(12px,1.5vw,14px);color:#ffd98f;letter-spacing:.06em}
+#bridgeSeq .br-step{font-size:clamp(11px,1.3vw,12.5px);color:rgba(246,236,218,.72);letter-spacing:.06em}
+#bridgeSeq .br-title{margin:0 0 7px;font-family:var(--serif);font-weight:700;font-size:clamp(19px,2.6vw,27px);line-height:1.3;color:#fff3d9;text-shadow:0 2px 10px rgba(0,0,0,.8);word-break:keep-all}
+#bridgeSeq .br-text{margin:0;font-family:var(--serif);font-weight:400;font-size:clamp(14px,1.8vw,17.5px);line-height:1.68;color:#f6e9d2;text-shadow:0 1px 6px rgba(0,0,0,.7);word-break:keep-all}
+#bridgeSeq .br-verse{margin:9px 0 0;font-family:var(--round);font-size:clamp(11.5px,1.4vw,13.5px);line-height:1.45;color:#ffd98f;letter-spacing:.02em;word-break:keep-all}
+#bridgeSeq .br-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+#bridgeSeq .br-hint{font-size:clamp(10.5px,1.2vw,12px);color:rgba(246,236,218,.62)}
+#bridgeSeq .br-next{min-height:44px;padding:8px 20px;font-size:14.5px}
+@media (orientation:portrait){
+  #bridgeSeq .br-scrim{background:linear-gradient(180deg,rgba(6,5,3,.14) 0%,rgba(6,5,3,0) 22%,rgba(6,5,3,.56) 52%,rgba(6,5,3,.94) 100%)}
+  #bridgeSeq .br-card{bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:14px 16px 12px;border-radius:20px}
+  #bridgeSeq .br-text{font-size:clamp(13.5px,3.8vw,16px);line-height:1.62}
+  #bridgeSeq .br-title{font-size:clamp(18px,5vw,22px)}
+  #bridgeSeq .br-verse{font-size:clamp(11px,2.9vw,12.5px)}
+  #bridgeSeq .br-hint{display:none}
+  #bridgeSeq .br-foot{justify-content:center;margin-top:10px}
+  #bridgeSeq .br-next{width:100%;min-height:46px}
+}
+@media (max-height:470px){
+  #bridgeSeq .br-card{bottom:8px;padding:10px 14px 9px;border-radius:16px}
+  #bridgeSeq .br-title{font-size:16px;margin-bottom:3px}
+  #bridgeSeq .br-text{font-size:12.5px;line-height:1.5}
+  #bridgeSeq .br-verse{margin-top:5px;font-size:10.5px}
+  #bridgeSeq .br-foot{margin-top:6px}
+  #bridgeSeq .br-next{min-height:38px;padding:5px 14px}
+  #bridgeSeq .br-hint{display:none}
+}
+#app[data-reduce="1"] #bridgeSeq #bridgeImg,#app[data-reduce="1"] #bridgeSeq .br-card{animation:none!important}

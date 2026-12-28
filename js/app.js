@@ -2952,22 +2952,115 @@ function enterChapter(ch) {
   closePinCard(); closeNpcCard(); hideDivine(); saveAll(); renderAll();
 }
 function beginChapter() { if (G.phase !== 'intro') return; G.phase = 'scene'; sfx('pluck'); saveAll(); renderAll(); sceneCues(); }
+/* Stage 4 — 선택 연출 데이터
+   · kind:'breath'|'scoop'|'prayer' → #edenChoiceScene (0-0 첫 아침 동작)
+   · kind:'cut' → 결과 카드 전에 무대에서 「연출 컷」이 먼저 흐른다 (0-1~0-9)
+     · art: 전용 일체형 일러스트 컷(0-5-0 열매 따서 먹기 → 아담에게 건넴 · 창 3:6)
+     · zoom: 현재 장면 일러스트가 고른 대상 쪽으로 부드럽게 다가간다 (0-3 동물 등)
+   · 각 step = { art, zoom, text, ref, ms } — 탭/Enter 로 건너뛸 수 있고, 타이머로도 자동 진행(막힘 0) */
 const EDEN_CHOICE_ACTIONS = {
   '0-0-0': { kind:'breath', text:'고개를 들고 깊이 숨을 들이마십니다.', ms:1900, sound:'eden_choice_inhale.mp3' },
   '0-0-1': { kind:'scoop', text:'개울에 손을 담갔다가 두 손에 물을 떠 올립니다.', ms:2650, sound:'eden_choice_scoop.mp3' },
-  '0-0-2': { kind:'prayer', text:'고개를 숙여 첫 숨에 감사합니다.', ms:1500 }
+  '0-0-2': { kind:'prayer', text:'고개를 숙여 첫 숨에 감사합니다.', ms:1500 },
+  /* 0-1 동산을 맡기심 */
+  '0-1-0': { kind:'cut', steps:[ { zoom:'center', text:'동산 문가에 서자 이슬 매단 잎들이 바람에 가볍게 흔들립니다.', ms:1450 } ] },
+  '0-1-1': { kind:'cut', steps:[ { zoom:'wide', text:'물줄기가 흙을 적시자 어린 잎이 반짝 기지개를 켭니다.', ms:1450 } ] },
+  '0-1-2': { kind:'cut', steps:[ { zoom:'center', text:'“맡겨 주셔서 감사합니다.” 풀벌레 소리마저 잠시 멎은 듯 동산이 고요합니다.', ms:1500 } ] },
+  /* 0-2 선악을 알게 하는 나무의 말씀 */
+  '0-2-0': { kind:'cut', steps:[ { zoom:'tree', text:'그 말씀을 마음에 천천히 새깁니다. 나무 사이로 부는 바람이 한결 맑게 들립니다.', ms:1500 } ] },
+  '0-2-1': { kind:'cut', steps:[ { zoom:'tree', text:'가까이서 보니 열매는 달콤해 보이기보다 다소 엄숙합니다. 손을 대지 않아야 할 이유가 마음에 고입니다.', ms:1650 } ] },
+  '0-2-2': { kind:'cut', steps:[ { zoom:'center', text:'풀 위에 무릎을 내리고 조용히 다짐합니다. “제가 이 말씀을 잊지 않게 해 주세요.”', ms:1550 } ] },
+  /* 0-3 짐승과 새의 이름 짓기 — 고른 동물 쪽으로 부드럽게 다가간다 */
+  '0-3-0': { kind:'cut', steps:[ { zoom:'deer', text:'“사슴.” 사슴이 귀를 쫑긋 세우고 고개를 갸웃하며 당신의 손바닥에 이마를 비빕니다.', ms:1750 } ] },
+  '0-3-1': { kind:'cut', steps:[ { zoom:'sheep', text:'“어린 양, 털양…” 이름을 받은 양 떼가 한 마리씩 당신 곁으로 몰려듭니다.', ms:1750 } ] },
+  '0-3-2': { kind:'cut', steps:[ { zoom:'wide', text:'이름을 받은 짐승들이 하나둘 제자리로 돌아갑니다. 해 질 무렵의 빛이 길게 내려앉습니다.', ms:1750 } ] },
+  /* 0-4 깊은 잠, 갈비뼈로 지으신 여자 (창 2:23) */
+  '0-4-0': { kind:'cut', steps:[ { zoom:'woman', text:'“이는 내 뼈 중의 뼈요 살 중의 살이라!” 여자가 수줍게 웃으며 고개를 기울입니다.', ms:1700 } ] },
+  '0-4-1': { kind:'cut', steps:[ { zoom:'woman', text:'여자는 말할 때마다 고개를 끄덕이며 눈을 반짝입니다. 동산에 두 사람의 발걸음이 생깁니다.', ms:1550 } ] },
+  '0-4-2': { kind:'cut', steps:[ { zoom:'woman', text:'한 소절이 끝나자 새들이 한꺼번에 화답합니다. 여자도 작은 목소리로 따라 부릅니다.', ms:1600 } ] },
+  /* 0-5-0 실제 성경의 길 — 열매를 따서 한 입 베어 물고(창 3:6) → 함께 있는 남편에게 건넨다(창 3:6) */
+  '0-5-0': { kind:'cut', steps:[
+    { art:'pick_bite', text:'여자는 가지에서 열매를 따서, 천천히 한 입 베어 뭅니다.', ref:'창세기 3:6 · 그 열매를 따먹고', ms:1800 },
+    { art:'hand_fruit', text:'“자기와 함께 있는 남편에게도 주매 그도 먹은지라.”', ref:'창세기 3:6', ms:2000 }
+  ] },
+  /* 0-6 무화과잎 옷과 저녁 바람 */
+  '0-6-0': { kind:'cut', steps:[ { zoom:'thicket', text:'커다란 잎을 이어 붙이자 그럴듯한 치마가 됩니다. 그러나 바람이 불자 잎이 파스락 떨립니다.', ms:1650 } ] },
+  '0-6-1': { kind:'cut', steps:[ { zoom:'thicket', text:'하와가 떨리는 손으로 당신의 소매를 잡습니다. 두 사람은 함께 걸음을 뗍니다.', ms:1600 } ] },
+  '0-6-2': { kind:'cut', steps:[ { zoom:'thicket', text:'풀잎 끈으로 허리를 감자 옷이 흘러내리지 않습니다. 적어도 바람은 막을 수 있었습니다.', ms:1650 } ] },
+  /* 0-7 저녁 바람 속의 부르심 (0-7-1은 IF 분기) */
+  '0-7-0': { kind:'cut', steps:[ { zoom:'center', text:'바람이 잔잔해지고, 따뜻한 빛이 어깨 위에 내려앉습니다. 감출 것이 없을 때 마음이 가벼워집니다.', ms:1650 } ] },
+  '0-7-2': { kind:'cut', steps:[ { zoom:'center', text:'하와도 고개를 듭니다. 두 사람은 같은 자리에 함께 섭니다.', ms:1500 } ] },
+  /* 0-8 “너는 어찌하여 그리하였느냐?” */
+  '0-8-0': { kind:'cut', steps:[ { zoom:'center', text:'말이 나오자마자 마음이 무거워집니다. 하와의 눈이 바닥으로 떨어집니다.', ms:1600 } ] },
+  '0-8-1': { kind:'cut', steps:[ { zoom:'center', text:'고백을 끝낸 마음이 무거운 대신 이상하게 평안합니다. 바람이 다시 불어와 눈물을 말립니다.', ms:1650 } ] },
+  '0-8-2': { kind:'cut', steps:[ { zoom:'center', text:'침묵은 길어지고, 동산의 해가 천천히 기울어 갑니다.', ms:1500 } ] },
+  /* 0-9 가죽옷과 닫히는 에덴 문 */
+  '0-9-0': { kind:'cut', steps:[ { zoom:'gate', text:'가죽옷이 찬 바람을 막아 줍니다. 발은 떨렸으나 길은 이어져 있습니다.', ms:1700 } ] },
+  '0-9-1': { kind:'cut', steps:[ { zoom:'gate', text:'불꽃이 살아나자 얼굴에 주황빛 온기가 번집니다. 어둠이 한 걸음 물러섭니다.', ms:1700 } ] },
+  '0-9-2': { kind:'cut', steps:[ { zoom:'gate', text:'두 사람의 어깨가 맞닿습니다. 동산 밖 밤도 서로 곁에 있으면 견딜 만합니다.', ms:1700 } ] }
 };
 let edenChoiceAction = null, edenChoiceTimer = 0, edenChoiceAudio = null;
+let edenCut = null, edenCutTimer = 0;
+function clearEdenCut() {
+  clearTimeout(edenCutTimer); edenCutTimer = 0;
+  edenCut = null;
+  const layer = $('#edenCut');
+  if (layer) { layer.hidden = true; layer.dataset.step = ''; layer.dataset.stepId = ''; }
+}
 function clearEdenChoiceAction() {
   clearTimeout(edenChoiceTimer); edenChoiceTimer = 0;
+  clearEdenCut();
   if (edenChoiceAudio) { edenChoiceAudio.pause(); edenChoiceAudio = null; }
   edenChoiceAction = null;
   const scene = $('#edenChoiceScene');
   if (scene) { scene.hidden = true; scene.dataset.action = ''; }
 }
+function useEdenCut(id, action, onDone) {
+  const layer = $('#edenCut');
+  if (!layer || !action.steps || !action.steps.length) return false;
+  clearEdenChoiceAction();
+  edenChoiceAction = id;
+  edenCut = { id: id, steps: action.steps, i: 0, done: onDone, art: '', zoom: '' };
+  layer.hidden = false;
+  app.dataset.actionPlaying = '1';
+  renderEdenCutStep();
+  return true;
+}
+function renderEdenCutStep() {
+  if (!edenCut) return;
+  const st = edenCut.steps[edenCut.i] || {};
+  edenCut.art = st.art || ''; edenCut.zoom = st.zoom || '';
+  const layer = $('#edenCut');
+  const t = $('#edenCutText'), r = $('#edenCutRef'), h = $('#edenCutHint');
+  if (t) t.textContent = st.text || '';
+  if (r) r.textContent = st.ref || '';
+  if (h) h.hidden = !(edenCut.i < edenCut.steps.length - 1);
+  if (layer) {
+    layer.dataset.step = String(edenCut.i + 1); layer.dataset.stepId = edenCut.id;
+    const bar = layer.querySelector('.ec-bar');
+    if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
+  }
+  clearTimeout(edenCutTimer);
+  edenCutTimer = setTimeout(function () { edenCutNext(); }, Math.max(600, st.ms || 1600));
+  syncEdenScene();
+}
+function edenCutNext() {
+  if (!edenCut) return;
+  clearTimeout(edenCutTimer); edenCutTimer = 0;
+  const c = edenCut;
+  if (c.i < c.steps.length - 1) { c.i++; renderEdenCutStep(); return; }
+  edenCut = null;
+  const layer = $('#edenCut'); if (layer) { layer.hidden = true; layer.dataset.step = ''; layer.dataset.stepId = ''; }
+  edenChoiceAction = null;
+  syncEdenScene();
+  if (typeof c.done === 'function') c.done();
+}
 function startEdenChoiceAction(id, onDone) {
-  const action = EDEN_CHOICE_ACTIONS[id], scene = $('#edenChoiceScene');
-  if (!action || !scene || proReduce()) return false;
+  const action = EDEN_CHOICE_ACTIONS[id];
+  if (!action || proReduce()) return false;
+  if (action.kind === 'cut') return useEdenCut(id, action, onDone);
+  const scene = $('#edenChoiceScene');
+  if (!scene) return false;
   edenChoiceAction = id;
   scene.dataset.action = action.kind;
   $('#edenChoiceActionText').textContent = action.text;
@@ -2997,7 +3090,6 @@ function choose(id) {
   if (c.flag && FLAGS[c.flag]) G.flags[c.flag] = (G.flags[c.flag] || 0) + 1;
   G.picks++; G.pending = id; G.pendingDelta = { fx: actual, item: gotItem };
   G.journal.push({ kind: 'choice', ch: ch.id, scene: G.scene, title: sc.title, choice: c.text, result: c.result, verse: c.verse || '' });
-  edenReactForChoice(id);
   G.phase = 'result'; saveAll(); closePinCard(); closeNpcCard();
   const showResult = function () {
     G.cardOpen = true; renderAll(); showFloats(actual, gotItem); updateBadges();
@@ -3008,6 +3100,8 @@ function choose(id) {
   showResult();
 }
 function advance() {
+  if (bridge.on) { bridgeNext(); return; }        /* 제1→2장 정착 다리: 다음 컷 */
+  if (edenCut) { edenCutNext(); return; }          /* 연출 컷: 다음 컷(탭·Enter 건너뛰기) */
   if (G.phase !== 'result' || edenChoiceAction) return;
   if (performance.now() < advanceLock) return; advanceLock = performance.now() + 620;
   if (G.tab !== 'story') { G.tab = 'story'; }
@@ -3019,6 +3113,7 @@ function advance() {
     const nx = CHAPTERS[G.ch + 1];
     /* 2차 패치: 장이 끝나면 바로 넘어가지 않고 그 장의 핵심 성경 말씀 + 장절을 고요히 띄운다 (약 2.9초 자동 진행·탭하면 즉시 다음) */
     if (nx._book !== ch._book) { warmTransition(() => { startChapterOutro(finishBook); }); }      /* 책 경계 → 완주 체크포인트 */
+    else if (G.ch === 0) { warmTransition(() => { startChapterOutro(() => startBridge(() => enterChapter(1))); }); }   /* Stage 4: 제1장 → 정착 다리(3컷) → 제2장 가인과 아벨 */
     else { warmTransition(() => { startChapterOutro(() => { enterChapter(G.ch + 1); }); }); }
   } else {
     warmTransition(() => { startChapterOutro(finishBook); });      /* 마지막 장(제11장 고센) → 창세기 50장 열린 마무리 엔딩 */
@@ -3617,99 +3712,187 @@ function syncSceneMedia() {
   edenVidT = setTimeout(function () { if (edenVidState !== 1 && video.readyState < 2 && curView().id === 'eden' && figurinesAllowed()) { edenVidState = 2; video.hidden = true; syncSceneMedia(); } }, 1300);
 }
 /* ============================================================
-   제1장 에덴 P0 클레이 자산 레이어
-   · 0-2·0-5·0-6·0-7: 선악과 나무 빈터 배경(세로 9:16 / 가로 16:9 자동 전환)으로 부드럽게 교체
-   · 0-3: 동물 3종(사슴·양·새) 이름 짓기 반응 · 0-4: 여자(창 2:23) · 0-5: 뱀 2자세 + 궁금한 여자 + 손 2종
-   · 0-6·0-7: 수수한 sorrow 여자 표정 · 세로에서는 위→아래 시선(gaze) 리듬
+   Stage 4 — 제1장 에덴 장면별 일체형 클레이 일러스트 (스티커 0)
+   · 0-2 선악과 빈터 · 0-3 동물 초원 · 0-4 여자(창 2:23) · 0-5 뱀과 열매
+   · 0-6·0-7 숨은 저녁 · 0-8 책망 앞의 두 사람 · 0-9 닫힌 에덴 문
+   · 0-5-0 연출 컷: 열매 따서 먹기 → 아담에게 건넴(창 3:6)
+   · 세로 9:16 / 가로 16:9 일러스트를 방향에 맞춰 A/B 크로스페이드 교체
    ============================================================ */
-const EDEN_CLEARING_SCENES = [2, 5, 6, 7];
-let edenSceneKey = '', edenSerpentT = 0, edenHandT = 0, edenAnimalInT = 0, edenAnimalReactT = [], edenGazeT = 0, edenPreload = false;
-function edenClearingOn() {
-  return !!(G.ch === 0 && edenPovMode() && EDEN_CLEARING_SCENES.indexOf(G.scene) >= 0 && !(G.scene === 4 && evePending()));
+const EDEN_SCENE_ART = {
+  2: { land: 'bg/eden_tree_clearing.webp', port: 'bg/eden_tree_clearing_portrait.webp' },
+  3: { land: 'bg/eden_animals_meadow.webp', port: 'bg/eden_animals_meadow_portrait.webp' },
+  4: { land: 'bg/eden_meet_woman.webp', port: 'bg/eden_meet_woman_portrait.webp' },
+  5: { land: 'bg/eden_woman_serpent_tree.webp', port: 'bg/eden_woman_serpent_tree_portrait.webp' },
+  6: { land: 'bg/eden_hiding_evening.webp', port: 'bg/eden_hiding_evening_portrait.webp' },
+  7: { land: 'bg/eden_hiding_evening.webp', port: 'bg/eden_hiding_evening_portrait.webp' },
+  8: { land: 'bg/eden_guilt_confront.webp', port: 'bg/eden_guilt_confront_portrait.webp' },
+  9: { land: 'bg/eden_outside_gate.webp', port: 'bg/eden_outside_gate_portrait.webp' }
+};
+const EDEN_CUT_ART = {
+  pick_bite: { land: 'bg/eden_pick_bite_fruit.webp', port: 'bg/eden_pick_bite_fruit_portrait.webp' },
+  hand_fruit: { land: 'bg/eden_hand_fruit_adam.webp', port: 'bg/eden_hand_fruit_adam_portrait.webp' }
+};
+const EDEN_ZOOM_CLASSES = ['zoom-wide', 'zoom-center', 'zoom-tree', 'zoom-woman', 'zoom-deer', 'zoom-sheep', 'zoom-thicket', 'zoom-gate'];
+let edenSceneKey = '', edenBgSrcCur = '', edenBgFlip = false, edenGazeT = 0, edenPreload = false;
+function edenArtUrl(art) {
+  if (!art) return '';
+  return (app.dataset.layout === 'portrait') ? art.port : art.land;
 }
-function edenSceneShowKey() {
-  if (!(G.ch === 0 && (G.phase === 'scene' || G.phase === 'result' || G.phase === 'crisis'))) return '';
+function edenBgArtKey() {
+  if (!(G.ch === 0 && edenPovMode())) return '';
   if (G.phase === 'crisis') return '';
-  if (G.scene < 2 || G.scene > 7) return '';
-  if (G.scene === 4 && evePending()) return '';             /* 하와 창조 영상이 끝난 뒤에만 여자 등장 */
-  return '0-' + G.scene;
+  if (G.scene === 4 && evePending()) return '';             /* 하와 창조 영상이 끝난 뒤에만 여자 일러스트 */
+  if (G.scene === 5) {
+    if (edenCut && edenCut.art) return 'cut:' + edenCut.art;
+    if (G.phase === 'result' && G.pending === '0-5-0') return 'cut:hand_fruit';
+  }
+  if (G.scene >= 2 && G.scene <= 9 && EDEN_SCENE_ART[G.scene]) return 's' + G.scene;
+  return '';
 }
-function edenAnimalReact(el) {
-  if (!el) return;
-  el.classList.remove('react'); void el.offsetWidth; el.classList.add('react');
-  clearTimeout(el._reactT); el._reactT = setTimeout(function () { el.classList.remove('react'); }, 1200);
+function edenBgArtForKey(key) {
+  if (!key) return null;
+  if (key.indexOf('cut:') === 0) return EDEN_CUT_ART[key.slice(4)] || null;
+  return EDEN_SCENE_ART[+key.slice(1)] || null;
 }
-function edenReactForChoice(id) {
-  if (!(G.ch === 0 && G.scene === 3)) return;
-  const d = $('#esDeer'), s = $('#esSheep'), b = $('#esBird');
-  if (id === '0-3-0') { edenAnimalReact(d); setTimeout(function () { edenAnimalReact(b); }, 360); }
-  else if (id === '0-3-1') { edenAnimalReact(s); }
-  else { [d, s, b].forEach(function (el, i) { setTimeout(function () { edenAnimalReact(el); }, i * 240); }); }
-}
-function edenTriggerGaze() {
-  const bg = $('#edenBg'), scn = $('#edenScene');
-  if (app.dataset.layout !== 'portrait') return;
-  clearTimeout(edenGazeT);
-  [bg, scn].forEach(function (el) { if (el) el.classList.remove('gaze'); });
-  void (bg ? bg.offsetWidth : 0);                            /* reflow → 장면마다 위→아래 시선이 새로 시작 */
-  if (bg && bg.classList.contains('on')) bg.classList.add('gaze');
-  if (scn && !scn.hidden) scn.classList.add('gaze');
-  edenGazeT = setTimeout(function () { [bg, scn].forEach(function (el) { if (el) el.classList.remove('gaze'); }); }, 3000);
-}
+function edenClearingOn() { return edenBgArtKey() !== ''; }
 function edenPreloadAssets() {
   if (edenPreload) return; edenPreload = true;
-  ['bg/eden_tree_clearing.webp', 'bg/eden_tree_clearing_portrait.webp', 'img/eden_deer.webp', 'img/eden_sheep.webp', 'img/eden_bird.webp',
-   'img/eve_close_calm.webp', 'img/eve_close_curious.webp', 'img/eve_close_sorrow.webp', 'img/eden_serpent_hide.webp', 'img/eden_serpent_down.webp',
-   'img/eve_hand_rest.webp', 'img/eve_hand_reach.webp'].forEach(function (u) { const im = new Image(); im.src = u; });
+  ['bg/eden_tree_clearing.webp', 'bg/eden_tree_clearing_portrait.webp'].forEach(function (u) { const im = new Image(); im.src = u; });
+  Object.keys(EDEN_SCENE_ART).forEach(function (k) { if (+k >= 3) { [EDEN_SCENE_ART[k].land, EDEN_SCENE_ART[k].port].forEach(function (u) { const im = new Image(); im.src = u; }); } });
+  Object.keys(EDEN_CUT_ART).forEach(function (k) { [EDEN_CUT_ART[k].land, EDEN_CUT_ART[k].port].forEach(function (u) { const im = new Image(); im.src = u; }); });
+}
+function edenTriggerGaze() {
+  const bg = $('#edenBg');
+  if (!bg || app.dataset.layout !== 'portrait' || !bg.classList.contains('on')) return;
+  clearTimeout(edenGazeT);
+  bg.classList.remove('gaze'); void bg.offsetWidth; bg.classList.add('gaze');
+  edenGazeT = setTimeout(function () { bg.classList.remove('gaze'); }, 3000);
+}
+function syncEdenZoom() {
+  const bg = $('#edenBg'), eye = $('#edenEye');
+  const z = (edenCut && edenCut.zoom) ? ('zoom-' + edenCut.zoom) : '';
+  [bg, eye].forEach(function (el) {
+    if (!el) return;
+    EDEN_ZOOM_CLASSES.forEach(function (c) { if (c !== z && el.classList.contains(c)) el.classList.remove(c); });
+    if (z && !el.classList.contains(z)) el.classList.add(z);
+  });
+}
+function syncEdenBg() {
+  const bg = $('#edenBg'); if (!bg) return;
+  const key = edenBgArtKey();
+  const art = edenBgArtForKey(key);
+  const url = edenArtUrl(art);
+  const on = !!url;
+  if (bg.classList.contains('on') !== on) bg.classList.toggle('on', on);
+  bg.dataset.on = on ? '1' : '0';
+  bg.dataset.art = key;
+  const clearAttr = on ? '1' : '0';
+  if (app.dataset.edenclearing !== clearAttr) app.dataset.edenclearing = clearAttr;
+  const imgA = $('#edenBgA'), imgB = $('#edenBgB');
+  if (!imgA || !imgB) return;
+  if (on && url !== edenBgSrcCur) {
+    const nextEl = edenBgFlip ? imgA : imgB, curEl = edenBgFlip ? imgB : imgA;
+    edenBgFlip = !edenBgFlip;
+    edenBgSrcCur = url;
+    const swap = function () { nextEl.classList.add('on'); curEl.classList.remove('on'); };
+    if (nextEl.getAttribute('src') === url && nextEl.complete && nextEl.naturalWidth) { nextEl.classList.remove('on'); void nextEl.offsetWidth; swap(); }
+    else {
+      nextEl.classList.remove('on');
+      nextEl.onload = function () { nextEl.onload = null; if (edenBgSrcCur === url) swap(); };
+      nextEl.onerror = function () { nextEl.onerror = null; };
+      nextEl.setAttribute('src', url);
+      if (nextEl.complete && nextEl.naturalWidth) { nextEl.onload = null; swap(); }
+    }
+  }
+  if (!on) { edenBgSrcCur = ''; imgA.classList.remove('on'); imgB.classList.remove('on'); }
+  if (key !== edenSceneKey) {
+    const prev = edenSceneKey; edenSceneKey = key;
+    if (key && key !== prev) edenTriggerGaze();
+  }
 }
 function syncEdenScene() {
   if (G.ch === 0 && G.scene >= 1) edenPreloadAssets();
-  const bg = $('#edenBg'), bgImg = $('#edenBgImg'), scn = $('#edenScene');
-  const clearOn = edenClearingOn();
-  if (bg && bgImg) {
-    /* 세로(9:16) 전용 그림 / 가로(16:9) 그림 자동 선택 */
-    const want = (app.dataset.layout === 'portrait') ? 'bg/eden_tree_clearing_portrait.webp' : 'bg/eden_tree_clearing.webp';
-    if (bgImg.getAttribute('src') !== want) bgImg.setAttribute('src', want);
-    if (bg.classList.contains('on') !== clearOn) bg.classList.toggle('on', clearOn);
-    const onAttr = clearOn ? '1' : '0';
-    if (bg.dataset.on !== onAttr) bg.dataset.on = onAttr;
+  syncEdenBg();
+  syncEdenZoom();
+}
+
+/* ============================================================
+   Stage 4 — 제1장 → 제2장 정착 다리 (3컷: 동산 밖 첫 저녁 → 땅 가는 첫 수고 → 생명의 이어짐)
+   · 0-9 마지막 선택 결과 → 장 마무리 말씀(창 3:15) → 다리 3컷 → 제2장 가인과 아벨
+   · 탭 · 버튼 · Enter/Space 로 다음 컷, Escape·건너뛰기로 제2장으로
+   ============================================================ */
+const BRIDGE_STEPS = [
+  {
+    id: 'camp', land: 'bg/bridge_camp_hearth.webp', port: 'bg/bridge_camp_hearth_portrait.webp',
+    kicker: '동산 밖 · 첫 저녁', title: '닫힌 문 너머, 첫 저녁',
+    text: '무겁게 닫힌 에덴 문이 뒤로 멀어집니다. 아담과 하와는 풀밭에 돌을 모아 작은 불자리를 만들고, 나뭇가지와 돌로 몸을 누일 자그마한 움막을 세웁니다. 별이 뜨는 들판에 두 사람의 첫 불빛이 살아납니다.',
+    verse: '창세기 3:24 · 이같이 하나님이 그 사람을 쫓아내시고 에덴 동산 동쪽에 그룹들과 두루 도는 불 칼을 두어 생명 나무의 길을 지키게 하시니라'
+  },
+  {
+    id: 'soil', land: 'bg/bridge_tilling_soil.webp', port: 'bg/bridge_tilling_soil_portrait.webp',
+    kicker: '땅을 가는 첫 수고', title: '흙 묻은 두 손, 첫 새싹',
+    text: '세월이 흐르고 두 사람은 들판에 터를 잡습니다. 흙 묻은 두 손으로 고랑을 고르고 씨를 뿌리자, 단단한 흙 사이로 연둣빛 새싹이 하나둘 고개를 밀어 올립니다. 아담의 이마에는 땀방울이 맺히고, 하와의 손끝에는 흙내음이 묻습니다.',
+    verse: '창세기 3:23 · 여호와 하나님이 그 사람을 에덴 동산에서 내보내어 지은 바 땅을 경작하게 하시니라'
+  },
+  {
+    id: 'hand', land: 'bg/bridge_newborn_hand.webp', port: 'bg/bridge_newborn_hand_portrait.webp',
+    kicker: '생명의 이어짐 · 창세기 4:1', title: '여린 손가락이 감싼 첫 약속',
+    text: '어느 따뜻한 새벽, 작은 집에 첫 아기가 울음을 터뜨립니다. 갓 태어난 여린 손가락이 아담의 거친 손가락을 힘껏 감쌉니다. “내가 여호와로 말미암아 득남하였다.” 하와가 그 아이의 이름을 가인이라 부릅니다.',
+    verse: '창세기 4:1 · 아담이 그의 아내 하와와 동침하매 하와가 임신하여 아들을 낳고 이르되 내가 여호와로 말미암아 득남하였다 하니라'
   }
-  const clearAttr = clearOn ? '1' : '0';
-  if (app.dataset.edenclearing !== clearAttr) app.dataset.edenclearing = clearAttr;
-  if (!scn) return;
-  const key = edenSceneShowKey();
-  if (edenSceneKey !== key) {
-    const prevKey = edenSceneKey;
-    edenSceneKey = key;
-    clearTimeout(edenSerpentT); clearTimeout(edenHandT); clearTimeout(edenAnimalInT);
-    const animals = [$('#esDeer'), $('#esSheep'), $('#esBird')];
-    animals.forEach(function (el) { if (el) { clearTimeout(el._reactT); el.classList.remove('react', 'in'); } });
-    if (!key) {
-      scn.hidden = true; scn.dataset.show = ''; scn.dataset.serpent = ''; scn.dataset.hand = '';
-    } else {
-      scn.hidden = false; scn.dataset.show = key;
-      if (key === '0-5') {
-        scn.dataset.serpent = 'hide'; scn.dataset.hand = 'rest';
-        /* 뱀이 가지를 타고 내려오고(감춰짐 → 내려옴), 여자의 손이 열매 쪽으로 향한다 */
-        edenSerpentT = setTimeout(function () { if (edenSceneKey === '0-5' && G.ch === 0 && G.scene === 5) scn.dataset.serpent = 'down'; }, 2100);
-        edenHandT = setTimeout(function () { if (edenSceneKey === '0-5' && G.ch === 0 && G.scene === 5 && G.phase !== 'result') scn.dataset.hand = 'reach'; }, 3000);
-      }
-      if (key === '0-3') {
-        /* 동물 3종이 차례로 다가와 고개를 갸웃하며 이름을 기다린다 */
-        animals.forEach(function (el) { if (el) el.classList.add('in'); });
-        edenAnimalInT = setTimeout(function () { animals.forEach(function (el) { if (el) el.classList.remove('in'); }); }, 1150);
-        if (G.phase === 'scene') {
-          edenAnimalReactT.forEach(clearTimeout); edenAnimalReactT = [];
-          [0, 1, 2].forEach(function (i) { edenAnimalReactT.push(setTimeout(function () { if (edenSceneKey === '0-3' && G.ch === 0 && G.scene === 3 && G.phase !== 'result') edenAnimalReact(animals[i]); }, 1500 + i * 780)); });
-        }
-      }
+];
+const bridge = { on: false, i: 0, next: null };
+function bridgeArtUrl(st) { return app.dataset.layout === 'portrait' ? st.port : st.land; }
+function syncBridge() {
+  if (!bridge.on) return;
+  const el = $('#bridgeSeq'); if (!el) return;
+  const st = BRIDGE_STEPS[bridge.i]; if (!st) return;
+  const img = $('#bridgeImg'), url = bridgeArtUrl(st);
+  if (img) {
+    if (img.getAttribute('src') !== url) {
+      img.setAttribute('src', url);
+      img.style.animation = 'none'; void img.offsetWidth; img.style.animation = '';
     }
-    if (key && key !== prevKey) edenTriggerGaze();
   }
-  if (key) {
-    scn.dataset.phase = G.phase;
-    if (key === '0-5' && G.phase === 'result' && G.pending === '0-5-0') scn.dataset.hand = 'reach';
-  }
+  const set = function (id, txt) { const e = $(id); if (e) e.textContent = txt || ''; };
+  set('#bridgeKicker', st.kicker);
+  set('#bridgeStep', (bridge.i + 1) + ' / ' + BRIDGE_STEPS.length);
+  set('#bridgeTitle', st.title);
+  set('#bridgeText', st.text);
+  set('#bridgeVerse', st.verse);
+  const nb = $('#btnBridgeNext');
+  if (nb) nb.textContent = (bridge.i === BRIDGE_STEPS.length - 1) ? '가인과 아벨 이야기로 →' : '다음 ›';
+  el.dataset.step = st.id;
+  const card = el.querySelector('.br-card');
+  if (card) { card.style.animation = 'none'; void card.offsetWidth; card.style.animation = ''; }
+}
+function startBridge(nextFn) {
+  const el = $('#bridgeSeq');
+  if (!el) { if (nextFn) nextFn(); return; }
+  bridge.on = true; bridge.i = 0; bridge.next = nextFn || null;
+  app.dataset.bridge = '1';
+  el.hidden = false; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  el.setAttribute('aria-hidden', 'false');
+  if (G.cardOpen) { G.cardOpen = false; syncCardChrome(); }
+  if (objBannerEl) { objBannerEl.hidden = true; objBannerEl.classList.remove('on'); }
+  if (monologueEl) { monologueEl.hidden = true; monologueEl.classList.remove('on'); }
+  if (actionCueEl) { actionCueEl.hidden = true; actionCueEl.classList.remove('on'); }
+  syncBridge();
+  sfx('chime');
+}
+function bridgeNext() {
+  if (!bridge.on) return;
+  if (bridge.i < BRIDGE_STEPS.length - 1) { bridge.i++; syncBridge(); sfx('page'); return; }
+  finishBridge(false);
+}
+function finishBridge(skip) {
+  if (!bridge.on) return;
+  bridge.on = false;
+  const el = $('#bridgeSeq');
+  if (el) { el.hidden = true; el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); }
+  if (app.dataset.bridge) delete app.dataset.bridge;
+  const fn = bridge.next; bridge.next = null;
+  if (typeof fn === 'function') fn();
 }
 function renderHUD() {
   const view = curView();
@@ -5011,13 +5194,14 @@ function onPanelClick(e) {
   }
 }
 function onStageClick(e) {
+  /* Stage 4: 제1→2장 정착 다리 — 건너뛰기 · 탭으로 다음 컷 */
+  if (e.target.closest('#btnBridgeSkip')) { finishBridge(true); return; }
+  if (bridge.on) { bridgeNext(); return; }
+  /* Stage 4: 선택 연출 컷 — 탭하면 다음 컷 / 결과로 */
+  if (edenCut) { edenCutNext(); return; }
   if (edenChoiceAction) return;
   if (e.target.closest('#chVerse')) { finishChapterOutro(true); return; }
   if (e.target.closest('#btnDubReplay')) return;
-  /* 제1장 0-3: 클레이 동물을 탭하면 고개를 갸웃하며 반응한다 */
-  const esA = e.target.closest('#edenScene .es-animal');
-  if (esA) { if (G.ch === 0 && G.scene === 3) { edenAnimalReact(esA); sfx('pluck'); } return; }
-  if (e.target.closest('#edenScene')) return;
   /* IF 확장 파일럿(2단 후속 선택 · 내 생각 남기기 · 성경 이야기 이어가기) */
   const ifpEl = e.target.closest('#ifStage [data-ifp]');
   if (ifpEl) { onIfPilotAction(ifpEl.dataset.ifp, ifpEl.dataset); return; }
@@ -5119,6 +5303,16 @@ function onKeyDown(e) {
     }
     if (k >= '1' && k <= '5') return;
   }
+  /* Stage 4: 정착 다리 · 선택 연출 컷 — Enter/Space 로 다음 컷, Escape·건너뛰기로 넘어간다 */
+  if (bridge.on) {
+    if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') { e.preventDefault(); bridgeNext(); return; }
+    if (code === 'Escape') { e.preventDefault(); finishBridge(true); return; }
+    return;
+  }
+  if (edenCut) {
+    if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') { e.preventDefault(); edenCutNext(); return; }
+    return;
+  }
   /* ↑↓←→: 선택지 도크나 IF 후속 버튼이 보이면 초점 이동, 없으면 아래에서 걷기로 넘어간다 */
   if (code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight') {
     if (kbdMoveFocus(code)) { e.preventDefault(); return; }
@@ -5172,7 +5366,8 @@ function syncViewportLayout() {
   measureDock();
   scheduleDockLayout();
   placeIfBadge();
-  syncEdenScene();              /* 세로 9:16 ↔ 가로 16:9 빈터 배경만 교체 — 장면·분기·모달 상태 유지 */
+  syncEdenScene();              /* 세로 9:16 ↔ 가로 16:9 장면 일러스트만 교체 — 장면·분기·모달 상태 유지 */
+  syncBridge();                 /* 정착 다리 위에서 회전해도 같은 컷 유지 · 그림만 방향별 교체 */
   syncSceneMedia();             /* 재생 중인 영상은 그대로 — 처음부터 다시 시작하지 않는다 */
   placeIfBadge();
 }
@@ -5424,17 +5619,34 @@ window.__clay = {
       buttons: btns, panelText: ps ? ps.innerText.replace(/\s+/g, ' ').trim().slice(0, 900) : '' };
   },
   edenScene: function () {
-    const bg = $('#edenBg'), img = $('#edenBgImg'), scn = $('#edenScene');
+    const bg = $('#edenBg'), a = $('#edenBgA'), b = $('#edenBgB'), cutLayer = $('#edenCut');
     const vis = function (el) { return !!(el && !el.hidden && el.getClientRects().length && getComputedStyle(el).display !== 'none' && +getComputedStyle(el).opacity > 0.05); };
     const rect = function (el) { const r = localRect(el); return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) }; };
-    const out = { clearing: edenClearingOn(), bgOn: !!(bg && bg.classList.contains('on')), bgSrc: img ? (img.getAttribute('src') || '') : '', bgGaze: !!(bg && bg.classList.contains('gaze')),
-      sceneHidden: !scn || scn.hidden, show: scn ? (scn.dataset.show || '') : '', phase: scn ? (scn.dataset.phase || '') : '', serpent: scn ? (scn.dataset.serpent || '') : '', hand: scn ? (scn.dataset.hand || '') : '',
-      gaze: !!(scn && scn.classList.contains('gaze')), natureHidden: (function () { const n = $('#edenNature'); return !n || getComputedStyle(n).display === 'none'; })(),
-      eveName: (function () { const n = $('#esEveName'); return { text: n ? n.textContent : '', visible: vis(n), rect: vis(n) ? rect(n) : null }; })(), el: {} };
-    [['esDeer', 'deer'], ['esSheep', 'sheep'], ['esBird', 'bird'], ['esEveCalm', 'eveCalm'], ['esEveCurious', 'eveCurious'], ['esEveSorrow', 'eveSorrow'], ['esSerpentHide', 'serpentHide'], ['esSerpentDown', 'serpentDown'], ['esHandRest', 'handRest'], ['esHandReach', 'handReach']].forEach(function (p) {
-      const el = $('#' + p[0]); out.el[p[1]] = { visible: vis(el) && !!scn && !scn.hidden, rect: (el && el.getClientRects().length) ? rect(el) : null, react: !!(el && el.classList.contains('react')), src: el ? (el.getAttribute('src') || '') : '' };
-    });
-    return out;
+    const active = (a && a.classList.contains('on')) ? a : ((b && b.classList.contains('on')) ? b : null);
+    const stickers = Array.from(document.querySelectorAll('#edenScene img, #edenScene span, #esDeer, #esSheep, #esBird, #esEveCalm, #esEveCurious, #esEveSorrow, #esSerpentHide, #esSerpentDown, #esHandRest, #esHandReach')).filter(vis);
+    return { clearing: edenClearingOn(), bgOn: !!(bg && bg.classList.contains('on')),
+      bgSrc: active ? (active.getAttribute('src') || '') : '',
+      bgSrcA: a ? (a.getAttribute('src') || '') : '', bgSrcB: b ? (b.getAttribute('src') || '') : '',
+      artKey: bg ? (bg.dataset.art || '') : '',
+      zoom: bg ? (Array.from(bg.classList).filter(function (c) { return c.indexOf('zoom-') === 0; })[0] || '') : '',
+      gaze: !!(bg && bg.classList.contains('gaze')),
+      natureHidden: (function () { const n = $('#edenNature'); return !n || getComputedStyle(n).display === 'none'; })(),
+      stickerCount: stickers.length,
+      stickerIds: stickers.map(function (e) { return e.id || e.className; }),
+      edenSceneInDom: !!document.getElementById('edenScene'),
+      cut: (function () { const l = cutLayer; return { hidden: !l || l.hidden, step: l ? (l.dataset.step || '') : '', stepId: l ? (l.dataset.stepId || '') : '', text: ($('#edenCutText') || {}).textContent || '', ref: ($('#edenCutRef') || {}).textContent || '', hintVisible: (function () { const h = $('#edenCutHint'); return !!(h && !h.hidden && h.getClientRects().length); })() }; })(),
+      cutActive: edenCut ? { id: edenCut.id, i: edenCut.i, total: edenCut.steps.length, art: edenCut.art || '', zoom: edenCut.zoom || '' } : null,
+      el: {} };
+  },
+  bridge: function () {
+    const el = $('#bridgeSeq'), img = $('#bridgeImg');
+    const txt = function (id) { const e = $(id); return e ? e.textContent : ''; };
+    return { on: bridge.on, i: bridge.i, total: BRIDGE_STEPS.length, step: el ? (el.dataset.step || '') : '',
+      visible: !!(el && !el.hidden && el.getClientRects().length), onClass: !!(el && el.classList.contains('on')), dataAttr: app.dataset.bridge || '',
+      img: img ? (img.getAttribute('src') || '') : '', kicker: txt('#bridgeKicker'), stepTxt: txt('#bridgeStep'), title: txt('#bridgeTitle'), text: txt('#bridgeText'), verse: txt('#bridgeVerse'), next: txt('#btnBridgeNext'),
+      cardVisible: !!(el && el.querySelector('.br-card') && el.querySelector('.br-card').getClientRects().length),
+      skipVisible: !!(document.getElementById('btnBridgeSkip') && document.getElementById('btnBridgeSkip').getClientRects().length),
+      steps: BRIDGE_STEPS.map(function (s) { return s.id; }) };
   },
   ifPilot: function () {
     const st = $('#ifStage');
