@@ -163,6 +163,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-01-1-a",
        "label": "무른 것을 골라 씨를 남긴다",
+       "resultLine": "무른 열매에서도 다음에 심을 씨를 얻었다.",
        "route": "reflection",
        "reaction": "왼손의 씨와 오른쪽에 쌓인 과육을 나란히 본다",
        "portraitBeat": "과육을 밀어내자 손금에 씨가 남는다",
@@ -171,6 +172,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-01-1-b",
        "label": "남은 것을 곁에 있는 사람과 나눈다",
+       "resultLine": "내 바구니는 가벼워지고 옆 사람의 빈 그릇이 찼다.",
        "route": "reflection",
        "reaction": "오른쪽에서 다가온 손이 열매 절반을 받아 간다",
        "portraitBeat": "내민 손 위로 다른 손이 포개지고 열매가 반으로 갈린다",
@@ -189,6 +191,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-01-2-a",
        "label": "싹을 둘러 작은 돌을 놓는다",
+       "resultLine": "지나가던 발이 돌 앞에서 멈췄다. 싹은 꺾이지 않았다.",
        "route": "reflection",
        "reaction": "돌을 왼쪽부터 놓아 가운데 싹에 햇빛이 남는다",
        "portraitBeat": "마지막 돌 옆으로 작은 잎이 흔들린다",
@@ -197,6 +200,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-01-2-b",
        "label": "곁에 있는 사람을 불러 함께 본다",
+       "resultLine": "다음 날엔 그 사람이 먼저 싹에 물을 주었다.",
        "route": "reflection",
        "reaction": "옆 사람의 그림자가 오른쪽에서 들어와 내 그림자와 만난다",
        "portraitBeat": "옆에 무릎 꿇은 사람의 그림자가 싹 바로 앞에 멈춘다",
@@ -244,6 +248,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-02-1-a",
        "label": "울음에 귀를 기울인다",
+       "resultLine": "울음이 달라 풀숲에 숨은 두 마리를 구별할 수 있었다.",
        "route": "reflection",
        "reaction": "왼쪽 풀숲이 먼저 흔들리고 오른쪽 귀가 뒤늦게 움직인다",
        "portraitBeat": "눈을 감았다 뜨면 왼쪽 풀숲만 움직인다",
@@ -252,6 +257,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-02-1-b",
        "label": "가까이 오는 한 마리부터 부른다",
+       "resultLine": "이제 한 마리는 부르면 내 쪽을 바라본다.",
        "route": "reflection",
        "reaction": "가까운 동물은 멈추고 뒤쪽 무리는 계속 걷는다",
        "portraitBeat": "앞의 한 마리만 귀를 세우고 돌아본다",
@@ -270,6 +276,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-02-2-a",
        "label": "걸음걸이를 따라가 본다",
+       "resultLine": "발자국 크기가 달라 찾던 한 마리를 따라갈 수 있었다.",
        "route": "reflection",
        "reaction": "갈라진 자국을 따라 한쪽으로 천천히 돌아본다",
        "portraitBeat": "큰 발자국에서 작은 발자국이 갈라진다",
@@ -278,6 +285,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-02-2-b",
        "label": "서로 다른 이름을 시험한다",
+       "resultLine": "같은 이름에 몰려오던 두 마리가 제각기 고개를 들었다.",
        "route": "reflection",
        "reaction": "이름마다 반응한 쪽으로만 초점을 바꾼다",
        "portraitBeat": "두 번째 이름에 뒤쪽 동물이 고개를 든다",
@@ -325,6 +333,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-03-1-a",
        "label": "남편에게 들은 말을 되짚어 본다",
+       "resultLine": "남편과 들은 말씀을 되짚는 동안 열매는 가지에 남았다.",
        "route": "reflection",
        "reaction": "열매를 시야 끝에 남기고 왼쪽으로 고개를 돌린다",
        "portraitBeat": "나뭇가지에서 남편에게 시선을 돌리자 그도 열매를 바라본다",
@@ -333,6 +342,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-03-1-b",
        "label": "함께 나무에서 멀어진다",
+       "resultLine": "우리는 열매를 따지 않고 나란히 동산 길로 돌아왔다.",
        "route": "reflection",
        "reaction": "둘이 물러나며 오른쪽 가지와의 거리가 벌어진다",
        "portraitBeat": "나란한 두 그림자가 멀어지고 가지가 제자리로 튄다",
@@ -351,6 +361,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-03-2-a",
        "label": "내가 먹었다고 말한다",
+       "resultLine": "남편도 내가 먹었다는 걸 알게 됐다. 그의 손은 아직 비어 있다.",
        "route": "reflection",
        "reaction": "가운데 베어 문 자국 너머로 왼쪽 손이 멎는다",
        "portraitBeat": "베어 문 자국을 내보이자 남편의 손이 허공에서 멈춘다",
@@ -359,6 +370,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-03-2-b",
        "label": "열매를 내려놓고 곁에 있어 달라고 한다",
+       "resultLine": "열매는 바닥에 남았다. 남편은 떠나지 않고 내 곁에 앉았다.",
        "route": "reflection",
        "reaction": "열매는 오른쪽으로 굴러가고 왼쪽 동행의 발은 남는다",
        "portraitBeat": "풀 위로 열매가 구르고 곁에 발 한 쌍이 남는다",
@@ -406,6 +418,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-04-1-a",
        "label": "동생에게 내 속상함을 말한다",
+       "resultLine": "아벨은 지팡이를 내려놓고 내 말을 끝까지 들었다. 나는 아직 속이 상했다.",
        "route": "reflection",
        "reaction": "아벨의 얼굴과 내려가는 지팡이 끝을 같이 잡는다",
        "portraitBeat": "말이 막힌 순간 아벨이 들고 있던 지팡이를 내려놓는다",
@@ -414,6 +427,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-04-1-b",
        "label": "아직 혼자 있고 싶다고 말한다",
+       "resultLine": "아벨은 먼저 집으로 갔다. 숨은 고르게 돌아왔지만 할 말은 남았다.",
        "route": "reflection",
        "reaction": "카메라는 남고 아벨이 오른쪽 길로 물러난다",
        "portraitBeat": "아벨이 물러난다. 멀어진 발소리 뒤로 내 숨이 들린다",
@@ -432,6 +446,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-04-2-a",
        "label": "아벨의 하루를 물어본다",
+       "resultLine": "아벨이 다친 양 이야기를 꺼냈다. 우리는 함께 양을 보러 갔다.",
        "route": "reflection",
        "reaction": "지팡이가 가리키는 오른쪽 양까지 시선을 따라간다",
        "portraitBeat": "아벨이 다친 양을 가리킨다. 시선이 양의 다리로 옮겨간다",
@@ -440,6 +455,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-04-2-b",
        "label": "내가 드린 것을 다시 살펴본다",
+       "resultLine": "내가 거둔 곡식은 그대로였다. 왜 받아들여지지 않았는지는 여전히 몰랐다.",
        "route": "reflection",
        "reaction": "손바닥을 왼쪽 곡식 위로 펴고 먼 양 떼는 흐리게 둔다",
        "portraitBeat": "곡식 한 줌을 펴자 낟알 몇 개가 손가락 사이로 떨어진다",
@@ -487,6 +503,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-05-1-a",
        "label": "늦었어도 한마디 건넨다",
+       "resultLine": "잠들기 전에 미뤄 둔 말을 한마디라도 꺼낼 수 있었다.",
        "route": "reflection",
        "reaction": "심지 옆에서 멎은 손 너머 잠든 아이가 보인다",
        "portraitBeat": "불을 끄려던 손을 멈추고 조용히 첫마디를 꺼낸다",
@@ -495,6 +512,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-05-1-b",
        "label": "가족에게 일을 나눠 달라고 한다",
+       "resultLine": "가족이 바구니를 나눠 들자 잠시 쉴 틈이 생겼다.",
        "route": "reflection",
        "reaction": "양쪽에서 잡은 바구니가 수평을 이룬다",
        "portraitBeat": "한 사람이 바구니 반대쪽 손잡이를 잡는다",
@@ -513,6 +531,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-05-2-a",
        "label": "가족에게도 어려움을 털어놓는다",
+       "resultLine": "가족 한 사람이 내 곁에 앉았다. 혼자 품던 걱정을 나눴다.",
        "route": "reflection",
        "reaction": "빈 오른편에 가족이 앉으며 등불을 함께 받는다",
        "portraitBeat": "잔을 건네던 가족이 내 옆에 자리를 잡는다",
@@ -521,6 +540,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-05-2-b",
        "label": "말없이 잠시 걷는다",
+       "resultLine": "집에 돌아올 즈음엔 가빴던 숨이 조금 가라앉았다.",
        "route": "reflection",
        "reaction": "등불이 왼쪽 뒤로 사라지고 길이 앞으로 열린다",
        "portraitBeat": "등불이 멀어지고 걸음과 숨의 간격이 고르게 맞는다",
@@ -568,6 +588,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-06-1-a",
        "label": "가족을 불러 높은 곳을 찾는다",
+       "resultLine": "가족은 비탈에 모였다. 아래엔 지붕 없는 방주가 남았다.",
        "route": "reflection",
        "reaction": "비탈을 오르다 왼쪽 아래 남은 골조를 돌아본다",
        "portraitBeat": "가족이 손을 맞잡고 비탈을 오른다. 아래에 미완성 배가 보인다",
@@ -576,6 +597,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-06-1-b",
        "label": "남은 목재를 묶어 본다",
+       "resultLine": "판자는 묶였지만 온 가족을 태울 배는 아직 없었다.",
        "route": "reflection",
        "reaction": "판자 양끝이 동시에 모이는 폭을 보여 준다",
        "portraitBeat": "매듭을 당기자 흩어진 판자가 한쪽으로 모인다",
@@ -594,6 +616,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-06-2-a",
        "label": "식구들과 한 끼 몫을 다시 정한다",
+       "resultLine": "오늘 몫은 정했다. 자루에 남은 양은 여전히 적었다.",
        "route": "reflection",
        "reaction": "국자를 따라 빈 그릇까지 천천히 훑는다",
        "portraitBeat": "그릇 사이를 오가던 국자가 마지막 그릇 위에서 멈춘다",
@@ -602,6 +625,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-06-2-b",
        "label": "일손을 나눠 먹을 것을 구한다",
+       "resultLine": "먹을 것을 구하러 나간 동안 배를 돌볼 손이 줄었다.",
        "route": "reflection",
        "reaction": "가족이 양쪽으로 갈라져 각자 일을 시작한다",
        "portraitBeat": "빈 바구니를 든 이와 연장을 든 이가 서로 다른 길로 향한다",
@@ -649,6 +673,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-07-1-a",
        "label": "짐을 놓고 가족을 부른다",
+       "resultLine": "짐은 떠내려갔다. 건너편 가족이 내 목소리를 듣고 손을 흔들었다.",
        "route": "reflection",
        "reaction": "떠밀리는 짐과 문에서 손짓하는 사람을 함께 둔다",
        "portraitBeat": "짐이 떠내려가고 물 건너에서 팔 하나가 높이 올라온다",
@@ -657,6 +682,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-07-1-b",
        "label": "높은 자리에서 돌아갈 길을 찾는다",
+       "resultLine": "길이 끊긴 곳을 찾았다. 돌아가려면 다른 길이 필요했다.",
        "route": "reflection",
        "reaction": "물에 끊긴 두 길 끝을 한눈에 보여 준다",
        "portraitBeat": "바위 위에서 내려다보니 길 가운데가 물에 잠겼다",
@@ -675,6 +701,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-07-2-a",
        "label": "안으로 손을 뻗는다",
+       "resultLine": "문 안에서 손을 뻗어 왔다. 손끝은 아직 닿지 않았다.",
        "route": "reflection",
        "reaction": "오른쪽 문에서 뻗은 손과 내 손 사이에 물보라가 오른다",
        "portraitBeat": "문 안의 손과 내 손 사이로 물보라가 튄다",
@@ -683,6 +710,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-07-2-b",
        "label": "발을 디딜 곳을 살핀다",
+       "resultLine": "판자 한쪽이 들렸다. 그대로 발을 옮겼다면 물에 빠질 뻔했다.",
        "route": "reflection",
        "reaction": "한쪽을 밟을 때 반대쪽이 들리는 판자를 옆으로 길게 담는다",
        "portraitBeat": "발끝으로 판자를 누르자 한쪽 끝이 들린다",
@@ -730,6 +758,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-08-1-a",
        "label": "기다린 날을 새긴다",
+       "resultLine": "눈금 덕분에 얼마나 기다렸는지 셀 수 있게 됐다.",
        "route": "reflection",
        "reaction": "창틀을 따라 이전 눈금부터 새 자국까지 짚는다",
        "portraitBeat": "창틀의 마지막 눈금에 나무 가루가 맺힌다",
@@ -738,6 +767,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-08-1-b",
        "label": "가족과 다음 확인 날짜를 정한다",
+       "resultLine": "다음에 창을 열 날을 정하자 가족도 함께 날을 세기 시작했다.",
        "route": "reflection",
        "reaction": "가족이 맞은편에서 돌을 같은 방향으로 센다",
        "portraitBeat": "바닥에 작은 돌을 늘어놓고 마지막 돌을 함께 짚는다",
@@ -756,6 +786,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-08-2-a",
        "label": "가족에게 손을 빌린다",
+       "resultLine": "가족이 손목을 잡아 주어 방주 안으로 돌아올 수 있었다.",
        "route": "reflection",
        "reaction": "오른쪽에서 팔이 들어오며 기울어진 시야가 돌아온다",
        "portraitBeat": "손목을 잡아 주는 힘에 기울던 시야가 바로 선다",
@@ -764,6 +795,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-08-2-b",
        "label": "젖은 흙을 살펴본다",
+       "resultLine": "흙에서 물이 배어 나왔다. 짐승들이 디디기엔 아직 물렀다.",
        "route": "reflection",
        "reaction": "손에서 흐른 물을 따라 시선을 내린 뒤 배 쪽으로 돌린다",
        "portraitBeat": "쥔 흙에서 물이 배어 나온다. 시선이 방주로 돌아간다",
@@ -811,6 +843,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-09-1-a",
        "label": "먼저 옷을 건넨다",
+       "resultLine": "아버지가 옷을 받아 몸을 가렸다. 더 묻던 말을 멈췄다.",
        "route": "reflection",
        "reaction": "안으로 당겨진 옷 끝이 시야 왼쪽에서 사라진다",
        "portraitBeat": "천 가장자리만 보이다가 안쪽에서 조용히 당겨진다",
@@ -819,6 +852,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-09-1-b",
        "label": "다른 식구가 들어오지 않게 기다린다",
+       "resultLine": "다른 식구들이 돌아서서 아버지가 옷을 입을 시간을 벌었다.",
        "route": "reflection",
        "reaction": "오른쪽에서 다가오던 그림자가 옆으로 돌아간다",
        "portraitBeat": "입구의 그림자가 멈췄다가 옆으로 비켜 간다",
@@ -837,6 +871,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-09-2-a",
        "label": "옷을 들고 돌아간다",
+       "resultLine": "돌아온 내 손에 옷이 있었다. 이제 직접 덮어 드릴 수 있었다.",
        "route": "reflection",
        "reaction": "등을 돌리는 동안 천의 양끝이 시야를 채운다",
        "portraitBeat": "접힌 옷을 펴며 장막 입구에서 등을 돌린다",
@@ -845,6 +880,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-09-2-b",
        "label": "형제 한 명에게만 도움을 구한다",
+       "resultLine": "야벳이 다른 끝을 잡았다. 둘이 함께 옷을 펼 수 있었다.",
        "route": "reflection",
        "reaction": "야벳이 반대편 끝을 잡아 옷이 넓게 펴진다",
        "portraitBeat": "야벳이 옷의 다른 끝을 조용히 잡는다",
@@ -892,6 +928,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-10-1-a",
        "label": "함께 나눌 몫을 센다",
+       "resultLine": "고르게 나눠도 한 집의 그릇이 비었다.",
        "route": "reflection",
        "reaction": "줄 끝의 빈 그릇과 비어 버린 바구니를 함께 본다",
        "portraitBeat": "바구니가 빈 뒤에도 그릇 하나가 남는다",
@@ -900,6 +937,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-10-1-b",
        "label": "새 우물을 찾을 사람을 모은다",
+       "resultLine": "함께 물을 찾으러 갈 사람들이 모였다. 물이 나올지는 아직 모른다.",
        "route": "reflection",
        "reaction": "서로 다른 쪽에서 물길 그림으로 손이 모인다",
        "portraitBeat": "막대기로 그린 물길에 사람들이 돌을 얹는다",
@@ -918,6 +956,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-10-2-a",
        "label": "다음에 만날 철을 정한다",
+       "resultLine": "다음 수확 때 두 집이 다시 만나기로 했다.",
        "route": "reflection",
        "reaction": "이삭 너머 친족의 고개가 끄덕인다",
        "portraitBeat": "익은 이삭을 들어 보이자 친족이 고개를 끄덕인다",
@@ -926,6 +965,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-10-2-b",
        "label": "부족한 집에 먼저 가져다준다",
+       "resultLine": "한 집의 빈 그릇이 찼다. 우리 손에 남은 몫도 줄었다.",
        "route": "reflection",
        "reaction": "한쪽 더미에서 다른 집 그릇으로 곡식이 옮겨진다",
        "portraitBeat": "빈 그릇 안에 곡식이 차오른다",
@@ -973,6 +1013,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-11-1-a",
        "label": "집터로 벽돌을 옮기자고 한다",
+       "resultLine": "한 사람이 첫 벽돌을 옮겼다. 다른 이들은 탑을 계속 쌓았다.",
        "route": "reflection",
        "reaction": "벽돌 한 장이 평소와 반대로 왼쪽으로 향한다",
        "portraitBeat": "한 사람이 줄을 벗어나 집터에 첫 벽돌을 놓는다",
@@ -981,6 +1022,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-11-1-b",
        "label": "탑을 짓는 이들의 이유를 듣는다",
+       "resultLine": "같은 벽돌을 쌓아도 저마다 바라는 것이 달랐다.",
        "route": "reflection",
        "reaction": "두 팔이 가리키는 탑과 집을 차례로 본다",
        "portraitBeat": "서로 다른 방향을 가리키는 두 일꾼의 손을 따라본다",
@@ -999,6 +1041,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-11-2-a",
        "label": "새 이웃에게 물을 길어 준다",
+       "resultLine": "이웃이 물통 한쪽을 잡아 주었다. 둘이 한 통을 함께 날랐다.",
        "route": "reflection",
        "reaction": "이웃이 건너편 손잡이를 들어 물통이 바로 선다",
        "portraitBeat": "물이 차오르자 이웃이 무거운 통을 함께 든다",
@@ -1007,6 +1050,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-11-2-b",
        "label": "남은 가족에게 길을 알려 준다",
+       "resultLine": "아이가 길을 되짚었다. 떨어져 살아도 찾아올 길이 생겼다.",
        "route": "reflection",
        "reaction": "아이 손이 흙 위 길을 따라 화면 안쪽까지 간다",
        "portraitBeat": "흙 위에 그린 길을 아이가 손끝으로 되짚는다",
@@ -1054,6 +1098,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-12-1-a",
        "label": "떠나기 힘든 이유를 말한다",
+       "resultLine": "가족은 내가 왜 집을 떠나지 못했는지 처음 들었다.",
        "route": "reflection",
        "reaction": "문을 붙든 손에 사래의 손이 옆에서 닿는다",
        "portraitBeat": "문기둥을 붙든 손 위에 사래가 손을 얹는다",
@@ -1062,6 +1107,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-12-1-b",
        "label": "길을 먼저 살펴본다",
+       "resultLine": "갈림길이 둘이었다. 어디로 가야 할지는 아직 알 수 없었다.",
        "route": "reflection",
        "reaction": "언덕을 넘으며 갈림길 양쪽이 서서히 열린다",
        "portraitBeat": "언덕 건너로 갈라진 길이 드러난다",
@@ -1080,6 +1126,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-12-2-a",
        "label": "사래의 걱정도 듣는다",
+       "resultLine": "사래도 이 집을 두고 가는 일이 두렵다는 걸 알았다.",
        "route": "reflection",
        "reaction": "사래가 바라보는 집 안쪽으로 시선을 옮긴다",
        "portraitBeat": "사래가 두고 가야 할 집 안을 오래 바라본다",
@@ -1088,6 +1135,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-12-2-b",
        "label": "둘이 첫 야영지를 의논한다",
+       "resultLine": "첫날 밤 어디서 쉴지 정하고 함께 짐을 멨다.",
        "route": "reflection",
        "reaction": "같은 언덕을 짚는 두 손 사이로 길이 남는다",
        "portraitBeat": "두 사람이 짐 위에 물주머니를 묶고 같은 언덕을 짚는다",
@@ -1135,6 +1183,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-13-1-a",
        "label": "롯에게 물길 하나를 내준다",
+       "resultLine": "롯의 양들도 물을 마셨다. 우리 쪽 물줄기는 가늘어졌다.",
        "route": "reflection",
        "reaction": "물 흐름을 따라 롯의 떼까지 낮게 돌아본다",
        "portraitBeat": "돌을 옮기자 가는 물줄기가 롯의 떼 쪽으로 흐른다",
@@ -1143,6 +1192,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-13-1-b",
        "label": "떠나는 롯을 배웅한다",
+       "resultLine": "마지막 양이 떠났다. 이제 목자들이 마주칠 일도 줄었다.",
        "route": "reflection",
        "reaction": "언덕을 넘는 마지막 양을 따라가다 빈 길에 멈춘다",
        "portraitBeat": "마지막 양이 언덕을 넘고 딸랑임이 멀어진다",
@@ -1161,6 +1211,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-13-2-a",
        "label": "두 집 목자를 함께 부른다",
+       "resultLine": "두 목자가 처음으로 같은 자리에서 필요한 물의 양을 말했다.",
        "route": "reflection",
        "reaction": "두 목자가 양쪽에서 우물 앞으로 걸어온다",
        "portraitBeat": "서로 마주 보던 목자들이 우물 곁에 나란히 선다",
@@ -1169,6 +1220,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-13-2-b",
        "label": "한 계절만 시험해 본다",
+       "resultLine": "이번 철의 순서는 정했다. 다음 철엔 다시 의논해야 한다.",
        "route": "reflection",
        "reaction": "표시한 돌 양쪽에서 한 떼만 움직인다",
        "portraitBeat": "돌 하나로 순서를 표시하자 한 무리가 뒤로 빠진다",
@@ -1216,6 +1268,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-14-1-a",
        "label": "받은 몫을 사람들 앞에서 밝힌다",
+       "resultLine": "무엇을 받았는지 모두 보았다. 왕에게 받았다는 말도 남았다.",
        "route": "reflection",
        "reaction": "천 위로 쌓이는 물건 뒤에 증인들이 보인다",
        "portraitBeat": "펼친 천 위에 물건을 하나씩 놓자 웅성임이 줄어든다",
@@ -1224,6 +1277,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-14-1-b",
        "label": "동료와 다시 나눈다",
+       "resultLine": "함께 수고한 사람에게 몫이 돌아갔다.",
        "route": "reflection",
        "reaction": "몫이 사람 사이를 옆으로 건너간다",
        "portraitBeat": "동료가 자기 앞의 물건 일부를 다른 사람에게 민다",
@@ -1242,6 +1296,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-14-2-a",
        "label": "각자 뜻을 묻는다",
+       "resultLine": "어떤 동료는 받았고 어떤 동료는 사양했다.",
        "route": "reflection",
        "reaction": "짐을 드는 동료와 손을 젓는 동료를 같은 거리에 둔다",
        "portraitBeat": "한 명은 짐을 들고 다른 한 명은 손을 젓는다",
@@ -1250,6 +1305,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-14-2-b",
        "label": "내 몫만 따로 정한다",
+       "resultLine": "나는 빈손으로 돌아갔다. 동료들은 각자 정할 수 있었다.",
        "route": "reflection",
        "reaction": "내 앞의 빈칸과 이웃의 몫을 나란히 남긴다",
        "portraitBeat": "내 몫을 옆으로 밀어도 동료들의 몫은 그대로 남는다",
@@ -1297,6 +1353,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-15-1-a",
        "label": "사래와 내 결정을 의논한다",
+       "resultLine": "사래에게도 이 결정이 어떤 의미인지 듣게 됐다.",
        "route": "reflection",
        "reaction": "사래의 눈길이 닿는 빈자리를 화면 한쪽에 남긴다",
        "portraitBeat": "사래가 말을 듣다 빈자리를 내려다본다",
@@ -1305,6 +1362,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-15-1-b",
        "label": "결정을 잠시 거둔다",
+       "resultLine": "집을 이을 사람을 알리는 일이 잠시 멈췄다.",
        "route": "reflection",
        "reaction": "멀어지는 사람을 부르면 화면 끝에서 돌아본다",
        "portraitBeat": "결정을 알리러 가던 사람을 손짓으로 멈춘다",
@@ -1323,6 +1381,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-15-2-a",
        "label": "사래를 불러 별을 본다",
+       "resultLine": "사래도 같은 별을 보았다. 기다릴 날은 알 수 없었다.",
        "route": "reflection",
        "reaction": "두 사람의 그림자가 나란해진 뒤 하늘을 올려다본다",
        "portraitBeat": "장막 자락이 걷히고 두 그림자 위로 별이 드러난다",
@@ -1331,6 +1390,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-15-2-b",
        "label": "기다리기 힘들다고 말한다",
+       "resultLine": "말을 꺼낸 뒤에도 밤은 길었다. 답답함을 숨기지는 않았다.",
        "route": "reflection",
        "reaction": "고개를 고정해 별 아래 긴 숨을 기다린다",
        "portraitBeat": "마지막 말 뒤 숨을 길게 내쉰다. 밤하늘을 그대로 둔다",
@@ -1378,6 +1438,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-16-1-a",
        "label": "물을 마시고 일어난다",
+       "resultLine": "갈증이 조금 가셨다. 어디로 갈지는 더 생각할 수 있었다.",
        "route": "reflection",
        "reaction": "일어날 때 샘 너머 길이 눈높이에 들어온다",
        "portraitBeat": "손에서 물이 떨어지고 천천히 수평선이 올라온다",
@@ -1386,6 +1447,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-16-1-b",
        "label": "떠나온 이유를 이야기한다",
+       "resultLine": "도망쳐 나온 까닭을 처음부터 말할 수 있었다.",
        "route": "reflection",
        "reaction": "잔물결이 얼굴에서 길의 반사까지 퍼진다",
        "portraitBeat": "말이 끊기는 동안 물에 비친 얼굴이 잔물결에 흔들린다",
@@ -1404,6 +1466,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-16-2-a",
        "label": "무엇이 두려운지 더 말한다",
+       "resultLine": "돌아가는 길에서 무엇이 두려운지 하나씩 짚었다.",
        "route": "reflection",
        "reaction": "손이 옷자락을 쥘 때 길은 시야 끝에 남는다",
        "portraitBeat": "떨리던 손으로 옷자락을 모아 쥔다",
@@ -1412,6 +1475,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-16-2-b",
        "label": "아이의 앞날을 묻는다",
+       "resultLine": "내 걱정이 뱃속 아이의 삶에까지 닿아 있음을 깨달았다.",
        "route": "reflection",
        "reaction": "배에 손을 얹고 물가의 풀을 함께 본다",
        "portraitBeat": "배에 얹은 손이 호흡에 맞춰 오르내린다",
@@ -1459,6 +1523,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-17-1-a",
        "label": "돌아서서 다시 여쭙는다",
+       "resultLine": "이번에는 묻지 못했던 이스마엘의 이름을 입에 올렸다.",
        "route": "reflection",
        "reaction": "이름을 부르며 소년이 사라진 쪽으로 돌아본다",
        "portraitBeat": "멀어지던 발소리에 몸을 돌려 이스마엘의 이름을 부른다",
@@ -1467,6 +1532,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-17-1-b",
        "label": "이스마엘 곁에 앉는다",
+       "resultLine": "이스마엘이 자리를 내주었다. 한동안 둘이 같이 앉았다.",
        "route": "reflection",
        "reaction": "앉으며 소년과 같은 높이에서 긴 선을 긋는다",
        "portraitBeat": "소년이 옆자리를 비우고 함께 땅에 선을 긋는다",
@@ -1485,6 +1551,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-17-2-a",
        "label": "사라에게 들은 말을 전한다",
+       "resultLine": "사라도 내게 어떤 약속이 주어졌는지 알게 됐다.",
        "route": "reflection",
        "reaction": "풀린 실이 사라의 양손 사이에 늘어진다",
        "portraitBeat": "사라의 손에서 실이 풀리고 시선이 마주친다",
@@ -1493,6 +1560,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-17-2-b",
        "label": "이스마엘을 위해 간구한다",
+       "resultLine": "새로 태어날 아이를 생각하면서도 이스마엘을 위해 기도했다.",
        "route": "reflection",
        "reaction": "기도 후 장막 틈에 소년이 다시 들어온다",
        "portraitBeat": "기도가 끝나자 멀리 있던 소년이 다시 화면에 들어온다",
@@ -1540,6 +1608,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-18-1-a",
        "label": "돌아서서 다시 다가간다",
+       "resultLine": "떠나던 발길을 돌려 성을 두고 다시 말할 기회를 얻었다.",
        "route": "reflection",
        "reaction": "등졌던 성이 천천히 다시 시야에 들어온다",
        "portraitBeat": "발길을 돌려 언덕 끝에 멈추고 입을 연다",
@@ -1548,6 +1617,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-18-1-b",
        "label": "가족에게 소식을 전한다",
+       "resultLine": "집에 있던 사람들도 성의 소식을 함께 기다렸다.",
        "route": "reflection",
        "reaction": "가족들 시선이 먼 성 쪽으로 모인다",
        "portraitBeat": "가족들이 하던 일을 멈추고 성 쪽을 본다",
@@ -1566,6 +1636,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-18-2-a",
        "label": "롯의 이웃들도 떠올린다",
+       "resultLine": "롯의 집 말고도 그곳에 사는 여러 가족이 떠올랐다.",
        "route": "reflection",
        "reaction": "한 집에서 이웃집 연기로 천천히 눈길을 옮긴다",
        "portraitBeat": "성 안의 여러 집에서 피어오르는 연기를 차례로 본다",
@@ -1574,6 +1645,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-18-2-b",
        "label": "성을 위해 한 번 더 간구한다",
+       "resultLine": "마지막으로 한 번 더 간구하고 언덕에 남았다.",
        "route": "reflection",
        "reaction": "멀리 남은 성을 고정한 채 기도 끝을 기다린다",
        "portraitBeat": "한 번 삼킨 숨 뒤에 다시 말을 꺼낸다. 성을 오래 비춘다",
@@ -1621,6 +1693,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-19-1-a",
        "label": "짐을 놓고 손을 잡는다",
+       "resultLine": "짐을 두고 나오자 한 손으로 가족을 붙들 수 있었다.",
        "route": "reflection",
        "reaction": "놓은 짐이 뒤로 밀리고 가족 손이 옆에 남는다",
        "portraitBeat": "바닥에 묶음이 떨어지고 빈손으로 가족의 손을 잡는다",
@@ -1629,6 +1702,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-19-1-b",
        "label": "가족이 다 있는지 부른다",
+       "resultLine": "뒤에서 답하는 소리가 들렸다. 흩어진 식구들이 다시 모였다.",
        "route": "reflection",
        "reaction": "한쪽부터 식구를 세며 마지막 빈자리에서 멎는다",
        "portraitBeat": "한 명씩 돌아보며 마지막 발소리가 닿을 때까지 기다린다",
@@ -1647,6 +1721,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-19-2-a",
        "label": "느린 사람 곁에 선다",
+       "resultLine": "앞사람들과 거리는 벌어졌지만 뒤처진 사람은 혼자가 아니었다.",
        "route": "reflection",
        "reaction": "앞선 무리는 작아지고 옆 사람은 같은 크기로 걷는다",
        "portraitBeat": "앞서가던 일행과 거리가 벌어지고 곁의 숨이 고르게 된다",
@@ -1655,6 +1730,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-19-2-b",
        "label": "쉴 곳을 먼저 찾는다",
+       "resultLine": "그늘에서 숨을 돌렸다. 가야 할 산길은 남았다.",
        "route": "reflection",
        "reaction": "바위 그늘을 따라 가족이 차례로 앉는다",
        "portraitBeat": "바위 그늘에 앉자 일행의 굽은 등이 조금 펴진다",
@@ -1702,6 +1778,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-20-1-a",
        "label": "사라가 고른 길로 간다",
+       "resultLine": "사라가 고른 길을 둘이 함께 걸었다.",
        "route": "reflection",
        "reaction": "먼저 걷는 사라 쪽으로 시선을 돌리고 보폭을 맞춘다",
        "portraitBeat": "사라가 앞장서고 뒤따라가는 발이 같은 길로 접어든다",
@@ -1710,6 +1787,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-20-1-b",
        "label": "함께 쉴 곳을 찾는다",
+       "resultLine": "어디서 머물지 두 사람이 함께 정했다.",
        "route": "reflection",
        "reaction": "서로 다른 쪽을 살피다 한곳에서 눈이 마주친다",
        "portraitBeat": "두 사람이 짐을 풀 수 있는 빈 곳을 함께 살핀다",
@@ -1728,6 +1806,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-20-2-a",
        "label": "사라에게 먼저 사과한다",
+       "resultLine": "사라는 사과를 들었다. 대답은 조금 더 기다려야 했다.",
        "route": "reflection",
        "reaction": "사라가 몸을 돌릴 공간을 남기고 기다린다",
        "portraitBeat": "말을 마쳐도 사라의 얼굴을 서둘러 돌려세우지 않는다",
@@ -1736,6 +1815,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-20-2-b",
        "label": "왕에게 사실을 직접 말한다",
+       "resultLine": "왕은 내 입으로 사실을 들었다. 해명할 책임이 내게 돌아왔다.",
        "route": "reflection",
        "reaction": "한 걸음 비켜서며 왕과 사라 사이가 열린다",
        "portraitBeat": "사라 앞을 가리던 몸을 비키자 왕의 시선이 둘 사이를 오간다",
@@ -1783,6 +1863,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-21-1-a",
        "label": "아이에게 말을 건다",
+       "resultLine": "아이가 내 쪽을 봤다. 목마름은 여전히 가시지 않았다.",
        "route": "reflection",
        "reaction": "아이의 손가락과 고개 움직임을 한 번에 본다",
        "portraitBeat": "아이의 손가락이 내 손을 약하게 감싼다",
@@ -1791,6 +1872,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-21-1-b",
        "label": "곁에서 주변을 살핀다",
+       "resultLine": "아이를 혼자 두지 않고 가까운 곳부터 살폈다.",
        "route": "reflection",
        "reaction": "아이를 한쪽에 남기고 바위 틈을 천천히 살핀다",
        "portraitBeat": "그늘 안에 아이를 두고 눈으로 바위 사이를 훑는다",
@@ -1809,6 +1891,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-21-2-a",
        "label": "쉬는 동안 남은 물을 나눈다",
+       "resultLine": "한 모금씩 나눴다. 이제 부대는 거의 비었다.",
        "route": "reflection",
        "reaction": "부대 끝과 잔에 떨어지는 물을 나란히 잡는다",
        "portraitBeat": "부대를 기울여 작은 잔에 떨어지는 물을 본다",
@@ -1817,6 +1900,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-21-2-b",
        "label": "그늘 사이로 갈 길을 찾는다",
+       "resultLine": "다음에 쉴 그늘을 찾았다. 거기까지 걸을 힘을 모았다.",
        "route": "reflection",
        "reaction": "두 그늘 사이 햇볕에 드러난 거리를 따라본다",
        "portraitBeat": "두 그늘 사이 햇빛을 손으로 가늠하고 짐을 든다",
@@ -1864,6 +1948,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-22-1-a",
        "label": "산을 한 번 더 돌아본다",
+       "resultLine": "산 위에서 있었던 일을 돌아보고 이삭 뒤를 따라 내려갔다.",
        "route": "reflection",
        "reaction": "산마루에서 돌아오며 이삭의 등을 다시 찾는다",
        "portraitBeat": "시선이 산마루에 머물다 앞서가는 이삭에게 돌아온다",
@@ -1872,6 +1957,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-22-1-b",
        "label": "이삭의 보폭에 맞춘다",
+       "resultLine": "아들이 더는 내 걸음을 쫓아 뛰지 않아도 됐다.",
        "route": "reflection",
        "reaction": "발이 번갈아 화면 아래로 들어와 박자가 맞는다",
        "portraitBeat": "두 사람의 발소리가 한 박자씩 맞는다",
@@ -1890,6 +1976,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-22-2-a",
        "label": "말없이 기다린다",
+       "resultLine": "한참 뒤 이삭이 먼저 입을 열었다.",
        "route": "reflection",
        "reaction": "옆얼굴을 시야 안쪽에 두고 빈 산길을 남긴다",
        "portraitBeat": "이삭이 숨을 들이쉬고 입을 열 때까지 옆에 선다",
@@ -1898,6 +1985,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-22-2-b",
        "label": "내가 두려웠던 순간도 나눈다",
+       "resultLine": "아들도 내가 두려웠다는 사실을 알게 됐다.",
        "route": "reflection",
        "reaction": "이삭의 시선이 돌아왔다 다시 길로 향한다",
        "portraitBeat": "아들이 잠깐 나를 본 뒤 나란히 다시 걷는다",
@@ -1945,6 +2033,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-23-1-a",
        "label": "증인들 앞에서 조건을 확인한다",
+       "resultLine": "다시 찾아올 때 어떤 약속이 있었는지 증인들이 함께 들었다.",
        "route": "reflection",
        "reaction": "증인 손끝을 따라 굴과 밭 끝을 본다",
        "portraitBeat": "증인들이 밭과 굴의 경계를 차례로 가리킨다",
@@ -1953,6 +2042,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-23-1-b",
        "label": "값을 치르겠다고 다시 말한다",
+       "resultLine": "값을 다시 의논하게 됐다. 저울 위에 은이 놓였다.",
        "route": "reflection",
        "reaction": "저울 양쪽 접시가 같은 높이에 오는 순간을 기다린다",
        "portraitBeat": "저울 위에 은이 놓이며 추의 흔들림이 줄어든다",
@@ -1971,6 +2061,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-23-2-a",
        "label": "다음 방문을 의논한다",
+       "resultLine": "다음에 올 날은 정했지만 무덤은 여전히 빌린 자리였다.",
        "route": "reflection",
        "reaction": "문 옆을 비켜 준 주인 너머로 길이 보인다",
        "portraitBeat": "집주인이 문을 열고 다시 찾아올 길을 가리킨다",
@@ -1979,6 +2070,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-23-2-b",
        "label": "가족의 터를 따로 찾는다",
+       "resultLine": "가족이 함께 둘러볼 땅을 찾았다. 아직 우리 땅은 아니다.",
        "route": "reflection",
        "reaction": "언덕 능선을 훑다 가족이 멈춘 자리에 선다",
        "portraitBeat": "가족이 발걸음을 멈춘 언덕에서 묘지로 쓸 땅을 본다",
@@ -2026,6 +2118,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-24-1-a",
        "label": "집안 사람들과 작별한다",
+       "resultLine": "한 사람씩 인사를 마친 뒤 정한 날에 길을 떠났다.",
        "route": "reflection",
        "reaction": "멀어지며 문가의 마지막 손짓까지 본다",
        "portraitBeat": "손을 놓은 뒤에도 문간의 사람이 손을 흔든다",
@@ -2034,6 +2127,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-24-1-b",
        "label": "길에서 필요한 것을 배운다",
+       "resultLine": "물주머니를 혼자 묶을 수 있게 됐다.",
        "route": "reflection",
        "reaction": "옆에서 보여 준 매듭과 내 매듭을 나란히 둔다",
        "portraitBeat": "물주머니 매듭을 직접 묶고 당겨 본다",
@@ -2052,6 +2146,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-24-2-a",
        "label": "이삭에게 물어볼 말을 정한다",
+       "resultLine": "길 끝에서 이삭을 만나면 무엇부터 물을지 정했다.",
        "route": "reflection",
        "reaction": "오른쪽 종을 향해 고개를 돌려 작은 목소리로 연습한다",
        "portraitBeat": "종에게 첫 질문을 작게 연습하다 웃음을 삼킨다",
@@ -2060,6 +2155,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-24-2-b",
        "label": "내가 바라는 생활도 말한다",
+       "resultLine": "종도 내가 어떤 삶을 바라는지 듣고 길을 나섰다.",
        "route": "reflection",
        "reaction": "길을 가리키던 팔이 내려가며 눈이 마주친다",
        "portraitBeat": "종이 길을 가리키던 손을 거두고 듣는다",
@@ -2107,6 +2203,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-25-1-a",
        "label": "다른 음식을 찾아본다",
+       "resultLine": "다른 그릇에 곡식이 조금 남아 있었다. 장자의 권리는 내게 남았다.",
        "route": "reflection",
        "reaction": "그릇들을 하나씩 열며 남은 양을 비교한다",
        "portraitBeat": "뚜껑을 하나씩 들자 바닥에 남은 곡식이 보인다",
@@ -2115,6 +2212,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-25-1-b",
        "label": "야곱에게 다시 부탁한다",
+       "resultLine": "야곱이 국자를 멈췄다. 죽을 줄지는 아직 정해지지 않았다.",
        "route": "reflection",
        "reaction": "국자가 빈 그릇으로 오다 둘 사이에서 멎는다",
        "portraitBeat": "야곱의 국자가 그릇과 솥 사이에 멈춘다",
@@ -2133,6 +2231,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-25-2-a",
        "label": "약속한 일을 하러 간다",
+       "resultLine": "다음 날 야곱과 일을 나눴다. 죽 한 그릇의 약속을 지켰다.",
        "route": "reflection",
        "reaction": "다음 날 두 사람 앞에 일감이 나뉜다",
        "portraitBeat": "아침빛 속에서 야곱이 일감을 반으로 나눈다",
@@ -2141,6 +2240,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-25-2-b",
        "label": "왜 그 권리가 필요한지 묻는다",
+       "resultLine": "야곱이 불을 줄이고 마주 앉았다. 동생의 속내를 들을 기회가 생겼다.",
        "route": "reflection",
        "reaction": "불길이 낮아지고 야곱의 얼굴이 맞은편에 들어온다",
        "portraitBeat": "야곱이 불을 줄이고 맞은편에 앉는다",
@@ -2188,6 +2288,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-26-1-a",
        "label": "밤샘을 나눠 맡는다",
+       "resultLine": "번갈아 쉬게 됐다. 우물을 둘러싼 다툼은 남았다.",
        "route": "reflection",
        "reaction": "횃불이 옆 손으로 건너가고 빈자리를 채운다",
        "portraitBeat": "다음 목자가 다가와 횃불을 건네받는다",
@@ -2196,6 +2297,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-26-1-b",
        "label": "다른 터를 찾아본다",
+       "resultLine": "다른 곳에서 축축한 흙을 찾았다. 다시 파야 한다.",
        "route": "reflection",
        "reaction": "우물에서 돌아서며 다른 흙빛의 터를 본다",
        "portraitBeat": "발끝으로 흙을 헤치자 축축한 흙이 보인다",
@@ -2214,6 +2316,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-26-2-a",
        "label": "먼저 지킬 차례를 맡는다",
+       "resultLine": "다른 목자들이 쉬러 갔다. 내 차례 동안은 자리를 지켜야 한다.",
        "route": "reflection",
        "reaction": "팽팽한 줄 뒤로 동료들이 앉는다",
        "portraitBeat": "내 손으로 밧줄을 붙들고 다른 이들을 쉬게 한다",
@@ -2222,6 +2325,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-26-2-b",
        "label": "상대 목자에게 먼저 물을 긷게 한다",
+       "resultLine": "상대 목자가 물을 길었다. 우리 양들은 다음 차례를 기다렸다.",
        "route": "reflection",
        "reaction": "반대편 목자가 줄을 받아 당긴다",
        "portraitBeat": "건네준 두레박이 물에 닿고 뒤의 무리가 간격을 좁힌다",
@@ -2269,6 +2373,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-27-1-a",
        "label": "어머니에게 돌아간다",
+       "resultLine": "음식을 그대로 가져왔다. 어머니도 내가 형의 축복을 받지 않았음을 알았다.",
        "route": "reflection",
        "reaction": "쟁반을 시야 아래 남기고 리브가에게 돌아선다",
        "portraitBeat": "음식을 그대로 든 채 돌아오자 리브가가 자리를 내준다",
@@ -2277,6 +2382,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-27-1-b",
        "label": "내게도 해 줄 말씀이 있는지 묻는다",
+       "resultLine": "아버지가 내 손등을 짚었다. 내 이름으로 대화를 시작했다.",
        "route": "reflection",
        "reaction": "아버지 손이 침상에서 내 손등까지 다가온다",
        "portraitBeat": "아버지가 손을 뻗어 내 손등을 더듬는다",
@@ -2295,6 +2401,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-27-2-a",
        "label": "형을 기다린다",
+       "resultLine": "형의 발소리가 가까워졌다. 직접 설명할 기회가 남았다.",
        "route": "reflection",
        "reaction": "문 쪽 그림자가 길어져도 발은 멈춰 있다",
        "portraitBeat": "문 너머 발소리가 들려도 자리를 지킨다",
@@ -2303,6 +2410,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-27-2-b",
        "label": "아버지께 경위를 말씀드린다",
+       "resultLine": "가죽을 벗어 놓자 아버지가 내가 어떻게 꾸몄는지 알게 됐다.",
        "route": "reflection",
        "reaction": "팔에서 푼 가죽과 음식 접시를 함께 둔다",
        "portraitBeat": "팔을 가린 가죽을 풀어 아버지 손 가까이 놓는다",
@@ -2350,6 +2458,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-28-1-a",
        "label": "걸음을 멈추고 되뇐다",
+       "resultLine": "잊힐 듯했던 말 한마디를 길 위에서 다시 떠올렸다.",
        "route": "reflection",
        "reaction": "멈춰 선 채 어깨 너머 돌을 본다",
        "portraitBeat": "발소리가 멎고 뒤편 돌에 시선이 머문다",
@@ -2358,6 +2467,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-28-1-b",
        "label": "돌아가 자리를 표시한다",
+       "resultLine": "돌이 있는 자리에 돌아와 알아볼 표시를 남겼다.",
        "route": "reflection",
        "reaction": "작은 돌들이 머리맡 돌 둘레를 채운다",
        "portraitBeat": "주변의 작은 돌을 모아 머리맡 자리를 표시한다",
@@ -2376,6 +2486,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-28-2-a",
        "label": "두려운 일을 하나씩 말한다",
+       "resultLine": "막연하던 두려움을 하나씩 말할 수 있었다.",
        "route": "reflection",
        "reaction": "두 손이 풀리며 사이로 먼 길이 보인다",
        "portraitBeat": "말 한마디마다 쥔 손이 조금씩 풀린다",
@@ -2384,6 +2495,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-28-2-b",
        "label": "돌을 세우고 길을 나선다",
+       "resultLine": "돌은 그 자리에 남았다. 나는 다시 길을 떠났다.",
        "route": "reflection",
        "reaction": "걸음을 떼며 옆으로 멀어지는 돌을 남긴다",
        "portraitBeat": "세운 돌이 뒤로 작아지고 앞에 긴 길이 열린다",
@@ -2431,6 +2543,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-29-1-a",
        "label": "믿는 사람을 부른다",
+       "resultLine": "장막에 누군가 찾아왔다. 내 마음을 말할 사람이 생겼다.",
        "route": "reflection",
        "reaction": "천이 옆으로 조금 열리고 방문객이 기다린다",
        "portraitBeat": "가까운 사람이 장막을 살짝 들추고 눈으로 허락을 구한다",
@@ -2439,6 +2552,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-29-1-b",
        "label": "혼자 쉴 시간을 청한다",
+       "resultLine": "장막이 조용해졌다. 아이와 단둘이 쉴 수 있었다.",
        "route": "reflection",
        "reaction": "장막이 닫히며 옆에서 들어오던 빛이 좁아진다",
        "portraitBeat": "장막이 닫히고 아이와 내 숨소리만 남는다",
@@ -2457,6 +2571,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-29-2-a",
        "label": "아이에게 이름의 뜻을 들려준다",
+       "resultLine": "아이를 부를 때마다 그 이름에 담은 마음이 떠올랐다.",
        "route": "reflection",
        "reaction": "아이 얼굴과 손가락을 한 시야에 담는다",
        "portraitBeat": "이름을 속삭이자 아이가 손가락을 움직인다",
@@ -2465,6 +2580,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-29-2-b",
        "label": "야곱에게 마음을 전한다",
+       "resultLine": "야곱이 걸음을 멈추고 앉았다. 서운함을 말할 틈이 생겼다.",
        "route": "reflection",
        "reaction": "야곱이 문가에서 돌아와 눈높이를 맞춘다",
        "portraitBeat": "떠나려던 야곱이 몸을 돌리고 앉는다",
@@ -2512,6 +2628,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-30-1-a",
        "label": "양식을 나눠 센다",
+       "resultLine": "남은 양으로 몇 끼를 먹을 수 있는지 알게 됐다.",
        "route": "reflection",
        "reaction": "두 끼 분량을 나란히 비교한다",
        "portraitBeat": "저녁 몫을 덜자 내일 쓸 자루의 바닥이 보인다",
@@ -2520,6 +2637,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-30-1-b",
        "label": "가까운 마을을 찾는다",
+       "resultLine": "연기가 보이는 곳을 찾았다. 일행이 그쪽으로 길을 잡았다.",
        "route": "reflection",
        "reaction": "언덕 너머 연기가 오르는 쪽으로 몸을 돌린다",
        "portraitBeat": "언덕 뒤에서 연기 한 줄기가 보인다",
@@ -2538,6 +2656,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-30-2-a",
        "label": "출발 날짜를 함께 정한다",
+       "resultLine": "언제 떠날지 가족이 함께 정했다.",
        "route": "reflection",
        "reaction": "달 모양 주위로 여러 손이 모인다",
        "portraitBeat": "가족이 달의 모양을 흙 위에 함께 그린다",
@@ -2546,6 +2665,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-30-2-b",
        "label": "떠날 조건을 라반에게 전한다",
+       "resultLine": "라반이 양 떼를 살폈다. 이제 내 조건을 두고 다시 의논해야 한다.",
        "route": "reflection",
        "reaction": "라반의 지팡이 너머에 양 떼가 보인다",
        "portraitBeat": "라반이 지팡이를 세우고 양 떼를 바라본다",
@@ -2593,6 +2713,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-31-1-a",
        "label": "돌아가 할 말을 남긴다",
+       "resultLine": "라반이 돌아봤다. 떠나기 전에 내 뜻을 전했다.",
        "route": "reflection",
        "reaction": "돌아오던 방향과 반대로 라반이 몸을 돌린다",
        "portraitBeat": "돌아온 발소리에 라반이 뒤를 본다",
@@ -2601,6 +2722,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-31-1-b",
        "label": "아이들 곁에서 밤을 보낸다",
+       "resultLine": "아이들은 잠들었다. 나는 밤새 먼 불빛을 살폈다.",
        "route": "reflection",
        "reaction": "옆에 누운 아이 너머로 먼 횃불이 작아진다",
        "portraitBeat": "아이의 이불을 덮고 멀리 횃불이 사라지는 것을 본다",
@@ -2619,6 +2741,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-31-2-a",
        "label": "연락할 사람을 정한다",
+       "resultLine": "안부를 전할 사람이 생겼다. 경계에 관한 약속은 지키기로 했다.",
        "route": "reflection",
        "reaction": "양쪽 사이에 연락할 사람이 선다",
        "portraitBeat": "두 집안을 오갈 사람이 앞으로 한 걸음 나온다",
@@ -2627,6 +2750,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-31-2-b",
        "label": "딸들이 직접 작별하게 한다",
+       "resultLine": "딸들이 아버지에게 자기 말로 작별했다.",
        "route": "reflection",
        "reaction": "한 걸음 물러나 딸들과 라반이 마주할 자리를 연다",
        "portraitBeat": "시야를 비켜 주자 두 딸이 아버지께 다가간다",
@@ -2674,6 +2798,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-32-1-a",
        "label": "가족 곁을 돌아본다",
+       "resultLine": "마지막 식구가 건넌 것을 확인했다. 이제 나만 남았다.",
        "route": "reflection",
        "reaction": "마지막 횃불이 건너편 줄과 만난다",
        "portraitBeat": "마지막 식구가 건너는 동안 횃불을 높인다",
@@ -2682,6 +2807,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-32-1-b",
        "label": "혼자 남아 기도한다",
+       "resultLine": "준비를 잠시 멈추고 형을 만나는 두려움을 기도로 털어놓았다.",
        "route": "reflection",
        "reaction": "빈 강변과 건너편 불빛을 함께 남긴다",
        "portraitBeat": "등 뒤의 걸음이 멎고 혼자 물가에 무릎을 댄다",
@@ -2700,6 +2826,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-32-2-a",
        "label": "아이들의 질문을 듣는다",
+       "resultLine": "아이들도 왜 서둘러 떠났는지 물을 수 있었다.",
        "route": "reflection",
        "reaction": "아이와 눈높이를 맞추며 뒤의 어른들은 흐려진다",
        "portraitBeat": "아이의 눈높이로 몸을 낮춘 뒤 이야기를 듣는다",
@@ -2708,6 +2835,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-32-2-b",
        "label": "형에게 할 말을 연습한다",
+       "resultLine": "몇 번을 멈춘 끝에 형에게 건넬 첫마디를 정했다.",
        "route": "reflection",
        "reaction": "강 건너를 바라보며 두 번째 부름까지 기다린다",
        "portraitBeat": "형이라 부르다 멈추고 다시 한 번 입을 연다",
@@ -2755,6 +2883,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-33-1-a",
        "label": "형을 불러 멈춘다",
+       "resultLine": "형이 멈춰 섰다. 뒤처진 아이들이 따라올 시간을 얻었다.",
        "route": "reflection",
        "reaction": "에서의 손짓이 행렬 뒤까지 전달된다",
        "portraitBeat": "에서가 팔을 들어 뒤따르는 행렬을 멈춘다",
@@ -2763,6 +2892,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-33-1-b",
        "label": "아이에게 물을 건넨다",
+       "resultLine": "아이는 물을 마셨다. 앞서가던 무리와는 거리가 벌어졌다.",
        "route": "reflection",
        "reaction": "멈춘 아이 옆으로 지나가는 발들이 보인다",
        "portraitBeat": "아이의 두 손 아래로 물주머니를 받쳐 준다",
@@ -2781,6 +2911,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-33-2-a",
        "label": "다음 만날 곳을 가리킨다",
+       "resultLine": "다시 만날 곳을 둘 다 알아볼 수 있게 됐다.",
        "route": "reflection",
        "reaction": "두 손끝이 같은 언덕을 향한다",
        "portraitBeat": "저쪽 언덕을 가리키자 형이 같은 곳을 짚는다",
@@ -2789,6 +2920,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-33-2-b",
        "label": "헤어지기 전 한 번 더 안는다",
+       "resultLine": "우리는 한 번 더 안은 뒤 각자의 속도로 길을 떠났다.",
        "route": "reflection",
        "reaction": "포옹 뒤 한쪽 길씩 서로의 동선이 갈린다",
        "portraitBeat": "어깨가 가까워지고 잠시 뒤 두 길로 발이 갈린다",
@@ -2836,6 +2968,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-34-1-a",
        "label": "원하는 사람만 남긴다",
+       "resultLine": "디나가 원한 사람만 남았다. 더 설명하라고 재촉하는 사람이 없었다.",
        "route": "reflection",
        "reaction": "허락받은 사람만 안에 남고 나머지는 물러난다",
        "portraitBeat": "디나의 의사를 기다리고 지목한 사람만 자리를 지킨다",
@@ -2844,6 +2977,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-34-1-b",
        "label": "혼자 있고 싶은지도 묻는다",
+       "resultLine": "디나가 혼자 있을지 곁에 누군가를 둘지 직접 정할 수 있게 했다.",
        "route": "reflection",
        "reaction": "문 옆으로 비켜서며 대답을 기다린다",
        "portraitBeat": "대답할 시간을 주며 문가까지 물러난다",
@@ -2862,6 +2996,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-34-2-a",
        "label": "문밖의 사람들을 물린다",
+       "resultLine": "문 앞에서 언성이 멀어졌다. 디나가 쉴 자리가 생겼다.",
        "route": "reflection",
        "reaction": "양옆으로 그림자가 흩어지고 문 앞이 빈다",
        "portraitBeat": "문 앞 그림자와 목소리가 멀어지며 안쪽이 조용해진다",
@@ -2870,6 +3005,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-34-2-b",
        "label": "필요한 도움을 조용히 준비한다",
+       "resultLine": "물과 깨끗한 천이 손 닿는 곳에 놓였다. 필요할 때 쓸 수 있다.",
        "route": "reflection",
        "reaction": "문 안 가까운 곳에 물과 천을 놓고 물러난다",
        "portraitBeat": "깨끗한 천과 물을 손이 닿을 곳에 놓고 비켜선다",
@@ -2917,6 +3053,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-35-1-a",
        "label": "짐을 다시 푼다",
+       "resultLine": "짐을 다시 여니 그대로 가져가려던 물건이 보였다.",
        "route": "reflection",
        "reaction": "풀린 천 양옆에 손을 내려놓는다",
        "portraitBeat": "끈을 풀자 감춘 물건이 천 위에 남는다",
@@ -2925,6 +3062,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-35-1-b",
        "label": "짐 주인과 따로 이야기한다",
+       "resultLine": "다른 사람들 앞에서 설명하지 않아도 사정을 들을 수 있었다.",
        "route": "reflection",
        "reaction": "일행을 등지고 한 사람과 같은 높이로 선다",
        "portraitBeat": "사람들 시선을 피해 짐 주인 옆에 앉는다",
@@ -2943,6 +3081,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-35-2-a",
        "label": "가족의 질문을 받는다",
+       "resultLine": "아이의 질문을 듣느라 짐 싸는 일이 잠시 멈췄다.",
        "route": "reflection",
        "reaction": "가족의 손이 일제히 멈춘다",
        "portraitBeat": "아이의 질문에 가족들이 하던 매듭을 멈춘다",
@@ -2951,6 +3090,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-35-2-b",
        "label": "함께 물건을 정리한다",
+       "resultLine": "함께 내려놓은 물건들이 나무 아래 모였다.",
        "route": "reflection",
        "reaction": "여러 손을 거친 물건이 나무 아래 놓인다",
        "portraitBeat": "손에서 손으로 물건이 건너가 나무 아래 모인다",
@@ -2998,6 +3138,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-36-1-a",
        "label": "젖을 나눌 방법을 찾는다",
+       "resultLine": "두 집이 조금씩 나눴다. 두 그릇 모두 가득 차지는 않았다.",
        "route": "reflection",
        "reaction": "그릇을 번갈아 채워 남은 젖이 보이게 한다",
        "portraitBeat": "두 집의 작은 그릇에 번갈아 젖을 따른다",
@@ -3006,6 +3147,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-36-1-b",
        "label": "떼를 나눠 다른 풀밭에 보낸다",
+       "resultLine": "한 풀밭에 몰린 가축이 줄었다. 돌볼 사람도 나뉘었다.",
        "route": "reflection",
        "reaction": "떼가 갈라지며 풀밭 한가운데 빈 길이 생긴다",
        "portraitBeat": "양 떼가 갈라지고 발굽 소리도 두 방향으로 퍼진다",
@@ -3024,6 +3166,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-36-2-a",
        "label": "가족과 새 터를 본다",
+       "resultLine": "가족들이 물과 풀을 직접 보고 갈 곳을 의논했다.",
        "route": "reflection",
        "reaction": "새 물가를 본 가족이 옆으로 나란히 선다",
        "portraitBeat": "가족의 발치에 풀과 물이 함께 들어온다",
@@ -3032,6 +3175,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-36-2-b",
        "label": "먼저 옮길 무리를 정한다",
+       "resultLine": "먼저 떠날 무리가 정해졌다. 나머지는 더 기다리기로 했다.",
        "route": "reflection",
        "reaction": "표시를 단 가축만 한쪽 길로 빠져나간다",
        "portraitBeat": "먼저 떠날 가축에 끈을 묶자 목자가 앞에 선다",
@@ -3079,6 +3223,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-37-1-a",
        "label": "아버지에게 사실대로 말한다",
+       "resultLine": "아버지는 요셉이 돌아온 이유와 형들이 한 일을 함께 알게 됐다.",
        "route": "reflection",
        "reaction": "아버지의 눈길을 따라 옆의 동생을 본다",
        "portraitBeat": "말이 끝나자 야곱의 시선이 내게서 요셉에게 옮겨간다",
@@ -3087,6 +3232,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-37-1-b",
        "label": "요셉의 말을 먼저 듣는다",
+       "resultLine": "요셉이 자기 입으로 겪은 일을 말할 수 있었다.",
        "route": "reflection",
        "reaction": "소매 쥔 손과 형들을 보는 눈이 함께 보인다",
        "portraitBeat": "요셉이 자기 소매를 쥐고 형들을 돌아본다",
@@ -3105,6 +3251,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-37-2-a",
        "label": "함께 나선 형제와 나머지를 만나러 간다",
+       "resultLine": "둘이 함께 형제들 앞에 섰다. 남은 다툼을 이제 마주해야 했다.",
        "route": "reflection",
        "reaction": "함께 온 형제를 옆에 두고 맞은편 무리에 다가간다",
        "portraitBeat": "두 사람이 함께 나타나자 형제들 사이의 말소리가 멎는다",
@@ -3113,6 +3260,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-37-2-b",
        "label": "요셉에게 곁에 있어 주면 좋을 사람을 묻는다",
+       "resultLine": "요셉이 바라본 형이 옆으로 왔다. 동생은 혼자 남지 않았다.",
        "route": "reflection",
        "reaction": "요셉이 바라본 쪽에서 형 하나가 가까이 온다",
        "portraitBeat": "요셉이 한 사람을 바라본다. 그가 옆에 자리를 잡는다",
@@ -3160,6 +3308,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-38-1-a",
        "label": "돌아가 사람들을 멈춰 세운다",
+       "resultLine": "사람들의 발길이 멈췄다. 사실을 밝힐 시간이 생겼다.",
        "route": "reflection",
        "reaction": "시야 가운데로 나서며 양옆 사람들의 발이 멎는다",
        "portraitBeat": "내가 길에 서자 앞사람의 발이 멈춘다",
@@ -3168,6 +3317,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-38-1-b",
        "label": "물건이 내 것임을 전한다",
+       "resultLine": "내 물건임을 밝히자 사람들이 다말 앞에서 비켜섰다.",
        "route": "reflection",
        "reaction": "도장을 내밀자 가로막은 줄이 열린다",
        "portraitBeat": "도장과 내 손을 번갈아 보던 사람들이 길을 내준다",
@@ -3186,6 +3336,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-38-2-a",
        "label": "다말이 말할 자리를 마련한다",
+       "resultLine": "다말이 직접 말할지 쉬어 갈지 정할 수 있었다.",
        "route": "reflection",
        "reaction": "군중이 비켜서고 다말 앞에 빈 공간이 생긴다",
        "portraitBeat": "다말 앞에 모인 사람들을 물리고 그녀의 의사를 기다린다",
@@ -3194,6 +3345,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-38-2-b",
        "label": "사람들 앞에서 책임을 밝힌다",
+       "resultLine": "모두 내 잘못을 들었다. 다말 혼자 해명할 필요가 없어졌다.",
        "route": "reflection",
        "reaction": "두 손에 물건을 든 채 사람들과 눈을 맞춘다",
        "portraitBeat": "물건을 받아 들고 고개를 들자 군중의 소리가 낮아진다",
@@ -3241,6 +3393,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-39-1-a",
        "label": "작은 일부터 맡는다",
+       "resultLine": "그릇 하나를 채워 건넸다. 오늘 할 수 있는 일이 생겼다.",
        "route": "reflection",
        "reaction": "그릇을 받아 든 손이 옆 사람에게 길을 내준다",
        "portraitBeat": "빈 그릇 하나를 채워 기다리던 사람에게 건넨다",
@@ -3249,6 +3402,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-39-1-b",
        "label": "하루 더 생각할 시간을 청한다",
+       "resultLine": "맡을 일을 하루 뒤에 다시 의논하기로 했다.",
        "route": "reflection",
        "reaction": "내 앞을 떠난 물건이 옆 선반에 놓인다",
        "portraitBeat": "맡기려던 물건이 선반에 다시 놓인다",
@@ -3267,6 +3421,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-39-2-a",
        "label": "일을 나눠 맡는다",
+       "resultLine": "둘이 들자 혼자 옮기기 힘들던 바구니가 움직였다.",
        "route": "reflection",
        "reaction": "맞은편 손이 바구니를 잡아 기울기가 줄어든다",
        "portraitBeat": "옆 사람이 무거운 바구니 반대편을 잡는다",
@@ -3275,6 +3430,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-39-2-b",
        "label": "먼저 어려운 곳을 묻는다",
+       "resultLine": "줄 끝까지 물이 닿지 않았다는 걸 알았다.",
        "route": "reflection",
        "reaction": "시선을 줄 끝의 빈 물통으로 옮긴다",
        "portraitBeat": "줄 끝에 서 있던 사람이 빈 물통을 가리킨다",
@@ -3322,6 +3478,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-40-1-a",
        "label": "저녁에 다시 찾아간다",
+       "resultLine": "두 사람이 고개를 들었다. 아침에 놓친 이야기를 다시 물을 수 있었다.",
        "route": "reflection",
        "reaction": "등불이 닿는 순서로 두 얼굴이 올라온다",
        "portraitBeat": "등불을 들고 돌아오자 두 사람이 얼굴을 든다",
@@ -3330,6 +3487,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-40-1-b",
        "label": "옆에 앉아 기다린다",
+       "resultLine": "한 사람이 내 자리를 비워 주었다. 말없이 함께 앉았다.",
        "route": "reflection",
        "reaction": "두 사람 사이가 벌어져 앉을 자리가 생긴다",
        "portraitBeat": "한 사람이 몸을 옆으로 옮겨 앉을 자리를 만든다",
@@ -3348,6 +3506,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-40-2-a",
        "label": "떠나는 날 다시 부탁한다",
+       "resultLine": "관원이 돌아보았다. 부탁은 전했지만 기억해 줄지는 모른다.",
        "route": "reflection",
        "reaction": "닫히는 문틈에 관원의 옆얼굴이 잠시 남는다",
        "portraitBeat": "문이 닫히기 직전 관원이 뒤돌아본다",
@@ -3356,6 +3515,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-40-2-b",
        "label": "다른 수감자의 이야기를 듣는다",
+       "resultLine": "다른 사람의 사정을 들었다. 내 이야기는 아직 감옥 안에 남았다.",
        "route": "reflection",
        "reaction": "건너편 벽에 길게 이어진 날수를 훑는다",
        "portraitBeat": "건너편 수감자가 벽에 새긴 날수를 손으로 짚는다",
@@ -3403,6 +3563,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-41-1-a",
        "label": "남은 식량을 조사한다",
+       "resultLine": "남은 식량으로 버틸 날이 얼마 되지 않는 걸 알았다.",
        "route": "reflection",
        "reaction": "연달아 문이 열리며 빈칸이 늘어난다",
        "portraitBeat": "문을 열 때마다 빈 바닥이 길게 드러난다",
@@ -3411,6 +3572,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-41-1-b",
        "label": "가장 급한 가족부터 찾는다",
+       "resultLine": "빈 자루를 든 가족을 찾았다. 건넬 곡식은 아직 구하지 못했다.",
        "route": "reflection",
        "reaction": "사람들이 비켜서고 빈 자루를 든 가족이 보인다",
        "portraitBeat": "빈 자루를 끌어안은 가족 앞에 발이 멈춘다",
@@ -3429,6 +3591,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-41-2-a",
        "label": "배급처 사이의 거리를 확인한다",
+       "resultLine": "먼 마을에서 걷는 거리를 줄일 배급처를 찾았다.",
        "route": "reflection",
        "reaction": "두 마을 사이를 손끝으로 재며 돌을 옮긴다",
        "portraitBeat": "지도 위 돌을 옮겨 가장 먼 마을까지의 길을 줄인다",
@@ -3437,6 +3600,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-41-2-b",
        "label": "창고마다 남은 양을 맞춰 본다",
+       "resultLine": "다른 곳보다 곡식이 적게 남은 창고를 찾아냈다.",
        "route": "reflection",
        "reaction": "같은 높이에서 돌을 늘어놓아 짧은 줄을 찾는다",
        "portraitBeat": "창고별로 세어 둔 돌 중 한 줄이 짧다",
@@ -3484,6 +3648,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-42-1-a",
        "label": "아버지의 안부를 묻는다",
+       "resultLine": "형들이 내 이름을 알고 아버지 이야기를 꺼내기 시작했다.",
        "route": "reflection",
        "reaction": "한 형의 눈길을 옆 형까지 따라간다",
        "portraitBeat": "형 하나가 대답하려다 다른 형제를 바라본다",
@@ -3492,6 +3657,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-42-1-b",
        "label": "형들이 먼저 말하게 기다린다",
+       "resultLine": "당황한 형들 중 한 사람이 먼저 앞으로 나섰다.",
        "route": "reflection",
        "reaction": "뒤에 선 형이 앞으로 나오도록 기다린다",
        "portraitBeat": "당황한 형들 사이에서 한 사람이 조심스럽게 나선다",
@@ -3510,6 +3676,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-42-2-a",
        "label": "잠시 자리를 비운다",
+       "resultLine": "형들은 잠시 나를 볼 수 없었다. 나는 숨을 돌렸다.",
        "route": "reflection",
        "reaction": "기둥 뒤로 물러나며 시야가 좁아진다",
        "portraitBeat": "기둥 뒤로 물러나자 형들의 말이 멀어진다",
@@ -3518,6 +3685,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-42-2-b",
        "label": "막내 이야기를 더 듣는다",
+       "resultLine": "막내 소식을 더 들었다. 형들은 여전히 내가 누구인지 몰랐다.",
        "route": "reflection",
        "reaction": "듣는 동안 손이 굳고 형들의 입이 계속 움직인다",
        "portraitBeat": "막내 이야기에 움켜쥔 손이 잠시 멎는다",
@@ -3565,6 +3733,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-43-1-a",
        "label": "잠시 밖으로 나간다",
+       "resultLine": "문을 닫고 혼자 숨을 고를 수 있었다.",
        "route": "reflection",
        "reaction": "문이 닫히며 긴 식탁이 사라진다",
        "portraitBeat": "문이 닫히자 식탁 소리가 작아지고 고른 숨이 돌아온다",
@@ -3573,6 +3742,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-43-1-b",
        "label": "동생 곁에 자리를 마련한다",
+       "resultLine": "베냐민이 가까이 앉았다. 아직 내 정체는 모른다.",
        "route": "reflection",
        "reaction": "옆자리 그릇을 옮긴 뒤 동생이 가까워진다",
        "portraitBeat": "옆 그릇을 치우자 베냐민이 자리를 옮긴다",
@@ -3591,6 +3761,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-43-2-a",
        "label": "어머니 이야기를 묻는다",
+       "resultLine": "베냐민이 어머니 이야기를 꺼냈다. 나는 내 이름을 밝히지 않았다.",
        "route": "reflection",
        "reaction": "숟가락 든 손에서 동생의 표정으로 초점을 옮긴다",
        "portraitBeat": "베냐민이 숟가락을 내려놓고 오래된 기억을 더듬는다",
@@ -3599,6 +3770,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-43-2-b",
        "label": "식사를 마칠 때까지 기다린다",
+       "resultLine": "식탁이 비었다. 이제 따로 말을 걸 수 있었다.",
        "route": "reflection",
        "reaction": "그릇은 줄어도 동생 옆자리는 남는다",
        "portraitBeat": "그릇이 치워질 때까지 동생의 빈 옆자리가 남아 있다",
@@ -3646,6 +3818,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-44-1-a",
        "label": "발을 돌려 다시 찾아간다",
+       "resultLine": "집에 도착하기 전에 길을 돌렸다. 베냐민을 위해 다시 부탁할 기회가 생겼다.",
        "route": "reflection",
        "reaction": "돌아선 길 끝에서 문이 다시 커진다",
        "portraitBeat": "익숙한 문 앞에 다시 선 발에 먼지가 내려앉는다",
@@ -3654,6 +3827,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-44-1-b",
        "label": "형제들에게 사실을 전할 말을 묻는다",
+       "resultLine": "형제들이 멈췄다. 누구도 아버지에게 쉽게 말할 수 없었다.",
        "route": "reflection",
        "reaction": "앞서 가던 사람들이 돌아서며 반원을 만든다",
        "portraitBeat": "형제들이 가던 길을 멈추고 원을 좁힌다",
@@ -3672,6 +3846,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-44-2-a",
        "label": "함께 사정을 설명한다",
+       "resultLine": "형제들이 한 줄로 섰다. 베냐민 혼자 사정을 설명하지 않아도 됐다.",
        "route": "reflection",
        "reaction": "막내가 혼자 서 있던 줄을 형들이 채운다",
        "portraitBeat": "한 명씩 앞으로 나와 막내와 같은 줄에 선다",
@@ -3680,6 +3855,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-44-2-b",
        "label": "막내의 말을 먼저 듣는다",
+       "resultLine": "형제들이 물러서서 베냐민이 먼저 말할 자리를 내줬다.",
        "route": "reflection",
        "reaction": "양옆이 비고 막내가 말할 때까지 기다린다",
        "portraitBeat": "모두 한 걸음 물러나고 베냐민의 목소리가 또렷해진다",
@@ -3727,6 +3903,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-45-1-a",
        "label": "사람을 보내 가족의 소식을 묻는다",
+       "resultLine": "가족의 소식을 물을 전령이 떠났다. 아버지께 내 이름은 전하지 못했다.",
        "route": "reflection",
        "reaction": "길에서 전령이 수레 옆으로 붙을 때까지 본다",
        "portraitBeat": "전령이 길을 따라 먼저 달려가 수레를 따라잡는다",
@@ -3735,6 +3912,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-45-1-b",
        "label": "다음에 전할 말을 적어 둔다",
+       "resultLine": "전하고 싶은 말은 적었지만 아직 아버지께 닿지 않았다.",
        "route": "reflection",
        "reaction": "기록하던 손과 출발하는 수레를 함께 둔다",
        "portraitBeat": "적던 손이 아버지라는 말 위에 멈춘다",
@@ -3753,6 +3931,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-45-2-a",
        "label": "형들에게 가까이 오라고 한다",
+       "resultLine": "한 형이 먼저 다가왔다. 나머지 형들도 조금씩 거리를 좁혔다.",
        "route": "reflection",
        "reaction": "한 형이 가까이 오자 뒤편 형들의 표정이 보인다",
        "portraitBeat": "형 하나가 거리를 좁히고 뒤의 형제도 조심히 따라온다",
@@ -3761,6 +3940,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-45-2-b",
        "label": "아버지께 누가 전할지 의논한다",
+       "resultLine": "아버지께 직접 소식을 전할 사람이 정해졌다.",
        "route": "reflection",
        "reaction": "고삐가 옆 사람의 손으로 넘어간다",
        "portraitBeat": "수레 앞에 모여 한 사람이 고삐를 받아 든다",
@@ -3808,6 +3988,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-46-1-a",
        "label": "멈춰 가족을 기다린다",
+       "resultLine": "뒤처진 수레가 따라왔다. 다시 함께 출발할 수 있었다.",
        "route": "reflection",
        "reaction": "뒤처진 수레가 옆자리를 채운다",
        "portraitBeat": "뒤처졌던 수레가 다가와 같은 자리에 멈춘다",
@@ -3816,6 +3997,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-46-1-b",
        "label": "무엇이 두려운지 털어놓는다",
+       "resultLine": "가족이 내 걱정을 들었다. 한 사람이 내 짐을 나눠 들었다.",
        "route": "reflection",
        "reaction": "옆에서 내 보따리를 받아 자기 짐 위에 놓는다",
        "portraitBeat": "옆 사람이 내 손에서 보따리를 들어 준다",
@@ -3834,6 +4016,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-46-2-a",
        "label": "가장 뒤에 선 사람의 말을 듣는다",
+       "resultLine": "맨 뒤에 서 있던 식구의 사정도 들을 수 있었다.",
        "route": "reflection",
        "reaction": "행렬을 거슬러 마지막 사람 곁에 멈춘다",
        "portraitBeat": "뒤쪽으로 걸어가자 작은 목소리가 선명해진다",
@@ -3842,6 +4025,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-46-2-b",
        "label": "갈 길을 함께 확인한다",
+       "resultLine": "서로 갈 길을 확인했다. 앞선 사람과 뒤따를 사람이 같은 길을 알게 됐다.",
        "route": "reflection",
        "reaction": "가족의 손끝을 따라 갈 길이 보인다",
        "portraitBeat": "길을 가리키던 손들이 한 방향으로 모인다",
@@ -3889,6 +4073,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-47-1-a",
        "label": "씨앗이 남았는지 확인한다",
+       "resultLine": "다음에 심을 씨앗을 따로 남겼다. 오늘 나눌 양은 줄었다.",
        "route": "reflection",
        "reaction": "씨앗 그릇을 식량 자루와 떨어뜨려 놓는다",
        "portraitBeat": "곡식 더미에서 파종할 몫을 덜어 별도 그릇에 담는다",
@@ -3897,6 +4082,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-47-1-b",
        "label": "배급을 기다리는 줄을 살핀다",
+       "resultLine": "모퉁이 뒤에도 곡식을 기다리는 사람들이 더 있었다.",
        "route": "reflection",
        "reaction": "모퉁이 너머 줄이 길게 이어지는 것을 본다",
        "portraitBeat": "문밖으로 나서자 줄의 끝이 모퉁이 너머로 이어진다",
@@ -3915,6 +4101,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-47-2-a",
        "label": "작황이 나쁜 마을을 찾아간다",
+       "resultLine": "수확이 적은 이유를 밭에서 직접 확인했다.",
        "route": "reflection",
        "reaction": "갈라진 밭 너머까지 마른 이삭이 이어진다",
        "portraitBeat": "발밑의 갈라진 흙에서 마른 이삭을 들어 본다",
@@ -3923,6 +4110,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-47-2-b",
        "label": "마을 사람들의 사정을 듣는다",
+       "resultLine": "그 집이 내고 나면 먹을 몫이 얼마나 되는지 들었다.",
        "route": "reflection",
        "reaction": "농부의 손에 든 이삭과 뒤편 밭을 함께 둔다",
        "portraitBeat": "한 농부가 빈 손바닥에 남은 이삭을 올려놓는다",
@@ -3970,6 +4158,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-48-1-a",
        "label": "두 아이와 함께 이유를 듣는다",
+       "resultLine": "므낫세도 할아버지에게서 직접 그 이유를 들었다.",
        "route": "reflection",
        "reaction": "두 아이가 동시에 할아버지를 올려다본다",
        "portraitBeat": "엇갈린 두 손 아래로 아이들이 고개를 들어 할아버지를 본다",
@@ -3978,6 +4167,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-48-1-b",
        "label": "내가 장자에게 기대한 것을 말한다",
+       "resultLine": "므낫세가 내가 자신에게 품었던 기대를 알게 됐다.",
        "route": "reflection",
        "reaction": "므낫세 쪽으로 시선만 움직인다",
        "portraitBeat": "내가 장남 쪽을 보자 아이의 시선이 돌아온다",
@@ -3996,6 +4186,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-48-2-a",
        "label": "아이의 말을 끝까지 듣는다",
+       "resultLine": "므낫세는 자기 마음을 형제 앞에서 끝까지 말할 수 있었다.",
        "route": "reflection",
        "reaction": "다른 아이도 시야에 남겨 함께 듣게 한다",
        "portraitBeat": "아이 눈높이에 머물며 마지막 말까지 기다린다",
@@ -4004,6 +4195,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-48-2-b",
        "label": "형제를 나란히 안아 준다",
+       "resultLine": "두 아이가 함께 품에 안겼다. 축복의 순서는 그대로였다.",
        "route": "reflection",
        "reaction": "양쪽에서 두 아이가 가까워지며 어깨에 손이 닿는다",
        "portraitBeat": "두 아이가 품에 들어오고 한쪽 어깨에 손이 닿는다",
@@ -4051,6 +4243,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-49-1-a",
        "label": "따로 불러 하지 못한 말을 한다",
+       "resultLine": "다른 형제들이 없는 자리에서 하지 못한 말을 전했다.",
        "route": "reflection",
        "reaction": "한 아들만 가까이 남고 다른 이들이 뒤로 간다",
        "portraitBeat": "나머지 발소리가 멀어진 뒤 한 아들이 침상 쪽으로 몸을 기울인다",
@@ -4059,6 +4252,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-49-1-b",
        "label": "서로에게 하고 싶은 말을 묻는다",
+       "resultLine": "아들들이 나를 보던 눈을 돌려 서로에게 말을 건넸다.",
        "route": "reflection",
        "reaction": "서로를 바라보는 두 사람 사이에서 시선을 멈춘다",
        "portraitBeat": "엇갈리던 시선이 맞닿고 한 사람이 입을 연다",
@@ -4077,6 +4271,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-49-2-a",
        "label": "가족 모두에게 부탁을 남긴다",
+       "resultLine": "모든 아들이 같은 자리에서 마지막 부탁을 들었다.",
        "route": "reflection",
        "reaction": "빈자리가 줄어들며 가족이 침상 가까이 모인다",
        "portraitBeat": "흩어져 있던 아들들이 침상 앞으로 가까이 온다",
@@ -4085,6 +4280,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-49-2-b",
        "label": "대답할 시간을 준다",
+       "resultLine": "기다리자 아들 한 사람이 먼저 대답했다.",
        "route": "reflection",
        "reaction": "거둔 손 너머에서 답하는 아들을 본다",
        "portraitBeat": "재촉하던 손짓을 거두자 방 안에서 작은 대답이 들린다",
@@ -4132,6 +4328,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-50-1-a",
        "label": "문까지 따라가 다시 부른다",
+       "resultLine": "형 한 명이 돌아섰다. 헤어지기 전에 다시 말할 수 있었다.",
        "route": "reflection",
        "reaction": "앞서 간 형들과 돌아본 형의 거리가 벌어진다",
        "portraitBeat": "문밖에서 발이 멈추고 맨 뒤의 형이 돌아선다",
@@ -4140,6 +4337,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-50-1-b",
        "label": "다음 식사에 함께하자고 한다",
+       "resultLine": "다음 식사 때 형들이 앉을 그릇이 놓였다. 다시 올 자리가 생겼다.",
        "route": "reflection",
        "reaction": "같은 식탁 구도에서 해가 지고 자리가 채워진다",
        "portraitBeat": "저녁빛으로 넘어가 식탁에 그릇이 하나씩 더 놓인다",
@@ -4158,6 +4356,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-50-2-a",
        "label": "형들이 기억하는 날을 끝까지 듣는다",
+       "resultLine": "한 형이 말하는 동안 다른 형들도 기다렸다. 서로 다르게 기억한 일을 들었다.",
        "route": "reflection",
        "reaction": "말하는 형과 말을 삼키는 형을 한눈에 둔다",
        "portraitBeat": "다른 형이 끼어들려다 멈추고 하던 이야기가 이어진다",
@@ -4166,6 +4365,7 @@ window.CLAY_IFALL = {
       {
        "id": "gen-50-2-b",
        "label": "아이들까지 돌볼 방법을 의논한다",
+       "resultLine": "아이들 몫을 함께 챙겼다. 형들은 다음에 가져갈 양도 알게 됐다.",
        "route": "reflection",
        "reaction": "양끝을 함께 든 자루 너머로 아이들이 다가온다",
        "portraitBeat": "아이들 몫까지 자루를 채우고 형제들이 함께 들어 올린다",

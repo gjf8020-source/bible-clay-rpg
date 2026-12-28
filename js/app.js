@@ -4636,6 +4636,7 @@ function openIfStage(o) {
   if (mood === 'warn') ifStageEndT = setTimeout(function () { if (ifStageState) { const s2 = $('#ifStage'); if (s2) s2.classList.add('ending'); } }, 2600);
 }
 function ifStageClose() {
+  document.getElementById("ifStage").style.removeProperty("background");
   const st = $('#ifStage'); if (!st) return;
   clearTimeout(ifStageEndT);
   closeIfMemory();
@@ -4717,12 +4718,8 @@ function ifPilotSaved(P) {
   if (!P) return false;
   return pjForIf(P.sceneId, P.branchId).some(function (e) { return (e.followupId || '') === (P.followupId || ''); });
 }
-/* 후속 반응 자막 — 세로(폰)는 portraitBeat, 가로(태블릿·PC)는 landscapeBeat. 회전해도 같은 단계·같은 반응을 이어 간다 */
 function ifPilotReaction(f) {
-  if (!f) return '';
-  const land = f.landscapeBeat || f.reaction || '';
-  const port = f.portraitBeat || f.reaction || '';
-  return (app.dataset.layout === 'portrait') ? (port || land) : (land || port);
+  return f.resultLine || f.portraitBeat || f.reaction || "";
 }
 function ifPilotRefreshSaved() {
   if (!ifPilot) return;
@@ -4760,10 +4757,11 @@ function renderIfPilotStep(step, followupId) {
     P.followupId = f.id;
     if (imagRow) imagRow.hidden = false;
     if (outLabel) outLabel.hidden = true;
+    if (q) q.textContent = br.label;
     if (body) { body.hidden = false; body.textContent = ((br.outcome && br.outcome.subtitle) || ''); }
     if (followEl) followEl.hidden = true;
     if (reactEl) reactEl.hidden = false;
-    if (reactKicker) reactKicker.textContent = (IFPILOT.reactionKicker || '이어진 장면') + ' · ' + (f.label || '');
+    if (reactKicker) reactKicker.textContent = '내 선택의 결과' + ' · ' + (f.label || '');
     if (reactText) reactText.textContent = ifPilotReaction(f);
     if (end) end.hidden = true;
     const saved = ifPilotSaved(P);
@@ -4784,19 +4782,30 @@ function renderIfPilotStep(step, followupId) {
     if (followEl) followEl.hidden = true;
     if (reactEl) reactEl.hidden = true;
     const note = (ifStageState && ifStageState.returnNote) || '';
-    if (end) { const line = note || scr.bridge || ''; end.hidden = !line; end.textContent = line; }
+    if (end) { const line = note; end.hidden = !line; end.textContent = line; }
     if (acts) {
-      const doneTxt = P.source === 'choice' ? '← 갈림길로 돌아가기' : '성경 이야기로 돌아가기 →';
+      const doneTxt = P.source === 'choice' ? '← 갈림길로 돌아가기' : 'IF 저장소로 돌아가기';
       acts.innerHTML =
         '<button class="clay-btn clay-gold" type="button" data-ifp="finish">' + doneTxt + '</button>' +
-        '<button class="ifs-back-link" type="button" data-ifp="other">← 다른 길 보기</button>';
+        '<button class="ifs-back-link" type="button" data-ifp="review">내 선택의 결과 다시 보기</button>';
     }
     return;
   }
 }
+const IF_BACKDROPS = [
+  [1, 'eden_eye_level'], [2, 'eden_animals_meadow'], [3, 'eden_tree_clearing'],
+  [4, 'cain_abel'], [5, 'bridge_camp_hearth'], [9, 'ark'], [10, 'bridge_camp_hearth'],
+  [11, 'babel'], [18, 'abraham'], [19, 'sodom'], [21, 'abraham'], [22, 'moriah'],
+  [27, 'abraham'], [28, 'jacob_ladder'], [31, 'bridge_camp_hearth'], [32, 'jabbok'],
+  [38, 'abraham'], [45, 'joseph'], [50, 'goshen']
+];
 function openIfPilotStage(sceneId, branchId, opts) {
   const sc = ifPilotScene(sceneId), br = ifPilotBranch(sceneId, branchId); if (!sc || !br) return;
   const o = opts || {};
+  const art = IF_BACKDROPS.find(([last]) => sc.chapter <= last);
+  if (art && o.source === 'store') {
+    $('#ifStage').style.background = 'center / cover no-repeat url("bg/' + art[1] + '.webp")';
+  }
   openIfStage({ id: br.id, q: '만약, ' + (sc.question || ''), text: ((br.outcome && br.outcome.subtitle) || ''), mood: ifPilotMood(br), source: o.source || 'store', chapter: o.chapter || sc.chapter || 0, endLabel: '', returnNote: '', pilot: { sceneId: sceneId, branchId: branchId, fromIfId: br.id } });
 }
 function openPjFromIfPilot() {
@@ -4817,6 +4826,7 @@ function openPjFromIfPilot() {
 }
 function onIfPilotAction(act, data) {
   const P = ifPilot, o = ifStageState; if (!P || !o) return;
+  if (act === 'review') { renderIfPilotStep('reaction', P.followupId); return; }
   if (act === 'follow') { renderIfPilotStep('reaction', data && data.id); sfx('pluck'); return; }
   if (act === 'other') {
     if (P.source === 'choice') {
@@ -4831,7 +4841,7 @@ function onIfPilotAction(act, data) {
   if (act === 'finish') {
     if (P.source === 'choice') {
       const ch = curChapter(); const ifId = P.fromIfId || P.branchId;
-      if (ifId && !G.journal.some(function (j) { return j.kind === 'if' && j.ifId === ifId; })) { G.journal.push({ kind: 'if', ch: ch ? ch.id : '', scene: G.scene, title: '만약의 장면', choice: o.q || '', result: o.text || '', verse: '' }); saveAll(); updateBadges(); }
+      if (ifId && !G.journal.some(function (j) { return j.kind === 'if' && j.ifId === ifId; })) { G.journal.push({ kind: 'if', ch: ch ? ch.id : '', scene: G.scene, title: '만약의 장면', choice: o.q || '', result: ifPilotBranch(P.sceneId, P.branchId).outcome.subtitle + ' ' + (ifPilotBranch(P.sceneId, P.branchId).followups.find(f => f.id === P.followupId)?.resultLine || ''), verse: '' }); saveAll(); updateBadges(); }
       ifStageClose();
       if (G.phase === 'scene') { G.cardOpen = true; _cardKey = ''; renderAll(); applySceneFocus(); scheduleDockLayout(); }
       return;

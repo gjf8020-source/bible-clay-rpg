@@ -1902,3 +1902,5 @@ img{-webkit-user-drag:none}
   #bridgeSeq .br-hint{display:none}
 }
 #app[data-reduce="1"] #bridgeSeq #bridgeImg,#app[data-reduce="1"] #bridgeSeq .br-card{animation:none!important}
+
+#app[data-ifstage="1"] #titleScreen { display: none; }
