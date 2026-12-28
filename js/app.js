@@ -148,9 +148,9 @@ function readLS(k, fb) { try { const v = localStorage.getItem(k); return v == nu
 function writeLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
 const G = {
-  hasSave: false, resumePhase: 'scene', trait: null, hp: 0, food: 0, faith: 0,
+  hasSave: false, resumePhase: 'scene', trait: null, hp: 0, food: 0,
   ch: 0, scene: 0, phase: 'title', pending: null, pendingDelta: null, snap: null,
-  tags: { kind: 0, bold: 0, faith: 0, wise: 0 }, picks: 0, flags: {}, ifs: [], helped: [], basket: {}, harv: {},
+  tags: { kind: 0, bold: 0, heart: 0, wise: 0 }, picks: 0, flags: {}, ifs: [], helped: [], basket: {}, harv: {}, mind: '',
   items: [], used: [], journal: [], found: {}, npcs: [], proBeat: 0, pickBack: null, completed: false,
   memories: [], afterglow: null,
   exploreCh: 0, exploreBack: 'title', tab: 'story', collapsed: false, cardOpen: true,
@@ -168,7 +168,7 @@ function saveAll() {
   if (!G.hasSave) return;
   if (['intro', 'scene', 'result', 'crisis', 'checkpoint'].includes(G.phase)) G.resumePhase = G.phase;
   writeLS(LSK.save, {
-    ver: SAVE_VER, trait: G.trait, hp: G.hp, food: G.food, faith: G.faith, ch: G.ch, scene: G.scene,
+    ver: SAVE_VER, trait: G.trait, hp: G.hp, food: G.food, ch: G.ch, scene: G.scene, mind: G.mind || '',
     resumePhase: G.resumePhase, pending: G.pending, pendingDelta: G.pendingDelta, snap: G.snap,
     tags: G.tags, picks: G.picks, flags: G.flags, ifs: G.ifs, helped: G.helped, basket: G.basket, harv: G.harv,
     items: G.items, used: G.used, journal: G.journal.slice(-240), found: G.found, completed: !!G.completed,
@@ -178,11 +178,13 @@ function saveAll() {
 function loadSave() {
   const d = readLS(LSK.save, null);
   if (!d || d.ver !== SAVE_VER || !d.trait || !TRAITS[d.trait]) return;
-  G.hasSave = true; G.trait = d.trait; G.hp = d.hp; G.food = d.food; G.faith = d.faith;
+  G.hasSave = true; G.trait = d.trait; G.hp = d.hp; G.food = d.food;
+  G.mind = typeof d.mind === 'string' ? d.mind : '';
+  /* 구버전 저장 마이그레이션: 예전 저장의 faith(믿음 수치)·tags.faith 는 조용히 무시하고 진행·기록·기록장은 그대로 보존한다 */
   G.ch = clamp(d.ch | 0, 0, CHAPTERS.length - 1); G.scene = clamp(d.scene | 0, 0, CHAPTERS[G.ch].scenes.length - 1);
   G.resumePhase = ['intro', 'scene', 'result', 'crisis', 'checkpoint'].includes(d.resumePhase) ? d.resumePhase : 'scene';
   G.pending = d.pending || null; G.pendingDelta = d.pendingDelta || null; G.snap = d.snap || null;
-  G.tags = Object.assign({ kind: 0, bold: 0, faith: 0, wise: 0 }, d.tags || {});
+  G.tags = Object.assign({ kind: 0, bold: 0, heart: 0, wise: 0 }, d.tags || {});
   G.picks = d.picks | 0; G.flags = d.flags || {}; G.ifs = d.ifs || []; G.helped = d.helped || []; G.basket = d.basket || {}; G.harv = d.harv || {};
   G.items = d.items || []; G.used = d.used || []; G.journal = d.journal || []; G.found = d.found || {}; G.npcs = d.npcs || []; G.completed = !!d.completed;
   G.memories = Array.isArray(d.memories) ? d.memories : readLS(LSK.memories, []) || [];
@@ -199,7 +201,7 @@ const actorEl = $('#actor'), actorFig = $('#actorFig'), actorBubble = $('#actorB
    나무 뒤에 있을 때 말풍선 때문에 인물이 나무 위로 튀어나오는 일이 없다 */
 if (actorBubble && actorBubble.parentNode !== world) { world.appendChild(actorBubble); actorBubble.classList.add('float-bubble'); }
 const hudChapNum = $('#hudChapNum'), hudChapName = $('#hudChapName'), hudStep = $('#hudStep');
-const bHp = $('#bHp'), bFood = $('#bFood'), bFaith = $('#bFaith'), tHp = $('#tHp'), tFood = $('#tFood'), tFaith = $('#tFaith');
+const tHp = $('#tHp'), tFood = $('#tFood'), hudNarr = $('#hudNarr');
 const btnSound = $('#btnSound'), btnJournal = $('#btnJournal'), btnBag = $('#btnBag'), btnIf = $('#btnIf'), btnMenu = $('#btnMenu'), btnExpand = $('#btnExpand'), btnCollapse = $('#btnCollapse');
 const btnQuest = $('#btnQuest'), questCount = $('#questCount'), questCard = $('#questCard'), btnAuto = $('#btnAuto');
 const spotPill = $('#spotPill'), spotPillText = $('#spotPillText'), btnNextSpot = $('#btnNextSpot');
@@ -834,9 +836,9 @@ function stageMoodState() {
     const c = G.pending && getChoice(G.pending);
     if (c) {
       const fx = c.fx || {}, tag = c.tag || '';
-      const neg = ((fx.hp || 0) < 0 || (fx.faith || 0) < 0 || (fx.food || 0) < 0);
+      const neg = ((fx.hp || 0) < 0 || (fx.food || 0) < 0);
       if (neg) return 'tension';
-      if (tag === 'faith' || tag === 'kind' || (fx.faith || 0) > 0 || (fx.hp || 0) > 0 || (fx.food || 0) > 0) return 'grace';
+      if (tag === 'heart' || tag === 'kind' || (fx.hp || 0) > 0 || (fx.food || 0) > 0) return 'grace';
     }
     return 'default';
   }
@@ -984,7 +986,7 @@ function stageCamBeat(cb) {
   const z = Math.max(1, Math.min(1.2, cb.zoom || 1)); const lo = 50 / z, hi = 100 - lo;
   return { x: clamp(cb.x, lo, hi), y: clamp(cb.y, lo, hi), zoom: z, ms: cb.ms || 800 };
 }
-function stageBeatKey(tag) { return (tag === 'if' || tag === 'faith' || tag === 'bold' || tag === 'wise') ? tag : ''; }
+function stageBeatKey(tag) { return (tag === 'if' || tag === 'heart' || tag === 'bold' || tag === 'wise') ? tag : ''; }
 function stageDirBeatFor(tag) {
   const st = stageDirNow(); const key = stageBeatKey(tag); if (!st || !key) return null;
   return { key: key, cam: (st.camera_beats && st.camera_beats[key]) || null, actor: (st.actor_beats && st.actor_beats[key]) || null };
@@ -1045,8 +1047,8 @@ function startChapterOutro(nextFn) {
   clearStageFocus();
   const k = $('#chVerseKicker'), t = $('#chVerseText'), r = $('#chVerseRef');
   if (k) k.textContent = (ch.num || '') + ' · ' + (ch.name || '') + ' — 장 마무리';
-  if (t) t.textContent = '“' + (v.text || '') + '”';
-  if (r) r.textContent = v.ref || '';
+  if (t) t.textContent = v.text || '';
+  if (r) r.textContent = v.ref ? ('성경 이야기 · ' + v.ref) : '성경 이야기';
   app.dataset.chverse = '1';
   if (voice.el) voiceStop('chapter-outro');
   if (objBannerEl) { objBannerEl.hidden = true; objBannerEl.classList.remove('on'); }
@@ -1141,7 +1143,7 @@ function showAfterglow(rec) {
 function endingStats() {
   const gotIfs = IF_ORDER.filter(function (id) { return G.ifs.includes(id); });
   const bookChs = CHAPTERS.filter(function (c) { return c._book === (curChapter()._book); });
-  return { chapters: bookChs.length, scenes: TOTAL_SCENES, picks: G.picks, ifs: gotIfs.length, ifTotal: IF_ORDER.length, ifStore: IFSTORE_TOTAL, helped: helpedNames().length, faith: G.faith };
+  return { chapters: bookChs.length, scenes: TOTAL_SCENES, picks: G.picks, ifs: gotIfs.length, ifTotal: IF_ORDER.length, ifStore: IFSTORE_TOTAL, helped: helpedNames().length };
 }
 function endingMemoriesHTML() {
   const ms = (G.memories || []);
@@ -1203,9 +1205,9 @@ function getChoice(id) {
   if (!sc) return null; return sc.choices[+m[2]] || null;
 }
 function applyFx(fx) {
-  const d = { hp: 0, food: 0, faith: 0 };
+  const d = { hp: 0, food: 0 };
   if (!fx) return d;
-  for (const k of ['hp', 'food', 'faith']) {
+  for (const k of ['hp', 'food']) {
     if (fx[k]) { const n = clamp(G[k] + fx[k], 0, 100); d[k] = n - G[k]; G[k] = n; }
   }
   return d;
@@ -1213,7 +1215,7 @@ function applyFx(fx) {
 function tagLabel(c) {
   if (!c) return '선택';
   if (c.req && c.req.trait && TRAITS[c.req.trait]) return TRAITS[c.req.trait].short + '의 선택';
-  return { faith: '믿음', kind: '나눔', wise: '지혜', bold: '용기', if: '만약' }[c.tag] || '선택';
+  return { heart: '마음', kind: '나눔', wise: '지혜', bold: '용기', if: '만약' }[c.tag] || '선택';
 }
 
 /* ============================================================
@@ -1239,7 +1241,7 @@ function actorPlaceHome() {
   const walks = curView().walks || []; if (!walks.length) return;
   let best = walks[0]; for (const w of walks) if (w.length > best.length) best = w;
   const p = best[Math.floor(best.length / 2)];
-  actor.x = p[0]; actor.y = p[1]; actor.face = 1; actor.moving = null; actor.pendingAfter = null; actor.walkAcc = 0; actor.keyMoveUntil = 0; actor.spd = 0; actor._lookFace = 0; actor._turning = 0; actor._turnAcc = 0; clearTimeout(actor._turnT); actorEl.classList.remove('look', 'turn', 'turn-l', 'turn-r');
+  actor.x = p[0]; actor.y = p[1]; actor.face = 1; actor.moving = null; actor.pendingAfter = null; actor.walkAcc = 0; actor.keyMoveUntil = 0; actor.spd = 0; actor._lookFace = 0; actor._turning = 0; actor._turnAcc = 0; actor._still = true; clearTimeout(actor._turnT); actorEl.classList.remove('look', 'turn', 'turn-l', 'turn-r');
   setAnim('idle'); applyActorPos();
 }
 function syncActor() {
@@ -1274,6 +1276,7 @@ function playActorAction(kind, bubble, ms) {
 function actorWalkTo(tx, ty, opts) {
   opts = opts || {};
   if (!actorVisible()) { if (opts.after) opts.after(); return 0; }
+  actor._still = false;                     /* 자리를 떠난 뒤부터 스치듯 발견·채집 */
   const id = curView().id;
   const path = walkPath(id, { x: actor.x, y: actor.y }, { x: tx, y: ty });
   if (!path || !path.length) return 0;      /* not reachable on the connected trail graph → stay put (never cut across the scenery) */
@@ -1458,8 +1461,8 @@ function renderPins() {
 /* harvest spots stay invisible on the stage (clean diorama) — walking near one auto-collects it (tickSpots) */
 function renderHarv() { harvEl.innerHTML = ''; }
 function deltaText(d) {
-  const names = { hp: '생명', food: '식량', faith: '믿음' }; const out = [];
-  for (const k of ['hp', 'food', 'faith']) if (d && d[k]) out.push(names[k] + ' ' + (d[k] > 0 ? '+' : '−') + Math.abs(d[k]));
+  const names = { hp: '체력', food: '식량' }; const out = [];
+  for (const k of ['hp', 'food']) if (d && d[k]) out.push(names[k] + ' ' + (d[k] > 0 ? '+' : '−') + Math.abs(d[k]));
   return out.join(' · ');
 }
 function sparkleAt(x, y) {
@@ -1496,7 +1499,7 @@ function openPinCard(i) {
   pinCard.innerHTML = '<button class="fc-x" type="button" data-act="pin-close" aria-label="닫기">×</button>' +
     '<div class="fc-kicker">발견 지점 ' + (i + 1) + '/' + view.hotspots.length + '</div>' +
     '<h3>' + esc(hs.title) + '</h3><p>' + esc(hs.note) + '</p>' +
-    (hs.verse ? '<blockquote>' + esc(hs.verse) + '</blockquote>' : '') +
+    (hs.verse ? verseBlock(hs.verse) : '') +
     '<button class="btn-primary" type="button" data-act="pin-claim"' + (got ? ' disabled' : '') + '>' + (got ? '✓ 발견한 지점' : '✦ 선물 받기') + '</button>';
   pinCard.hidden = false; positionPinCard(hs); syncScrim();
 }
@@ -1570,7 +1573,7 @@ function spotWalkPoint(view, i, h) {
 let spotAcc = 0;
 function tickSpots(dt) {
   spotAcc += dt; if (spotAcc < 0.08) return; spotAcc = 0;
-  if (!G.hasSave || !actorVisible() || !pinsAllowed()) return;
+  if (!G.hasSave || !actorVisible() || !pinsAllowed() || actor._still) return;   /* 장이 막 시작된 서 있는 자리에서는 발견·채집을 하지 않는다 (한 걸음 움직인 뒤부터) */
   const view = curView(); const hs = view.harvest || [];
   for (let i = 0; i < hs.length; i++) {
     if (G.harv[view.id + ':' + i]) continue;
@@ -1652,7 +1655,7 @@ function questItems() {
     const hh = st.def.help; if (!hh) return;
     const done = G.helped.includes(view.id + ':' + st.def.id);
     const short = String(st.def.name || '').split(' · ').pop();
-    out.push({ kind: 'help', i: i, done: done, icon: '🤝', title: short + '에게 ' + (MAT_NAMES[hh.mat] || '재료') + ' 나누기', sub: '믿음 +' + (hh.faith || 8) });
+    out.push({ kind: 'help', i: i, done: done, icon: '🤝', title: short + '에게 ' + (MAT_NAMES[hh.mat] || '재료') + ' 나누기', sub: '필요한 재료를 나눠요' });
   });
   const hs = view.hotspots || []; const hf = hs.filter((_, i) => G.found[view.id + ':' + i]).length;
   if (hs.length) out.push({ kind: 'pins', done: hf >= hs.length, icon: '✦', title: '숨은 지점 찾기', sub: hf + '/' + hs.length });
@@ -1758,7 +1761,7 @@ function renderNpcCard(st, replyIdx) {
   if (st.def.help) {
     const hh = st.def.help, matName = MAT_NAMES[hh.mat] || '재료';
     h += done ? '<p class="verse" style="margin:8px 0 0">🤝 ' + esc(npcFill(hh.thanks || '고마워요!')) + '</p>'
-      : '<button class="btn-primary" type="button" data-act="npc-help" style="margin-top:8px">🤝 도와주기 · ' + esc(matName) + ' 나누기 (믿음 +' + (hh.faith || 8) + ')</button>';
+      : '<button class="btn-primary" type="button" data-act="npc-help" style="margin-top:8px">🤝 도와주기 · ' + esc(matName) + ' 나누기</button>';
   }
   npcCard.innerHTML = h;
 }
@@ -1786,14 +1789,14 @@ function finishHelp(i, key) {
   }
   G.basket[help.mat]--; if (!G.basket[help.mat]) delete G.basket[help.mat];
   G.helped.push(key);
-  const d = applyFx({ faith: help.faith || 8 });
+  const d = applyFx({ hp: 4 });
   npcSay(st, help.thanks, 5000); sfx('harp');
   if (actorVisible()) playActorAction('share', '나눔이 통했어요!');
   G.journal.push({ kind: 'help', ch: curView().id, title: st.def.name, choice: '🤝 도와주기', result: help.thanks, verse: '' });
   saveAll(); renderHUD(); showFloats(d); updateHelpBadges(); updateBadges();
   if (npcOpenIdx === i) renderNpcCard(st);
   if (G.tab === 'bag' || G.tab === 'journal') renderPanel();
-  toast('🤝 ' + st.def.name.split(' · ').pop() + ' 도움 · 믿음 +' + (d.faith || 0) + ' · 내가 도운 사람들 ' + G.helped.length + '명');
+  toast('🤝 ' + st.def.name.split(' · ').pop() + ' 도움' + (d.hp ? ' · 체력 +' + d.hp : '') + ' · 내가 도운 사람들 ' + G.helped.length + '명');
 }
 
 /* ============================================================
@@ -2679,9 +2682,9 @@ function sceneToneFor(mood) {
 }
 function reactToneFor(c, mood) {
   const fx = (c && c.fx) || {}, tag = (c && c.tag) || '';
-  const neg = ((fx.hp || 0) < 0 || (fx.faith || 0) < 0 || (fx.food || 0) < 0);
-  if (neg) return tag === 'faith' ? 'cool' : 'deep';
-  if (tag === 'faith') return 'gold';
+  const neg = ((fx.hp || 0) < 0 || (fx.food || 0) < 0);
+  if (neg) return tag === 'heart' ? 'cool' : 'deep';
+  if (tag === 'heart') return 'gold';
   if (tag === 'kind') return 'amber';
   if (tag === 'wise') return 'green';
   if (tag === 'bold') return 'rose';
@@ -2692,8 +2695,8 @@ function reactMoodFor(c) {
   if (c.mood) return c.mood;
   const fx = c.fx || {}, tag = c.tag || '';
   if ((fx.hp || 0) <= -8) return 'storm';
-  if ((fx.hp || 0) < 0 || (fx.faith || 0) <= -6 || (fx.food || 0) <= -6) return 'tension';
-  if (tag === 'faith') return 'dawn';
+  if ((fx.hp || 0) < 0 || (fx.food || 0) <= -6) return 'tension';
+  if (tag === 'heart') return 'dawn';
   if (tag === 'kind') return 'warm';
   if (tag === 'wise') return 'calm';
   if (tag === 'bold') return 'awe';
@@ -2802,7 +2805,7 @@ function reactForChoice(c, ci) {
   const table = CHOICE_REACT[key];
   const f = focusForScene(G.ch, G.scene);
   const fx = (c && c.fx) || {};
-  const neg = ((fx.hp || 0) < 0 || (fx.faith || 0) < 0 || (fx.food || 0) < 0);
+  const neg = ((fx.hp || 0) < 0 || (fx.food || 0) < 0);
   const mood = reactMoodFor(c);
   let r = (table && table[ci]) ? Object.assign({}, table[ci]) : null;
   if (!r) {
@@ -2817,9 +2820,9 @@ function reactForChoice(c, ci) {
         if (db.actor.step_pct && (db.actor.step_pct.dx || db.actor.step_pct.dy)) r.dirStep = db.actor.step_pct;
       }
     } else {
-      const dx = ({ faith: 0, kind: actor.face > 0 ? 6 : -6, wise: -6, bold: 7 })[tag];
-      const dy = ({ faith: -8, kind: -2, wise: 2, bold: -4 })[tag];
-      const zm = ({ faith: 1.10, kind: 1.06, wise: 1.08, bold: 1.12 })[tag] || 1.07;
+      const dx = ({ heart: 0, kind: actor.face > 0 ? 6 : -6, wise: -6, bold: 7 })[tag];
+      const dy = ({ heart: -8, kind: -2, wise: 2, bold: -4 })[tag];
+      const zm = ({ heart: 1.10, kind: 1.06, wise: 1.08, bold: 1.12 })[tag] || 1.07;
       r = { cam: [clamp(f[0] + (dx == null ? 3 : dx), 8, 92), clamp(f[1] + (dy == null ? -3 : dy), 10, 88), Math.max(f[2] || 1.06, zm)] };
     }
   }
@@ -2828,7 +2831,7 @@ function reactForChoice(c, ci) {
   if (r.dirFace != null) r.face = r.dirFace;
   if (r.face == null) r.face = (r.cam[0] < actor.x - 1) ? -1 : (r.cam[0] > actor.x + 1 ? 1 : actor.face);
   if (!r.anim) {
-    const fallback = neg ? 'step' : ({ faith:'pray', kind:'share', bold:'cheer' })[tag] || 'hop';
+    const fallback = neg ? 'step' : ({ heart:'pray', kind:'share', bold:'cheer' })[tag] || 'hop';
     r.anim = cueAnimFor(c && c.text, r.dirBubble ? cueAnimFor(r.dirBubble, fallback) : fallback);
   }
   if (r.dirStep) r.step = !neg;
@@ -2862,7 +2865,7 @@ function applyChoiceReaction(c, ci) {
   setStageFocus(r.cam[0], r.cam[1], r.cam[2], r.ms || 4600, 'choice');
   if (r.dirBeat) stageRecordBeat('choice', { key: r.dirBeat, x: r.cam[0], y: r.cam[1], zoom: r.cam[2], face: r.face, step: r.dirStep || null, bubble: r.dirBubble || '', anim: r.anim });
   const hard = (fx.hp || 0) <= -8;
-  const negChoice = hard || (fx.hp || 0) < 0 || (fx.faith || 0) < 0 || (fx.food || 0) < 0;
+  const negChoice = hard || (fx.hp || 0) < 0 || (fx.food || 0) < 0;
   let moved = 0, walked = 0;
   if (actorVisible()) {
     const bubble = r.dirBubble || (negChoice ? actorLine('hard') : actorLine('choice'));
@@ -2932,10 +2935,10 @@ function newRunFlow() {
 }
 function startNewRun(trait, opts) {
   if (!TRAITS[trait]) return;
-  const t = TRAITS[trait], st = t.stats || { hp: 60, food: 60, faith: 60 };
-  G.trait = trait; G.hp = st.hp; G.food = st.food; G.faith = st.faith;
+  const t = TRAITS[trait], st = t.stats || { hp: 60, food: 60 };
+  G.trait = trait; G.hp = st.hp; G.food = st.food; G.mind = '';
   G.items = []; G.used = []; G.journal = []; G.flags = {}; G.ifs = []; G.helped = []; G.basket = {}; G.harv = {};
-  G.found = {}; G.npcs = []; G.tags = { kind: 0, bold: 0, faith: 0, wise: 0 }; G.picks = 0;
+  G.found = {}; G.npcs = []; G.tags = { kind: 0, bold: 0, heart: 0, wise: 0 }; G.picks = 0;
   G.ch = 0; G.scene = 0; G.pending = null; G.pendingDelta = null; G.completed = false; G.hasSave = true; G.snap = null;
   G.memories = []; G.afterglow = null; Object.keys(_seenCue).forEach(function (k) { if (k.indexOf('kd:') === 0) delete _seenCue[k]; });
   Object.keys(_seenDivine).forEach(function (k) { delete _seenDivine[k]; });   /* 새 여정: 하나님의 말씀 자막을 다시 보여 준다 */
@@ -2959,9 +2962,19 @@ function pickTrait(k) {
   }
   startNewRun(k);
 }
+/* 세대교체 — 새 장의 주인공으로 넘어가면 몸(체력)과 양식은 그 사람의 시작 상태로 새로 시작한다 (이전 인물의 피로·배고픔은 승계하지 않는다) */
+function baselineStatsFor(trait) {
+  const t = TRAITS[trait] || {}, st = t.stats || {};
+  return { hp: clamp(st.hp == null ? 70 : st.hp, 1, 100), food: clamp(st.food == null ? 60 : st.food, 1, 100) };
+}
 function enterChapter(ch) {
-  G.ch = clamp(ch | 0, 0, CHAPTERS.length - 1); G.scene = 0; G.pending = null; G.pendingDelta = null; G.phase = 'intro'; G.tab = 'story';
-  G.snap = { hp: G.hp, food: G.food, faith: G.faith, items: G.items.slice(), used: G.used.slice(), journalLen: G.journal.length, tags: Object.assign({}, G.tags), picks: G.picks, flags: Object.assign({}, G.flags) };
+  const prevCh = G.ch | 0, nextCh = clamp(ch | 0, 0, CHAPTERS.length - 1);
+  G.ch = nextCh; G.scene = 0; G.pending = null; G.pendingDelta = null; G.phase = 'intro'; G.tab = 'story';
+  if (nextCh > 0 && nextCh !== prevCh && G.trait && TRAITS[G.trait]) {
+    const b = baselineStatsFor(G.trait);
+    G.hp = b.hp; G.food = b.food; G.mind = '';
+  }
+  G.snap = { hp: G.hp, food: G.food, items: G.items.slice(), used: G.used.slice(), journalLen: G.journal.length, tags: Object.assign({}, G.tags), picks: G.picks, flags: Object.assign({}, G.flags) };
   closePinCard(); closeNpcCard(); hideDivine(); saveAll(); renderAll();
 }
 function beginChapter() { if (G.phase !== 'intro') return; G.phase = 'scene'; sfx('pluck'); saveAll(); renderAll(); sceneCues(); }
@@ -2993,8 +3006,8 @@ const EDEN_CHOICE_ACTIONS = {
   '0-4-2': { kind:'cut', steps:[ { zoom:'woman', text:'한 소절이 끝나자 새들이 한꺼번에 화답합니다. 여자도 작은 목소리로 따라 부릅니다.', ms:1600 } ] },
   /* 0-5-0 실제 성경의 길 — 열매를 따서 한 입 베어 물고(창 3:6) → 함께 있는 남편에게 건넨다(창 3:6) */
   '0-5-0': { kind:'cut', steps:[
-    { art:'pick_bite', text:'여자는 가지에서 열매를 따서, 천천히 한 입 베어 뭅니다.', ref:'창세기 3:6 · 그 열매를 따먹고', ms:1800 },
-    { art:'hand_fruit', text:'“자기와 함께 있는 남편에게도 주매 그도 먹은지라.”', ref:'창세기 3:6', ms:2000 }
+    { art:'pick_bite', text:'여자는 가지에서 열매를 따서, 천천히 한 입 베어 뭅니다.', ref:'성경 이야기 · 창세기 3:6', ms:1800 },
+    { art:'hand_fruit', text:'여자는 남편에게도 열매를 건넵니다. 남편도 그것을 먹습니다.', ref:'성경 이야기 · 창세기 3:6', ms:2000 }
   ] },
   /* 0-6 무화과잎 옷과 저녁 바람 */
   '0-6-0': { kind:'cut', steps:[ { zoom:'thicket', text:'커다란 잎을 이어 붙이자 그럴듯한 치마가 됩니다. 그러나 바람이 불자 잎이 파스락 떨립니다.', ms:1650 } ] },
@@ -3102,6 +3115,7 @@ function choose(id) {
   if (c.tag && G.tags[c.tag] != null) G.tags[c.tag]++;
   if (c.flag && FLAGS[c.flag]) G.flags[c.flag] = (G.flags[c.flag] || 0) + 1;
   G.picks++; G.pending = id; G.pendingDelta = { fx: actual, item: gotItem };
+  G.mind = mindForChoice(c) || G.mind || '';
   G.journal.push({ kind: 'choice', ch: ch.id, scene: G.scene, title: sc.title, choice: c.text, result: c.result, verse: c.verse || '' });
   G.phase = 'result'; saveAll(); closePinCard(); closeNpcCard();
   const showResult = function () {
@@ -3118,7 +3132,7 @@ function advance() {
   if (G.phase !== 'result' || edenChoiceAction) return;
   if (performance.now() < advanceLock) return; advanceLock = performance.now() + 620;
   if (G.tab !== 'story') { G.tab = 'story'; }
-  if (G.hp <= 0 || G.food <= 0 || G.faith <= 0) { G.phase = 'crisis'; saveAll(); renderAll(); return; }
+  if (G.hp <= 0 || G.food <= 0) { G.phase = 'crisis'; saveAll(); renderAll(); return; }
   const ch = curChapter();
   if (G.scene < ch.scenes.length - 1) {
     warmTransition(() => { G.scene++; G.pending = null; G.pendingDelta = null; G.phase = 'scene'; G.tab = 'story'; closeNpcCard(); saveAll(); renderAll(); sceneCues(); });
@@ -3145,10 +3159,10 @@ function finishGenesis() { finishBook(); }
 function retryChapter() {
   const s = G.snap;
   if (s) {
-    G.hp = Math.max(s.hp, 25); G.food = Math.max(s.food, 25); G.faith = Math.max(s.faith, 25);
+    G.hp = Math.max(s.hp, 25); G.food = Math.max(s.food, 25);
     G.items = (s.items || []).slice(); G.used = (s.used || []).slice(); G.journal = G.journal.slice(0, s.journalLen ?? G.journal.length);
-    G.tags = Object.assign({ kind: 0, bold: 0, faith: 0, wise: 0 }, s.tags || {}); G.picks = s.picks | 0; G.flags = Object.assign({}, s.flags || {});
-  } else { G.hp = Math.max(G.hp, 40); G.food = Math.max(G.food, 40); G.faith = Math.max(G.faith, 40); }
+    G.tags = Object.assign({ kind: 0, bold: 0, heart: 0, wise: 0 }, s.tags || {}); G.picks = s.picks | 0; G.flags = Object.assign({}, s.flags || {});
+  } else { G.hp = Math.max(G.hp, 40); G.food = Math.max(G.food, 40); }
   G.scene = 0; G.pending = null; G.pendingDelta = null; G.phase = 'scene'; G.tab = 'story';
   saveAll(); renderAll(); sceneCues(); toast('이 장의 처음으로 돌아왔습니다');
 }
@@ -3206,9 +3220,9 @@ function exitExplore() {
 }
 function wipeSave() {
   try { localStorage.removeItem(LSK.save); } catch (e) {}
-  G.hasSave = false; G.trait = null; G.hp = G.food = G.faith = 0; G.ch = 0; G.scene = 0; G.pending = null; G.pendingDelta = null; G.snap = null;
+  G.hasSave = false; G.trait = null; G.hp = G.food = 0; G.mind = ''; G.ch = 0; G.scene = 0; G.pending = null; G.pendingDelta = null; G.snap = null;
   G.flags = {}; G.ifs = []; G.helped = []; G.basket = {}; G.harv = {}; G.items = []; G.used = []; G.journal = []; G.found = {}; G.npcs = [];
-  G.picks = 0; G.completed = false; G.tags = { kind: 0, bold: 0, faith: 0, wise: 0 }; G.resumePhase = 'scene'; G.phase = 'title'; G.tab = 'story';
+  G.picks = 0; G.completed = false; G.tags = { kind: 0, bold: 0, heart: 0, wise: 0 }; G.resumePhase = 'scene'; G.phase = 'title'; G.tab = 'story';
   G.memories = []; G.afterglow = null; try { localStorage.removeItem(LSK.memories); } catch (e) {}
   narrViewKey = '';
   if (voice.el) voiceStop('wipe');
@@ -3288,7 +3302,7 @@ function pickHTML() {
     h += '<button class="trait-card' + (edit && G.trait === k ? ' on' : '') + '" type="button" data-act="pick-trait" data-trait="' + k + '"><img src="chars/char_' + k + '.webp" alt="">' +
       '<span class="tc-body"><span class="tc-name">' + esc(t.name) + '<span class="tc-tag">' + esc(t.tag || '') + '</span></span>' +
       '<span class="tc-desc">' + esc(t.desc || '') + '</span>' +
-      '<span class="tc-stats"><span>생명 <b>' + t.stats.hp + '</b></span><span>식량 <b>' + t.stats.food + '</b></span><span>믿음 <b>' + t.stats.faith + '</b></span></span></span></button>';
+      '<span class="tc-stats"><span>체력 <b>' + esc(hpTier(t.stats.hp).word) + '</b></span><span>남은 식량 <b>' + esc(foodTier(t.stats.food).word) + '</b></span></span></span></button>';
   });
   h += '</div><div style="height:10px"></div><button class="btn-ghost" type="button" data-act="' + (edit ? 'pick-back' : 'to-title') + '" id="btnPickBack">← 돌아가기</button>';
   return h;
@@ -3305,10 +3319,12 @@ function prologueHTML() {
 }
 function introHTML() {
   const ch = curChapter();
+  const handoff = (G.ch | 0) > 0;
   return '<div class="pill-row"><span class="mini-pill">' + esc(ch.num) + '</span><span class="mini-pill"><b>' + esc(ch.sub || '') + '</b></span><span class="mini-pill">' + esc(ch.role || '') + '</span></div>' +
     '<div class="p-title">' + esc(ch.name) + '</div>' +
+    (handoff ? '<p class="handoff-note" id="handoffNote"><span class="ho-k">세대교체</span>' + esc(HANDOFF_LINE) + '</p>' : '') +
     (PROMISE_LINES[ch.id] ? '<p class="p-promise">' + esc(PROMISE_LINES[ch.id]) + '</p>' : '') +
-    (ch.verse ? '<blockquote class="verse">' + esc(ch.verse) + '</blockquote>' : '') +
+    verseBlock(ch.verse) +
     '<p class="p-text">' + esc(ch.intro || '') + '</p>' +
     '<p class="p-text small">💡 ' + esc(ch.tip || '') + '</p>' +
     '<button class="btn-primary" type="button" data-act="begin" id="btnBegin">' + esc(ch.num) + ' 여정 시작 →</button>';
@@ -3340,8 +3356,8 @@ function sceneHTML() {
 function deltaHTML(d) {
   if (!d) return '';
   const fx = d.fx || {}; let out = '';
-  const names = { hp: '생명', food: '식량', faith: '믿음' };
-  for (const k of ['hp', 'food', 'faith']) { if (fx[k]) out += '<span class="delta ' + (fx[k] > 0 ? 'up' : 'down') + '">' + (fx[k] > 0 ? '▲ ' : '▼ ') + names[k] + ' ' + Math.abs(fx[k]) + '</span>'; }
+  const names = { hp: '체력', food: '식량' };
+  for (const k of ['hp', 'food']) { if (fx[k]) out += '<span class="delta ' + (fx[k] > 0 ? 'up' : 'down') + '">' + (fx[k] > 0 ? '▲ ' : '▼ ') + names[k] + ' ' + Math.abs(fx[k]) + '</span>'; }
   if (d.item && ITEMS[d.item]) out += '<span class="delta item">✦ ' + esc(ITEMS[d.item].name) + '</span>';
   if (!out) out = '<span class="delta zero">마음에 남은 한 장면</span>';
   return '<div class="delta-row">' + out + '</div>';
@@ -3356,31 +3372,33 @@ function resultHTML() {
   const c = getChoice(G.pending); if (!c) return sceneHTML();
   let main = '<p class="result-caption">선택 결과</p><div class="result-head"><span class="tag">' + esc(tagLabel(c)) + '</span><span class="rq">' + esc(c.text) + '</span></div>';
   main += '<p class="p-text">' + esc(c.result || '') + '</p>';
-  if (c.verse) main += '<blockquote class="verse">' + esc(c.verse) + '</blockquote>';
+  if (c.verse) main += verseBlock(c.verse);
   let side = deltaHTML(G.pendingDelta);
   side += '<button class="btn-primary" type="button" data-act="advance" id="btnAdvance">' + esc(advanceLabel()) + '</button>';
   return '<div class="res-grid"><div class="res-main">' + main + '</div><div class="res-side">' + side + '</div></div>';
 }
 function crisisHTML() {
   return '<div class="p-kicker">기운이 다했습니다</div><div class="p-title">숨을 고르고, 이 장의 처음으로</div>' +
-    '<p class="p-text">생명·식량·믿음 중 하나가 바닥에 닿았어요. 쓰러진 자리는 이 장의 시작 지점입니다. 마음을 다잡고 다시 걸어가요.</p>' +
+    '<p class="p-text">체력과 식량 중 하나가 바닥에 닿았어요. 쓰러진 자리는 이 장의 시작 지점입니다. 마음을 다잡고 다시 걸어가요.</p>' +
     '<button class="btn-primary" type="button" data-act="retry" id="btnRetry">이 장의 처음으로 돌아가기</button>';
 }
 function checkpointHTML() {
-  /* 제1권 · 창세기 50장 열린 마무리 엔딩 (Monument Valley + Life is Strange + Undertale 감성)
-     ① 창세기 50:24 요셉의 약속 말씀 ② 여정의 발자취 요약(장면/갈림길·IF·IF 저장소 직결) ③ 기억·후회·기도 회고(없으면 생략) ④ 열린 끝맺음 */
+  /* 제1권 · 창세기 50장 완주 엔딩 — 점수·등급 없이, Muse의 따뜻한 회고 문안
+     ① 여는 문단 ② 창세기 50:24 성경 이야기 ③ 여정의 발자취 요약 ④ 나의 기록장 보기 ⑤ 다시 걷기 안내 + 다음 여정 한 줄 */
   const ch = curChapter(); const book = (window.CLAY.byId && window.CLAY.byId[ch._book]) || REG_BOOKS[0] || {};
   const cl = book.closing || {};
   const nextCh = CHAPTERS[G.ch + 1] || null; const hasNext = !!nextCh && nextCh._book !== ch._book;
   const bookChs = CHAPTERS.filter(c => c._book === ch._book);
   const st = endingStats();
   const q = (cl.quotes || [])[0] || { text: '', ref: '' };
-  const openLine = cl.openEnding || ((cl.lift || [])[0] || '— 창세기의 여정은 여기서 잠시 멈춥니다 (다음 권 준비 중) —');
+  const journalNote = cl.journalNote || '[나의 기록장 보기]에서 장마다 남긴 생각을 다시 읽을 수 있습니다.';
+  const restartNote = cl.restartNote || '처음부터 다시 걸으면, 같은 장면에서도 다른 길이 보일 수 있습니다.';
+  const planned = BOOKLIST.filter(function (b) { return b.status === 'planned'; });
   let h = '';
   h += '<div class="cp-stage-tag">' + esc(cl.tag || ((book.label || book.num || '') + ' 완주')) + '</div>';
-  h += '<div class="cp-title">' + esc(cl.title || ((book.num || '') + ' 완주')) + '</div>';
-  h += '<div class="cp-sub">' + esc(String(cl.lead || '이 권의 장면을 모두 걸었습니다.').replace('{chapters}', String(bookChs.length)).replace('{scenes}', String(TOTAL_SCENES))) + '</div>';
-  h += '<div class="cp-verse cp-verse-hero" id="cpEndingVerse"><p>“' + esc(q.text) + '”</p><small>' + esc(q.ref || '') + '</small></div>';
+  h += '<div class="cp-title" id="cpEndingTitle">' + esc(cl.title || '당신은 그들의 삶을 걸었습니다') + '</div>';
+  h += '<div class="cp-sub cp-ending-open" id="cpEndingOpening">' + esc(String(cl.lead || '').replace('{chapters}', String(bookChs.length)).replace('{scenes}', String(TOTAL_SCENES))) + '</div>';
+  h += '<div class="cp-verse cp-verse-hero" id="cpEndingVerse"><p>' + esc(q.text) + '</p><small>성경 이야기 · ' + esc(q.ref || '') + '</small></div>';
   h += '<div class="cp-stats cp-journey" id="cpJourney">' +
     '<div class="cp-stat"><b>' + st.chapters + '장 · ' + st.scenes + '장면</b><span>거쳐 온 장면</span></div>' +
     '<div class="cp-stat"><b>' + st.picks + '번</b><span>갈림길에서 고른 선택</span></div>' +
@@ -3388,17 +3406,20 @@ function checkpointHTML() {
     '<div class="cp-stat"><b>' + st.ifStore + '갈래</b><span>IF 저장소</span></div></div>';
   h += '<div class="cp-ifstore-row"><button class="btn-ghost" type="button" data-act="ifstore" id="btnEndingIfStore">📖 IF 저장소 바로 열기 · ' + st.ifStore + '갈래 →</button></div>';
   h += endingMemoriesHTML();
-  h += '<div class="cp-open-end" id="cpOpenEnding">' + esc(openLine) + '</div>';
+  h += '<p class="cp-journal-note" id="cpJournalNote">' + esc(journalNote) + '</p>';
   h += '<div class="cp-actions cp-end-actions">' +
-    '<button class="btn-ghost" type="button" data-act="journal" id="btnEndingJournal">📖 여정 일지</button>' +
-    '<button class="btn-primary" type="button" data-act="ifstore" id="btnEndingIfStore2">🧭 IF 저장소</button>' +
+    '<button class="btn-primary" type="button" data-act="journal" id="btnEndingJournal">📖 나의 기록장 보기</button>' +
+    '<button class="btn-ghost" type="button" data-act="ifstore" id="btnEndingIfStore2">🧭 IF 저장소</button>' +
     '<button class="btn-ghost" type="button" data-act="to-title" id="btnEndingTitle">✦ 타이틀로</button></div>';
+  h += '<p class="cp-restart-note" id="cpRestartNote">' + esc(restartNote) + '</p>';
   h += '<div class="cp-actions cp-end-more">' +
     (hasNext ? '<button class="btn-ghost" type="button" data-act="next-book">▶ 다음 권 이어 걷기</button>' : '') +
-    '<button class="btn-ghost" type="button" data-act="newrun">↺ ' + esc(book.num || '이 책') + ' 다시 걷기</button>' +
+    '<button class="btn-ghost" type="button" data-act="newrun" id="btnEndingRestart">↺ ' + esc(book.num || '이 책') + ' 다시 걷기</button>' +
     '<button class="btn-ghost" type="button" data-act="explore" id="btnExploreCp">🧭 장면 자유 탐험</button></div>';
-  const planned = BOOKLIST.filter(function (b) { return b.status === 'planned'; });
-  if (planned.length || hasNext) { h += '<hr class="divider"><div class="p-kicker">다음 권</div>' + booksHubHTML(true); }
+  if (planned.length) {
+    /* 다음 여정 안내 — 누를 수 없는 조용한 한 줄 (죽은 버튼 아님) */
+    h += '<p class="cp-next-teaser" id="cpNextTeaser">다음 여정 · ' + planned.map(function (b) { return esc(b.num) + ' (준비 중)'; }).join(' · ') + '</p>';
+  }
   return h;
 }
 function exploreHTML() {
@@ -3410,7 +3431,7 @@ function exploreHTML() {
   if (planned) h += '<span class="ex-chip next" aria-disabled="true">다음 권 · ' + esc(planned.num) + ' 준비 중</span>';
   h += '</div>';
   h += '<div class="p-title">' + esc(view.num) + ' · ' + esc(view.name) + '</div><div class="p-sub">' + esc(view.sub || '') + (view.role ? ' · ' + esc(view.role) : '') + '</div>';
-  if (view.verse) h += '<blockquote class="verse">' + esc(view.verse) + '</blockquote>';
+  if (view.verse) h += verseBlock(view.verse);
   h += '<p class="p-text small">' + esc(view.intro || '') + '</p>';
   h += '<p class="empty-note">그림 위 반짝이는 지점(핀) · 초록 열매 · 동행을 눌러 보세요. ' + (G.hasSave ? '흙길을 클릭하거나 WASD/방향키로 걸을 수 있어요.' : '자유 탐험에서는 이야기·수집이 저장되지 않아요. (여정 중에는 저장됩니다)') + '</p>';
   return h;
@@ -3642,7 +3663,7 @@ function journalHTML() {
       '<div class="j-title">' + esc(e.title || '') + '</div>' +
       (e.choice && e.kind !== 'pin' ? '<div class="j-res">▸ ' + esc(e.choice) + '</div>' : '') +
       (e.result ? '<div class="j-res">' + esc(e.result) + '</div>' : '') +
-      (e.verse ? '<div class="j-verse">' + esc(e.verse) + '</div>' : '') + '</div>';
+      jVerse(e.verse) + '</div>';
   });
   return h;
 }
@@ -3849,19 +3870,19 @@ const BRIDGE_STEPS = [
     id: 'camp', land: 'bg/bridge_camp_hearth.webp', port: 'bg/bridge_camp_hearth_portrait.webp',
     kicker: '동산 밖 · 첫 저녁', title: '닫힌 문 너머, 첫 저녁',
     text: '무겁게 닫힌 에덴 문이 뒤로 멀어집니다. 아담과 하와는 풀밭에 돌을 모아 작은 불자리를 만들고, 나뭇가지와 돌로 몸을 누일 자그마한 움막을 세웁니다. 별이 뜨는 들판에 두 사람의 첫 불빛이 살아납니다.',
-    verse: '창세기 3:24 · 이같이 하나님이 그 사람을 쫓아내시고 에덴 동산 동쪽에 그룹들과 두루 도는 불 칼을 두어 생명 나무의 길을 지키게 하시니라'
+    verse: '창세기 3:24 · 하나님이 사람을 쫓아내시고, 에덴 동산 동쪽에 그룹들과 두루 도는 불 칼을 두어 생명 나무의 길을 지키게 하셨다'
   },
   {
     id: 'soil', land: 'bg/bridge_tilling_soil.webp', port: 'bg/bridge_tilling_soil_portrait.webp',
     kicker: '땅을 가는 첫 수고', title: '흙 묻은 두 손, 첫 새싹',
     text: '세월이 흐르고 두 사람은 들판에 터를 잡습니다. 흙 묻은 두 손으로 고랑을 고르고 씨를 뿌리자, 단단한 흙 사이로 연둣빛 새싹이 하나둘 고개를 밀어 올립니다. 아담의 이마에는 땀방울이 맺히고, 하와의 손끝에는 흙내음이 묻습니다.',
-    verse: '창세기 3:23 · 여호와 하나님이 그 사람을 에덴 동산에서 내보내어 지은 바 땅을 경작하게 하시니라'
+    verse: '창세기 3:23 · 여호와 하나님이 사람을 에덴 동산에서 내보내어 그가 지은 땅을 경작하게 하셨다'
   },
   {
     id: 'hand', land: 'bg/bridge_newborn_hand.webp', port: 'bg/bridge_newborn_hand_portrait.webp',
     kicker: '생명의 이어짐 · 창세기 4:1', title: '여린 손가락이 감싼 첫 약속',
     text: '어느 따뜻한 새벽, 작은 집에 첫 아기가 울음을 터뜨립니다. 갓 태어난 여린 손가락이 아담의 거친 손가락을 힘껏 감쌉니다. “내가 여호와로 말미암아 득남하였다.” 하와가 그 아이의 이름을 가인이라 부릅니다.',
-    verse: '창세기 4:1 · 아담이 그의 아내 하와와 동침하매 하와가 임신하여 아들을 낳고 이르되 내가 여호와로 말미암아 득남하였다 하니라'
+    verse: '창세기 4:1 · 아담이 아내 하와와 동침하매 하와가 아들을 낳고 “내가 여호와로 말미암아 득남하였다” 하였다'
   }
 ];
 const bridge = { on: false, i: 0, next: null };
@@ -3882,7 +3903,7 @@ function syncBridge() {
   set('#bridgeStep', (bridge.i + 1) + ' / ' + BRIDGE_STEPS.length);
   set('#bridgeTitle', st.title);
   set('#bridgeText', st.text);
-  set('#bridgeVerse', st.verse);
+  set('#bridgeVerse', '성경 이야기 · ' + st.verse);
   const nb = $('#btnBridgeNext');
   if (nb) nb.textContent = (bridge.i === BRIDGE_STEPS.length - 1) ? '가인과 아벨 이야기로 →' : '다음 ›';
   el.dataset.step = st.id;
@@ -3917,6 +3938,72 @@ function finishBridge(skip) {
   const fn = bridge.next; bridge.next = null;
   if (typeof fn === 'function') fn();
 }
+/* ============================================================
+   서술형 상태 HUD — 숫자 대신 3단계 상태 문구 (Muse copy v1)
+   · 체력(여유/보통/지침) · 남은 식량(넉넉함/보통/부족함) · 마음 상태(수치 없음)
+   ============================================================ */
+const HANDOFF_LINE = '이야기는 다음 사람의 삶으로 이어집니다. 몸과 양식은 그 사람의 것으로 새로 시작합니다.';
+const HP_TIERS = [
+  { key: 'rest', word: '여유', line: '몸이 가볍다. 오늘은 멀리까지 걸을 수 있겠다.' },
+  { key: 'ok', word: '보통', line: '조금 피곤하지만 걸을 만하다.' },
+  { key: 'low', word: '지침', line: '다리가 무겁다. 잠시 앉아야겠다.' }
+];
+const FOOD_TIERS = [
+  { key: 'full', word: '넉넉함', line: '며칠은 걱정 없이 먹을 수 있다.' },
+  { key: 'ok', word: '보통', line: '오늘 먹을 만큼 있음' },
+  { key: 'low', word: '부족함', line: '남은 것이 얼마 없다. 아껴 먹어야겠다.' }
+];
+function hpTier(v) { v = +v || 0; return v >= 70 ? HP_TIERS[0] : v >= 40 ? HP_TIERS[1] : HP_TIERS[2]; }
+function foodTier(v) { v = +v || 0; return v >= 70 ? FOOD_TIERS[0] : v >= 40 ? FOOD_TIERS[1] : FOOD_TIERS[2]; }
+const MIND_LINES = {
+  '두려움': '앞이 보이지 않아 발걸음이 조심스러워진다.',
+  '망설임': '어느 쪽으로 가야 할지, 한참을 서 있다.',
+  '안도': '긴장이 풀리며 어깨가 내려간다.',
+  '분노': '얼굴이 뜨거워지고, 말이 목까지 차오른다.',
+  '외로움': '곁에 아무도 없다는 것이 크게 느껴진다.',
+  '감사': '받은 것이 떠올라 마음이 따뜻해진다.',
+  '부끄러움': '고개를 들기 어려워 시선이 땅으로 향한다.',
+  '기다림': '아직 오지 않은 것을 바라보며 시간을 보낸다.'
+};
+const MIND_RULES = [
+  ['분노', /분을 참지|분노|참지 못|성내|화를/],
+  ['부끄러움', /부끄|숨었|숨는다|가리|숨김/],
+  ['두려움', /두려|무서|떨|겁/],
+  ['외로움', /외로|동산 밖|놋 땅/],
+  ['기다림', /기다|새벽|때를/],
+  ['망설임', /망설|머뭇|주저|물러|멈춰/],
+  ['안도', /안도|한숨|놓여|내려놓|평안/],
+  ['감사', /감사|찬양|축복|노래/]
+];
+function mindForChoice(c) {
+  if (!c) return '';
+  const t = String(c.text || '');
+  for (let i = 0; i < MIND_RULES.length; i++) if (MIND_RULES[i][1].test(t)) return MIND_RULES[i][0];
+  if (c.flag === 'ate_fruit') return '부끄러움';
+  return ({ heart: '감사', kind: '안도' })[c.tag] || '';
+}
+function mindState() {
+  if (['title', 'prologue', 'pick', 'checkpoint'].includes(G.phase)) return null;
+  let w = G.mind || '';
+  if (!w && (G.phase === 'scene' || G.phase === 'intro')) {
+    const m = G.phase === 'scene' ? ((curScene() || {}).mood || '') : ((curChapter() || {}).mood || '');
+    if (m === 'danger' || m === 'tension' || m === 'storm') w = '두려움';
+    else if (m === 'dawn') w = '기다림';
+  }
+  return (w && MIND_LINES[w]) ? { word: w, line: MIND_LINES[w] } : null;
+}
+/* 성경 이야기(bible_summary) — 직접 인용이 아닌 본문 요약임을 화면에서 분명히 밝힌다 */
+function verseHasRef(v) { return /\d+:\d+/.test(String(v || '')); }
+function verseBlock(v, cls) {
+  if (!v) return '';
+  const tag = verseHasRef(v) ? '<span class="v-tag">성경 이야기</span>' : '';
+  return '<blockquote class="verse bible-summary' + (cls ? ' ' + cls : '') + '">' + tag + esc(v) + '</blockquote>';
+}
+function jVerse(v) {
+  if (!v) return '';
+  const tag = verseHasRef(v) ? '<span class="v-tag">성경 이야기</span>' : '';
+  return '<div class="j-verse">' + tag + esc(v) + '</div>';
+}
 function renderHUD() {
   const view = curView();
   hudChapNum.textContent = view.num || ''; hudChapName.textContent = view.name || '';
@@ -3930,10 +4017,19 @@ function renderHUD() {
   else step = '시작 전';
   if (G.phase !== 'explore' && G.phase !== 'checkpoint' && G.phase !== 'prologue' && G.phase !== 'pick' && G.phase !== 'title' && G.ch === 0) step = '아담 · ' + step;
   hudStep.textContent = step;
-  const hp = G.hasSave ? G.hp : 0, food = G.hasSave ? G.food : 0, faith = G.hasSave ? G.faith : 0;
-  bHp.style.width = clamp(hp, 0, 100) + '%'; bFood.style.width = clamp(food, 0, 100) + '%'; bFaith.style.width = clamp(faith, 0, 100) + '%';
-  tHp.textContent = Math.round(hp); tFood.textContent = Math.round(food); tFaith.textContent = Math.round(faith);
+  const hp = G.hasSave ? G.hp : 0, food = G.hasSave ? G.food : 0;
+  const ht = hpTier(hp), ft = foodTier(food), mt = mindState();
+  if (tHp) tHp.textContent = ht.word; if (tFood) tFood.textContent = ft.word;
   const hs = $('#hudStats'); if (hs) hs.hidden = !G.hasSave;
+  if (hs) { hs.setAttribute('data-hptier', ht.key); hs.setAttribute('data-foodtier', ft.key); }
+  if (hudNarr) {
+    hudNarr.hidden = !G.hasSave;
+    hudNarr.innerHTML = G.hasSave
+      ? '<span class="hn-row" data-k="hp"><i>체력</i>' + esc(ht.line) + '</span>' +
+        '<span class="hn-row" data-k="food"><i>남은 식량</i>' + esc(ft.line) + '</span>' +
+        (mt ? '<span class="hn-row mind" data-k="mind"><i>마음</i><b>' + esc(mt.word) + '</b> — ' + esc(mt.line) + '</span>' : '')
+      : '';
+  }
   renderQuestPill();
   syncFloatsPos();
 }
@@ -4006,8 +4102,8 @@ function renderAll() {
 }
 function showFloats(d, item) {
   if (d) {
-    const names = { hp: '생명', food: '식량', faith: '믿음' };
-    for (const k of ['hp', 'food', 'faith']) {
+    const names = { hp: '체력', food: '식량' };
+    for (const k of ['hp', 'food']) {
       if (!d[k]) continue;
       const el = document.createElement('div'); el.className = 'float ' + (d[k] > 0 ? 'up' : 'down');
       el.textContent = (d[k] > 0 ? '+' : '−') + names[k] + ' ' + Math.abs(d[k]); floatsEl.appendChild(el); setTimeout(() => el.remove(), 1550);
@@ -4420,7 +4516,7 @@ function openIf(id) {
     '<h3 class="if-q">만약, ' + esc(b.q) + '</h3>' +
     '<p class="if-story">' + esc(b.story) + '</p>' +
     '<div class="if-compare"><div class="if-compare-head">📖 실제 성경과 이렇게 달랐어요</div><p>' + esc(b.compare) + '</p>' +
-    (b.verse ? '<blockquote class="verse">' + esc(b.verse) + '</blockquote>' : '') + '</div>' +
+    (b.verse ? verseBlock(b.verse) : '') + '</div>' +
     '<button class="btn-primary" type="button" data-if-close id="ifContinue">실제 성경 이야기로 계속 걷기 →</button></div>';
   ifModal.hidden = false; ifModal.scrollTop = 0; sfx('bell');
   if (G.phase === 'scene' || G.phase === 'result') playActorAction('hop', '이런 길도 있었구나…');
@@ -4446,7 +4542,7 @@ function openIfBook() {
           '<div class="if-q">만약, ' + esc(b.q) + '</div>' +
           '<p class="if-story">' + esc(b.story || '') + '</p>' +
           '<div class="if-compare"><div class="if-compare-head">실제 성경은 이렇게 흘렀습니다</div><p>' + esc(b.compare || '') + '</p>' +
-          (b.verse ? '<blockquote class="verse">' + esc(b.verse) + '</blockquote>' : '') + '</div></article>';
+          (b.verse ? verseBlock(b.verse) : '') + '</div></article>';
       } else {
         h += '<div class="if-card locked"><span class="if-lock" aria-hidden="true">?</span>' +
           '<span class="if-lock-body"><b>아직 만나지 못한 갈래</b><span>' + esc(g.num) + (g.name ? ' · ' + esc(g.name) : '') + '에 숨어 있는 ✦ IF 선택지를 골라 보세요.</span></span></div>';
@@ -4463,7 +4559,7 @@ function statHintHTML(sh) {
   const arrow = { '증가': '▲', '감소': '▼', '유지': '−' };
   const cls = { '증가': 'up', '감소': 'down', '유지': 'zero' };
   let out = '<div class="ifs-stats"><span class="ifs-stats-k">이 선택이 남기는 변화</span>';
-  ['생명', '식량', '믿음'].forEach(function (k) {
+  ['생명', '식량'].forEach(function (k) {
     if (sh[k] == null) return;
     out += '<span class="ifs-stat ' + (cls[sh[k]] || 'zero') + '"><b>' + esc(k) + '</b>' + (arrow[sh[k]] || '') + ' ' + esc(sh[k]) + '</span>';
   });
@@ -4903,7 +4999,6 @@ function showQuietPause(text) {
   }, 3000);
 }
 const PROMISE_LINES = {
-  cain_abel: '마음은 흔들렸지만, 약속의 길은 닫히지 않았습니다.',
   ark: '물이 덮은 땅 위에도 언약의 씨앗은 남아 있었습니다.',
   babel: '이름을 높이려던 자리에서도, 부르심은 다시 시작됩니다.',
   abraham: '길을 떠나는 사람에게 약속은 먼저 도착해 있었습니다.',
@@ -4952,6 +5047,7 @@ function tickActor(dt) {
   const wantKey = !!(mx || my) && !edenEyeVisible() && !anyModalOpen() && G.tab === 'story';
   if (wantKey) {
     if (actor.moving) { actor.moving = null; actor.pendingAfter = null; actor.spd = 0; }
+    actor._still = false;
     const len = Math.hypot(mx, my); actor.dirX = mx / len; actor.dirY = my / len;
     actor.keyMoveUntil = now + 130;
     if (actor._lookFace) endGlance(actorEl, actor);
@@ -5529,7 +5625,7 @@ function bind() {
    ============================================================ */
 window.__clay = {
   state: function () {
-    return { phase: G.phase, ch: G.ch, scene: G.scene, trait: G.trait, hp: G.hp, food: G.food, faith: G.faith, hasSave: G.hasSave,
+    return { phase: G.phase, ch: G.ch, scene: G.scene, trait: G.trait, hp: G.hp, food: G.food, mind: G.mind || '', hasSave: G.hasSave,
       completed: G.completed, pending: G.pending, tab: G.tab, collapsed: G.collapsed, layout: app.dataset.layout, picks: G.picks,
       ifs: G.ifs.slice(), helped: G.helped.slice(), flags: Object.keys(G.flags), items: G.items.slice(), basket: Object.assign({}, G.basket),
       found: Object.keys(G.found), harv: Object.keys(G.harv), journal: G.journal.length, proBeat: G.proBeat, prefs: Object.assign({}, G.prefs),
@@ -5542,7 +5638,7 @@ window.__clay = {
   quest: function () { return questItems(); },
   say: function (i, text, ms) { if (npcState[i]) npcSay(npcState[i], text || '안녕!', ms || 2500); return i; },
   walkTo: function (x, y) { return actorWalkTo(x, y); },
-  put: function (x, y) { actor.moving = null; actor.pendingAfter = null; actor.x = x; actor.y = y; applyActorPos(); return { x: actor.x, y: actor.y, z: actorEl.style.zIndex }; },
+  put: function (x, y) { actor.moving = null; actor.pendingAfter = null; actor._still = false; actor.x = x; actor.y = y; applyActorPos(); return { x: actor.x, y: actor.y, z: actorEl.style.zIndex }; },
   npcPut: function (i, x, y) { const st = npcState[i]; if (!st) return null; st.pauseUntil = performance.now() + 99999; st.x = x; st.y = y; placeNpc(st); return { x: st.x, y: st.y, z: st.el.style.zIndex }; },
   cam: function () { const t = camTarget(); return { x: cam.x, y: cam.y, s: cam.s, tx: t.x, ty: t.y, ts: t.s, sw: cam.sw, sh: cam.sh, ww: cam.ww, wh: cam.wh, cover: world.classList.contains('cover'), focus: camFocus() }; },
   npcs: function () { return npcState.map(s => ({ id: s.def.id, fig: s.fig, x: s.x, y: s.y, ox: s.ox || 0, oy: s.oy || 0, z: s.el.style.zIndex, anim: s.el.dataset.anim, bubbleUntil: s.bubbleUntil || 0 })); },

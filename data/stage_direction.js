@@ -161,12 +161,6 @@ window.CLAY_STAGE_DIRECTION = {
      "zoom": 1,
      "ms": 900
     },
-    "faith": {
-     "x": 50,
-     "y": 47,
-     "zoom": 1.1,
-     "ms": 800
-    },
     "bold": {
      "x": 52,
      "y": 51,
@@ -184,17 +178,15 @@ window.CLAY_STAGE_DIRECTION = {
      "y": 48,
      "zoom": 1.06,
      "ms": 1000
+    },
+    "heart": {
+     "x": 50,
+     "y": 47,
+     "zoom": 1.1,
+     "ms": 800
     }
    },
    "actor_beats": {
-    "faith": {
-     "face": "up",
-     "step_pct": {
-      "dx": 0,
-      "dy": -2
-     },
-     "bubble": "말씀을 믿어요"
-    },
     "bold": {
      "face": "right",
      "step_pct": {
@@ -218,6 +210,14 @@ window.CLAY_STAGE_DIRECTION = {
       "dy": 0
      },
      "bubble": "만약 먹으면?"
+    },
+    "heart": {
+     "face": "up",
+     "step_pct": {
+      "dx": 0,
+      "dy": -2
+     },
+     "bubble": "말씀을 믿어요"
     }
    }
   },
@@ -309,12 +309,6 @@ window.CLAY_STAGE_DIRECTION = {
      "zoom": 1,
      "ms": 900
     },
-    "faith": {
-     "x": 50,
-     "y": 49,
-     "zoom": 1.1,
-     "ms": 900
-    },
     "bold": {
      "x": 53,
      "y": 52,
@@ -332,17 +326,15 @@ window.CLAY_STAGE_DIRECTION = {
      "y": 50,
      "zoom": 1.06,
      "ms": 1100
+    },
+    "heart": {
+     "x": 50,
+     "y": 49,
+     "zoom": 1.1,
+     "ms": 900
     }
    },
    "actor_beats": {
-    "faith": {
-     "face": "up",
-     "step_pct": {
-      "dx": 0,
-      "dy": -2
-     },
-     "bubble": "정성껏 드려요"
-    },
     "bold": {
      "face": "right",
      "step_pct": {
@@ -366,6 +358,14 @@ window.CLAY_STAGE_DIRECTION = {
       "dy": 0
      },
      "bubble": "함께였다면"
+    },
+    "heart": {
+     "face": "up",
+     "step_pct": {
+      "dx": 0,
+      "dy": -2
+     },
+     "bubble": "정성껏 드려요"
     }
    }
   },
@@ -457,12 +457,6 @@ window.CLAY_STAGE_DIRECTION = {
      "zoom": 1,
      "ms": 1000
     },
-    "faith": {
-     "x": 50,
-     "y": 48,
-     "zoom": 1.1,
-     "ms": 900
-    },
     "bold": {
      "x": 53,
      "y": 50,
@@ -480,17 +474,15 @@ window.CLAY_STAGE_DIRECTION = {
      "y": 47,
      "zoom": 1.08,
      "ms": 1200
+    },
+    "heart": {
+     "x": 50,
+     "y": 48,
+     "zoom": 1.1,
+     "ms": 900
     }
    },
    "actor_beats": {
-    "faith": {
-     "face": "right",
-     "step_pct": {
-      "dx": 2,
-      "dy": 0
-     },
-     "bubble": "끝까지 지을게"
-    },
     "bold": {
      "face": "right",
      "step_pct": {
@@ -514,6 +506,14 @@ window.CLAY_STAGE_DIRECTION = {
       "dy": -2
      },
      "bubble": "비가 안 오면?"
+    },
+    "heart": {
+     "face": "right",
+     "step_pct": {
+      "dx": 2,
+      "dy": 0
+     },
+     "bubble": "끝까지 지을게"
     }
    }
   },
@@ -581,12 +581,6 @@ window.CLAY_STAGE_DIRECTION = {
      "zoom": 1,
      "ms": 1000
     },
-    "faith": {
-     "x": 50,
-     "y": 52,
-     "zoom": 1.08,
-     "ms": 900
-    },
     "bold": {
      "x": 50,
      "y": 45,
@@ -604,17 +598,15 @@ window.CLAY_STAGE_DIRECTION = {
      "y": 48,
      "zoom": 1.08,
      "ms": 1000
+    },
+    "heart": {
+     "x": 50,
+     "y": 52,
+     "zoom": 1.08,
+     "ms": 900
     }
    },
    "actor_beats": {
-    "faith": {
-     "face": "down",
-     "step_pct": {
-      "dx": 0,
-      "dy": 2
-     },
-     "bubble": "탑은 멈출래"
-    },
     "bold": {
      "face": "up",
      "step_pct": {
@@ -638,6 +630,14 @@ window.CLAY_STAGE_DIRECTION = {
       "dy": 0
      },
      "bubble": "말이 통하면?"
+    },
+    "heart": {
+     "face": "down",
+     "step_pct": {
+      "dx": 0,
+      "dy": 2
+     },
+     "bubble": "탑은 멈출래"
     }
    }
   },
@@ -729,12 +729,6 @@ window.CLAY_STAGE_DIRECTION = {
      "zoom": 1,
      "ms": 900
     },
-    "faith": {
-     "x": 46,
-     "y": 50,
-     "zoom": 1.1,
-     "ms": 800
-    },
     "bold": {
      "x": 53,
      "y": 49,
@@ -752,17 +746,15 @@ window.CLAY_STAGE_DIRECTION = {
      "y": 48,
      "zoom": 1.08,
      "ms": 1100
+    },
+    "heart": {
+     "x": 46,
+     "y": 50,
+     "zoom": 1.1,
+     "ms": 800
     }
    },
    "actor_beats": {
-    "faith": {
-     "face": "left",
-     "step_pct": {
-      "dx": -3,
-      "dy": 0
-     },
-     "bubble": "뒤돌지 않아"
-    },
     "bold": {
      "face": "right",
      "step_pct": {
@@ -786,6 +778,14 @@ window.CLAY_STAGE_DIRECTION = {
       "dy": -1
      },
      "bubble": "열 명 있다면?"
+    },
+    "heart": {
+     "face": "left",
+     "step_pct": {
+      "dx": -3,
+      "dy": 0
+     },
+     "bubble": "뒤돌지 않아"
     }
    }
   },
@@ -877,12 +877,6 @@ window.CLAY_STAGE_DIRECTION = {
      "zoom": 1,
      "ms": 1200
     },
-    "faith": {
-     "x": 50,
-     "y": 45,
-     "zoom": 1.14,
-     "ms": 1100
-    },
     "bold": {
      "x": 52,
      "y": 50,
@@ -900,17 +894,15 @@ window.CLAY_STAGE_DIRECTION = {
      "y": 48,
      "zoom": 1.06,
      "ms": 1200
+    },
+    "heart": {
+     "x": 50,
+     "y": 45,
+     "zoom": 1.14,
+     "ms": 1100
     }
    },
    "actor_beats": {
-    "faith": {
-     "face": "up",
-     "step_pct": {
-      "dx": 0,
-      "dy": -2
-     },
-     "bubble": "주께 맡겨요"
-    },
     "bold": {
      "face": "right",
      "step_pct": {
@@ -934,6 +926,14 @@ window.CLAY_STAGE_DIRECTION = {
       "dy": 1
      },
      "bubble": "양이 있다면?"
+    },
+    "heart": {
+     "face": "up",
+     "step_pct": {
+      "dx": 0,
+      "dy": -2
+     },
+     "bubble": "주께 맡겨요"
     }
    }
   },
@@ -1025,12 +1025,6 @@ window.CLAY_STAGE_DIRECTION = {
      "zoom": 1,
      "ms": 1200
     },
-    "faith": {
-     "x": 50,
-     "y": 45,
-     "zoom": 1.16,
-     "ms": 1400
-    },
     "bold": {
      "x": 52,
      "y": 46,
@@ -1048,17 +1042,15 @@ window.CLAY_STAGE_DIRECTION = {
      "y": 47,
      "zoom": 1.08,
      "ms": 1300
+    },
+    "heart": {
+     "x": 50,
+     "y": 45,
+     "zoom": 1.16,
+     "ms": 1400
     }
    },
    "actor_beats": {
-    "faith": {
-     "face": "up",
-     "step_pct": {
-      "dx": 0,
-      "dy": -2
-     },
-     "bubble": "함께하시네요"
-    },
     "bold": {
      "face": "up",
      "step_pct": {
@@ -1082,6 +1074,14 @@ window.CLAY_STAGE_DIRECTION = {
       "dy": 0
      },
      "bubble": "꿈이 아니면?"
+    },
+    "heart": {
+     "face": "up",
+     "step_pct": {
+      "dx": 0,
+      "dy": -2
+     },
+     "bubble": "함께하시네요"
     }
    }
   },
@@ -1173,12 +1173,6 @@ window.CLAY_STAGE_DIRECTION = {
      "zoom": 1,
      "ms": 1000
     },
-    "faith": {
-     "x": 50,
-     "y": 48,
-     "zoom": 1.1,
-     "ms": 900
-    },
     "bold": {
      "x": 52,
      "y": 52,
@@ -1196,17 +1190,15 @@ window.CLAY_STAGE_DIRECTION = {
      "y": 50,
      "zoom": 1.08,
      "ms": 1100
+    },
+    "heart": {
+     "x": 50,
+     "y": 48,
+     "zoom": 1.1,
+     "ms": 900
     }
    },
    "actor_beats": {
-    "faith": {
-     "face": "up",
-     "step_pct": {
-      "dx": 0,
-      "dy": -1
-     },
-     "bubble": "놓지 않을게요"
-    },
     "bold": {
      "face": "right",
      "step_pct": {
@@ -1230,6 +1222,14 @@ window.CLAY_STAGE_DIRECTION = {
       "dy": 2
      },
      "bubble": "돌아간다면?"
+    },
+    "heart": {
+     "face": "up",
+     "step_pct": {
+      "dx": 0,
+      "dy": -1
+     },
+     "bubble": "놓지 않을게요"
     }
    }
   },
@@ -1321,12 +1321,6 @@ window.CLAY_STAGE_DIRECTION = {
      "zoom": 1,
      "ms": 900
     },
-    "faith": {
-     "x": 50,
-     "y": 47,
-     "zoom": 1.1,
-     "ms": 900
-    },
     "bold": {
      "x": 53,
      "y": 50,
@@ -1344,17 +1338,15 @@ window.CLAY_STAGE_DIRECTION = {
      "y": 52,
      "zoom": 1.08,
      "ms": 1100
+    },
+    "heart": {
+     "x": 50,
+     "y": 47,
+     "zoom": 1.1,
+     "ms": 900
     }
    },
    "actor_beats": {
-    "faith": {
-     "face": "up",
-     "step_pct": {
-      "dx": 0,
-      "dy": -2
-     },
-     "bubble": "꿈을 믿어요"
-    },
     "bold": {
      "face": "right",
      "step_pct": {
@@ -1378,6 +1370,14 @@ window.CLAY_STAGE_DIRECTION = {
       "dy": 2
      },
      "bubble": "용서한다면?"
+    },
+    "heart": {
+     "face": "up",
+     "step_pct": {
+      "dx": 0,
+      "dy": -2
+     },
+     "bubble": "꿈을 믿어요"
     }
    }
   },
@@ -1469,12 +1469,6 @@ window.CLAY_STAGE_DIRECTION = {
      "zoom": 1,
      "ms": 900
     },
-    "faith": {
-     "x": 50,
-     "y": 53,
-     "zoom": 1.12,
-     "ms": 900
-    },
     "bold": {
      "x": 52,
      "y": 49,
@@ -1492,17 +1486,15 @@ window.CLAY_STAGE_DIRECTION = {
      "y": 48,
      "zoom": 1.06,
      "ms": 1100
+    },
+    "heart": {
+     "x": 50,
+     "y": 53,
+     "zoom": 1.12,
+     "ms": 900
     }
    },
    "actor_beats": {
-    "faith": {
-     "face": "down",
-     "step_pct": {
-      "dx": 0,
-      "dy": 1
-     },
-     "bubble": "문 안에 있자"
-    },
     "bold": {
      "face": "right",
      "step_pct": {
@@ -1526,6 +1518,14 @@ window.CLAY_STAGE_DIRECTION = {
       "dy": -1
      },
      "bubble": "내일 떠난다면?"
+    },
+    "heart": {
+     "face": "down",
+     "step_pct": {
+      "dx": 0,
+      "dy": 1
+     },
+     "bubble": "문 안에 있자"
     }
    }
   },
@@ -1593,12 +1593,6 @@ window.CLAY_STAGE_DIRECTION = {
      "zoom": 1.03,
      "ms": 950
     },
-    "faith": {
-     "x": 50,
-     "y": 47,
-     "zoom": 1.1,
-     "ms": 850
-    },
     "bold": {
      "x": 55,
      "y": 52,
@@ -1616,16 +1610,15 @@ window.CLAY_STAGE_DIRECTION = {
      "y": 54,
      "zoom": 1.08,
      "ms": 950
+    },
+    "heart": {
+     "x": 50,
+     "y": 47,
+     "zoom": 1.1,
+     "ms": 850
     }
    },
    "actor_beats": {
-    "faith": {
-     "face": "up",
-     "step_pct": {
-      "dx": 0,
-      "dy": -1
-     }
-    },
     "bold": {
      "face": "right",
      "step_pct": {
@@ -1645,6 +1638,13 @@ window.CLAY_STAGE_DIRECTION = {
      "step_pct": {
       "dx": 0,
       "dy": 1
+     }
+    },
+    "heart": {
+     "face": "up",
+     "step_pct": {
+      "dx": 0,
+      "dy": -1
      }
     }
    }

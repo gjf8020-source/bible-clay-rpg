@@ -24,10 +24,10 @@
       <span id="hudStep" class="step-pill">장면 1/7</span>
     </div>
     <div id="hudStats">
-      <div class="stat" data-k="hp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.2S4.6 15.6 4.6 9.7A3.9 3.9 0 0 1 12 7.4a3.9 3.9 0 0 1 7.4 2.3c0 5.9-7.4 10.5-7.4 10.5z"/></svg><span class="sn">생명</span><span class="bar"><i id="bHp"></i></span><b id="tHp">0</b></div>
-      <div class="stat" data-k="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5c0-3.8 15-3.8 15 0v5.8h-15zM8 9v8.3M12 8.7v8.6M16 9v8.3"/></svg><span class="sn">식량</span><span class="bar"><i id="bFood"></i></span><b id="tFood">0</b></div>
-      <div class="stat" data-k="faith"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c1.4 2.4 4.6 4 4.6 8a4.6 4.6 0 0 1-9.2 0c0-4 3.2-5.6 4.6-8z"/><path d="M12 8.5v9M12 21v-2"/></svg><span class="sn">믿음</span><span class="bar"><i id="bFaith"></i></span><b id="tFaith">0</b></div>
+      <div class="stat" data-k="hp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.2S4.6 15.6 4.6 9.7A3.9 3.9 0 0 1 12 7.4a3.9 3.9 0 0 1 7.4 2.3c0 5.9-7.4 10.5-7.4 10.5z"/></svg><span class="sn">체력</span><span class="tier" id="tHp">여유</span></div>
+      <div class="stat" data-k="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5c0-3.8 15-3.8 15 0v5.8h-15zM8 9v8.3M12 8.7v8.6M16 9v8.3"/></svg><span class="sn">남은 식량</span><span class="tier" id="tFood">보통</span></div>
     </div>
+    <div id="hudNarr" class="hud-narr" aria-live="polite" hidden></div>
     <button id="questPill" type="button" hidden aria-label="현재 목표 카드 열기"><span class="qp-ic" aria-hidden="true">🎯</span><span id="questPillText">현재 목표</span></button>
   </header>
 
@@ -269,6 +269,7 @@
         <button class="clay-btn clay-clay ts-btn" type="button" id="btnIfStore">IF 저장소<span class="ts-badge" id="tsIfCount">100갈래</span></button>
       </div>
       <div class="ts-note" id="tsResumeNote" hidden></div>
+      <p class="ts-credit" id="tsCredit">성경 참고 · 개역한글판(1961, 저작재산권 소멸) / 본문 요약·상상 장면 분리</p>
     </div>
   </div>
 
