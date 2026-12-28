@@ -79,8 +79,9 @@ const IF_ORDER = IFD.order || [];
 const IFSTORE = window.CLAY_IFSTORE || { title: '', notes: [], total: 0, chapters: [] };
 const IFSTORE_CH = IFSTORE.chapters || [];
 const IFSTORE_TOTAL = IFSTORE.total || IFSTORE_CH.reduce((a, c) => a + ((c.if_choices || []).length), 0);
-/* IF 확장 파일럿 (data/if_expansion_pilot.js): 창세기 1~4장(gen-01~gen-04) + 기록장 콜백(gen-37) */
-const IFPILOT = window.CLAY_IFPILOT || { scenes: {}, order: [], stageOrder: [], choiceMap: {}, emotionChips: [], journalKey: 'bible_clay_personal_journal_v1' };
+/* IF 확장 전체 (data/if_expansion_all.js): 창세기 1~50장 50 scenes · 100 IF · 200 후속 반응 + 기록장 콜백(gen-37)
+   (구 이름 window.CLAY_IFPILOT 은 data/if_expansion_pilot.js 별칭으로 같은 객체를 가리킨다) */
+const IFPILOT = window.CLAY_IFALL || window.CLAY_IFPILOT || { scenes: {}, order: [], stageOrder: [], choiceMap: {}, emotionChips: [], journalKey: 'bible_clay_personal_journal_v1' };
 const IFPILOT_SCENES = IFPILOT.scenes || {};
 const IFPILOT_ORDER = IFPILOT.order || [];
 const IFPILOT_STAGE_ORDER = IFPILOT.stageOrder || [];
@@ -141,7 +142,7 @@ const LANG_SYMS = ['◇?!', '◉…', '△…', '▣?', '◈~', '▽!', '◇…'
 /* ============================================================
    state & storage
    ============================================================ */
-const LSK = { save: 'claypc.v1.save', prefs: 'claypc.v1.prefs', memories: 'claypc.v1.memories', personal: (window.CLAY_IFPILOT && window.CLAY_IFPILOT.journalKey) || 'bible_clay_personal_journal_v1' };
+const LSK = { save: 'claypc.v1.save', prefs: 'claypc.v1.prefs', memories: 'claypc.v1.memories', personal: (IFPILOT && IFPILOT.journalKey) || 'bible_clay_personal_journal_v1' };
 const SAVE_VER = 1;
 function readLS(k, fb) { try { const v = localStorage.getItem(k); return v == null ? fb : JSON.parse(v); } catch (e) { return fb; } }
 function writeLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -3221,9 +3222,9 @@ function sceneHTML() {
   h += '<div class="choices' + (freshCh ? ' pending' : '') + '" id="choices">';
   vc.forEach((c, idx) => {
     const isIf = c.tag === 'if'; const isTrait = c.req && c.req.trait && c.req.trait === G.trait;
+    /* Stage 3: 선택지 버튼에는 점수·결말 미리보기(힌트)를 넣지 않는다 — "결말과 점수를 미리 보이지 않는다" */
     h += '<button class="choice' + (isIf ? ' if' : '') + (isTrait ? ' trait' : '') + '" type="button" data-choice="' + c._id + '">' +
-      '<span class="cnum">' + (idx + 1) + '</span><span class="cbody"><span class="ctext">' + esc(c.text) + '</span>' +
-      (c.hint ? '<span class="chint">' + esc(c.hint) + '</span>' : '') + '</span></button>';
+      '<span class="cnum">' + (idx + 1) + '</span><span class="cbody"><span class="ctext">' + esc(c.text) + '</span></span></button>';
   });
   h += '</div>';
   return h;
@@ -3411,11 +3412,13 @@ function pjOpenModal(o) {
   if (!journalModal) return;
   pjState = Object.assign({ mode: 'new', key: '', emotions: [], note: '', returnTo: '' }, o || {});
   if (pjState.mode === 'edit' && pjState.key) { const e = pjFind(pjState.key); if (e) { pjState.emotions = (e.emotions || []).slice(); pjState.note = e.note || ''; } }
+  try { keys.clear(); } catch (e) {}                 /* 기록장을 여는 순간 걷기 키를 멈춘다 */
   pjRenderModal(); journalModal.hidden = false; journalModal.scrollTop = 0; sfx('page');
 }
 function pjOpenRecall() {
   if (!journalModal) return;
   pjState = { mode: 'recall', returnTo: '' };
+  try { keys.clear(); } catch (e) {}
   pjRenderModal(); journalModal.hidden = false; journalModal.scrollTop = 0; sfx('page');
 }
 function closePersonalJournal() {
@@ -4507,6 +4510,13 @@ function ifPilotSaved(P) {
   if (!P) return false;
   return pjForIf(P.sceneId, P.branchId).some(function (e) { return (e.followupId || '') === (P.followupId || ''); });
 }
+/* 후속 반응 자막 — 세로(폰)는 portraitBeat, 가로(태블릿·PC)는 landscapeBeat. 회전해도 같은 단계·같은 반응을 이어 간다 */
+function ifPilotReaction(f) {
+  if (!f) return '';
+  const land = f.landscapeBeat || f.reaction || '';
+  const port = f.portraitBeat || f.reaction || '';
+  return (app.dataset.layout === 'portrait') ? (port || land) : (land || port);
+}
 function ifPilotRefreshSaved() {
   if (!ifPilot) return;
   if (ifPilot.step === 'reaction') renderIfPilotStep('reaction', ifPilot.followupId);
@@ -4547,7 +4557,7 @@ function renderIfPilotStep(step, followupId) {
     if (followEl) followEl.hidden = true;
     if (reactEl) reactEl.hidden = false;
     if (reactKicker) reactKicker.textContent = (IFPILOT.reactionKicker || '이어진 장면') + ' · ' + (f.label || '');
-    if (reactText) reactText.textContent = f.reaction || '';
+    if (reactText) reactText.textContent = ifPilotReaction(f);
     if (end) end.hidden = true;
     const saved = ifPilotSaved(P);
     if (acts) {
@@ -5060,8 +5070,47 @@ function onStageClick(e) {
   const x = (pt.x - r.left) / r.width * 100, y = (pt.y - r.top) / r.height * 100;
   const t = nearestOnWalk(curView().id, x, y); actorWalkTo(t.x, t.y);
 }
+/* ---------- 키보드 초점 내비게이션 (선택지 도크 · IF 후속 버튼) ---------- */
+function kbdVisible(el) {
+  if (!el || el.disabled || !el.getClientRects().length) return false;
+  const cs = getComputedStyle(el);
+  return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.01;
+}
+function kbdChoiceButtons() {
+  if (journalModal && !journalModal.hidden) return [];
+  if (G.phase !== 'scene' || G.tab !== 'story' || isCinemaPhase() || choicesPending() || godWordBusy()) return [];
+  if (!ifModal.hidden || !menuPop.hidden || !pinCard.hidden || !npcCard.hidden || !questCard.hidden) return [];
+  const dc = $('#dockChoices');
+  const box = (dc && !dc.hidden) ? dc : $('#panel');
+  return $$('[data-choice]', box).filter(kbdVisible);
+}
+function kbdIfButtons() {
+  const st = $('#ifStage'); if (!st || st.hidden) return [];
+  const fb = $$('#ifStageFollowBtns button').filter(kbdVisible);
+  if (fb.length) return fb;                  /* 결과 → 2단 후속 선택 */
+  return $$('#ifStageActions button').filter(kbdVisible);   /* 반응 → 내 생각 남기기 · 다른 길 보기 · 성경 이야기 이어가기 */
+}
+function kbdFocusList() {
+  if (journalModal && !journalModal.hidden) return [];
+  const ifb = kbdIfButtons(); if (ifb.length) return ifb;
+  return kbdChoiceButtons();
+}
+function kbdMoveFocus(code) {
+  const list = kbdFocusList(); if (!list.length) return false;
+  const cur = list.indexOf(document.activeElement);
+  const back = (code === 'ArrowUp' || code === 'ArrowLeft');
+  const nx = cur < 0 ? (back ? list.length - 1 : 0) : (cur + (back ? -1 : 1) + list.length) % list.length;
+  const el = list[nx];
+  try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+  try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+  sfx('tick');
+  return true;
+}
 function onKeyDown(e) {
-  const tag = (e.target && e.target.tagName) || ''; if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  /* 나의 기록장 모달이 열려 있으면 게임 단축키를 전부 끈다 (Escape는 capture 핸들러가 닫는다) */
+  if (journalModal && !journalModal.hidden) { keys.clear(); return; }
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
   const k = e.key, code = e.code;
   if (povBeatEl && !povBeatEl.hidden) {
     if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space') {
@@ -5069,6 +5118,15 @@ function onKeyDown(e) {
       e.preventDefault(); finishPov(false); return;
     }
     if (k >= '1' && k <= '5') return;
+  }
+  /* ↑↓←→: 선택지 도크나 IF 후속 버튼이 보이면 초점 이동, 없으면 아래에서 걷기로 넘어간다 */
+  if (code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight') {
+    if (kbdMoveFocus(code)) { e.preventDefault(); return; }
+  }
+  /* Enter: 초점이 선택지·IF 버튼 위에 있을 때만 그 버튼을 한 번 누른다 (기본 클릭 차단 → 1회만 발동) */
+  if (code === 'Enter' || code === 'NumpadEnter') {
+    const list = kbdFocusList();
+    if (list.length && list.indexOf(document.activeElement) >= 0) { e.preventDefault(); document.activeElement.click(); return; }
   }
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code) || k === ' ') { if (G.phase !== 'title') e.preventDefault(); }
   if (k === 'm' || k === 'M') { e.preventDefault(); sfx('tick'); toggleSound(); return; }
@@ -5101,6 +5159,31 @@ function onKeyDown(e) {
   if (G.phase === 'pick' && k >= '1' && k <= '5') { const t = TRAIT_KEYS[(+k) - 1]; if (t) { e.preventDefault(); pickTrait(t); } return; }
 }
 function onKeyUp(e) { keys.delete(e.code); }
+
+/* ============================================================
+   화면 회전·크기 변경 이어 가기 (Stage 3)
+   · 같은 장면·분기·IF 단계·후속 선택·기록장 모달과 입력 중인 글을 그대로 둔다
+   · renderAll / renderIfPilotStep / pjRenderModal 을 다시 부르지 않는다 (진행률·입력 초기화 금지)
+   · resize 와 orientationchange 가 겹쳐 와도 rAF 한 번으로 합쳐 같은 동작을 두 번 처리하지 않는다
+   ============================================================ */
+let _vpRaf = 0, _vpTrailT = 0;
+function syncViewportLayout() {
+  syncRotate();                 /* app.clientWidth/Height 기준 layout() 재계산 (카메라만 다시 맞춤) */
+  measureDock();
+  scheduleDockLayout();
+  placeIfBadge();
+  syncEdenScene();              /* 세로 9:16 ↔ 가로 16:9 빈터 배경만 교체 — 장면·분기·모달 상태 유지 */
+  syncSceneMedia();             /* 재생 중인 영상은 그대로 — 처음부터 다시 시작하지 않는다 */
+  placeIfBadge();
+}
+function onViewportChange() {
+  if (!_vpRaf) {
+    _vpRaf = requestAnimationFrame(function () { _vpRaf = 0; syncViewportLayout(); });
+  }
+  /* 일부 브라우저는 회전 직후 한 박자 늦게 크기가 확정된다 — 한 번만 조용히 따라잡는다 */
+  clearTimeout(_vpTrailT);
+  _vpTrailT = setTimeout(function () { _vpTrailT = 0; if (!_vpRaf) syncViewportLayout(); }, 220);
+}
 
 function bind() {
   btnSound.innerHTML = svg('soundOn'); btnJournal.innerHTML = svg('journal'); btnBag.innerHTML = svg('bag'); btnIf.innerHTML = svg('ifbook'); btnMenu.innerHTML = svg('menu');
@@ -5152,6 +5235,10 @@ function bind() {
     if (e.target === journalModal) { closePersonalJournal(); return; }
     const b = e.target.closest('[data-pj]'); if (b) pjModalAction(b.dataset.pj, b);
   });
+  if (journalModal) journalModal.addEventListener('input', function (e) {
+    /* 입력 중인 초안을 pjState 에도 살려 둔다 — 회전·크기 변경·다시 그리기에도 글 유지 */
+    if (pjState && e.target && e.target.id === 'pjmNote') pjState.note = String(e.target.value || '');
+  });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && journalModal && !journalModal.hidden) { e.stopImmediatePropagation(); e.preventDefault(); closePersonalJournal(); }
   }, true);
@@ -5181,11 +5268,12 @@ function bind() {
   document.addEventListener('keydown', onKeyDown);
   document.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', () => keys.clear());
-  window.addEventListener('resize', () => requestAnimationFrame(function () { syncRotate(); measureDock(); scheduleDockLayout(); placeIfBadge(); }));
+  window.addEventListener('resize', onViewportChange);
   if (window.ResizeObserver) {
     try { const ro = new ResizeObserver(function () { if (dockMode()) scheduleDockLayout(); }); const pn = $('#panel'); if (pn) ro.observe(pn); } catch (e) {}
   }
-  window.addEventListener('orientationchange', () => setTimeout(syncRotate, 120));
+  window.addEventListener('orientationchange', onViewportChange);
+  if (window.visualViewport && window.visualViewport.addEventListener) { try { window.visualViewport.addEventListener('resize', onViewportChange); } catch (e) {} }
   const unlock = () => sndUnlock();
   window.addEventListener('pointerdown', unlock, { passive: true });
   window.addEventListener('keydown', unlock);
@@ -5231,7 +5319,7 @@ window.__clay = {
   npcs: function () { return npcState.map(s => ({ id: s.def.id, fig: s.fig, x: s.x, y: s.y, ox: s.ox || 0, oy: s.oy || 0, z: s.el.style.zIndex, anim: s.el.dataset.anim, bubbleUntil: s.bubbleUntil || 0 })); },
   walk: function (id, fx, fy, tx, ty) { return walkPath(id, { x: fx, y: fy }, { x: tx, y: ty }); },
   project: function (id, x, y) { return projectWalk(id, x, y); },
-  bgm: function () { return { key: snd.key, src: snd.cur ? snd.cur.src.split('/').pop() : '', paused: snd.cur ? snd.cur.paused : null, vol: snd.cur ? snd.cur.volume : null, duck: snd.duck, sound: G.prefs.sound, blocked: !!snd.blocked }; },
+  bgm: function () { return { key: snd.key, src: snd.cur ? snd.cur.src.split('/').pop() : '', paused: snd.cur ? snd.cur.paused : null, t: snd.cur ? Math.round((snd.cur.currentTime || 0) * 100) / 100 : null, vol: snd.cur ? snd.cur.volume : null, duck: snd.duck, sound: G.prefs.sound, blocked: !!snd.blocked }; },
   sfx: function (k) { sfx(k); return String(k); },
   audioCtx: function () { const c = ac(); return c ? c.state : 'none'; },
   goto: function (ch, scene, phase) { if (typeof ch === 'number') { G.ch = clamp(ch, 0, CHAPTERS.length - 1); G.scene = clamp(scene | 0, 0, curChapter().scenes.length - 1); } G.phase = phase || 'scene'; G.tab = 'story'; renderAll(); if (G.phase === 'scene') sceneCues(); },
@@ -5360,6 +5448,17 @@ window.__clay = {
       end: (function () { const e = $('#ifStageEnd'); return (e && !e.hidden) ? e.textContent : ''; })(),
       actions: Array.from(document.querySelectorAll('#ifStageActions button')).map(function (b) { return { act: b.dataset.ifp || b.dataset.ifstage || '', text: b.innerText.replace(/\s+/g, ' ').trim() }; }) };
   },
+  ifAll: function () {
+    const ids = IFPILOT_STAGE_ORDER.slice(); const scenes = IFPILOT_SCENES; let branches = 0, followups = 0, withReaction = 0, withBothBeats = 0, missing = [];
+    ids.forEach(function (id) {
+      const sc = scenes[id]; if (!sc) { missing.push(id); return; }
+      (sc.branches || []).forEach(function (b) { branches++; (b.followups || []).forEach(function (f) { followups++; if (f.reaction) withReaction++; if (f.portraitBeat && f.landscapeBeat) withBothBeats++; }); });
+    });
+    return { source: window.CLAY_IFALL ? 'CLAY_IFALL' : (window.CLAY_IFPILOT ? 'CLAY_IFPILOT' : ''), version: IFPILOT.version || 0,
+      scenes: Object.keys(scenes).length, order: IFPILOT_ORDER.length, stageOrder: ids.length, branches: branches, followups: followups, withReaction: withReaction, withBothBeats: withBothBeats, missing: missing,
+      first: ids[0], last: ids[ids.length - 1], chapterOfLast: scenes[ids[ids.length - 1]] ? scenes[ids[ids.length - 1]].chapter : null,
+      viaLegacyAlias: !!(window.CLAY_IFPILOT && window.CLAY_IFALL && window.CLAY_IFPILOT === window.CLAY_IFALL), emotionChips: IFPILOT_EMOTIONS.length, journalKey: pjKey(), recall: pjRecall().pill || '' };
+  },
   badge: function () {
     const st = $('#ifStage'); const b = st ? st.querySelector('.ifs-badge') : null;
     if (!b || !b.getClientRects().length) return null;
@@ -5374,6 +5473,8 @@ window.__clay = {
   pj: function () {
     const m = journalModal;
     return { key: pjKey(), stored: pjAll(), modalOpen: !!(m && !m.hidden), mode: pjState ? pjState.mode : '', returnTo: pjState ? pjState.returnTo : '',
+      draft: (function () { const t = $('#pjmNote'); return t ? String(t.value || '') : ''; })(), stateNote: pjState ? (pjState.note || '') : '',
+      emotions: (function () { return (m && !m.hidden) ? Array.from(m.querySelectorAll('.pjm-chip[aria-pressed="true"]')).map(function (b) { return b.dataset.v; }) : []; })(),
       modalText: m && !m.hidden ? m.innerText.replace(/\s+/g, ' ').trim().slice(0, 700) : '', journalEntries: $$('#panelScroll .pj-entry').length,
       recallPill: (function () { const e = $('#pjRecallPill'); return { present: !!e, visible: !!(e && e.getClientRects().length), text: e ? e.innerText.trim() : '' }; })(),
       atGenesis37: atGenesis37() };
