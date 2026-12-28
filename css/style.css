@@ -701,6 +701,47 @@ img{-webkit-user-drag:none}
 /* animated Eden loop (mini-app: WebP <img>, PC: <video> with WebP fallback) */
 #sceneAnim,#sceneVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:1;background:#0b0806}
 #sceneAnim[hidden],#sceneVideo[hidden]{display:none !important}
+#edenEye{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:3;pointer-events:none}
+#edenEye[hidden]{display:none!important}
+#world.pov-reveal + #edenEye:not([hidden]){animation:povBgSettle 1.9s cubic-bezier(.23,.62,.34,1) both}
+#app[data-reduce="1"] #edenEye{animation:none!important}
+#edenNature{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+#edenEye[hidden] + #edenNature{display:none}
+#edenNature::before{content:"";position:absolute;inset:0;background:url(../bg/eden_eye_level.webp) center/cover;mask-image:radial-gradient(ellipse 15% 12% at 17% 12%,#000 25%,transparent 85%),radial-gradient(ellipse 19% 13% at 81% 10%,#000 28%,transparent 87%);transform-origin:50% 30%;animation:edenLeavesSway 6s ease-in-out infinite alternate}
+#edenNature::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(97deg,transparent 0 11px,rgba(214,253,250,.65) 13px,transparent 17px),repeating-linear-gradient(172deg,transparent 0 13px,rgba(234,255,247,.8) 15px,transparent 20px);background-size:108px 58px,120px 28px;mask-image:radial-gradient(ellipse 9% 19% at 96% 68%,#000 20%,transparent 90%);mix-blend-mode:screen;opacity:.37;animation:edenFallFlow .85s linear infinite}
+#edenNature i{position:absolute;right:0;bottom:10%;width:23%;height:8%;border-radius:50%;background:repeating-radial-gradient(ellipse at 73% 27%,transparent 0 13px,rgba(229,255,248,.55) 14px,transparent 17px);mask-image:radial-gradient(ellipse at center,#000,transparent 72%);animation:edenRipples 2.6s ease-out infinite;mix-blend-mode:screen}
+@keyframes edenLeavesSway{from{transform:translateX(-.23%) rotate(-.1deg)}to{transform:translateX(.24%) rotate(.12deg)}}
+@keyframes edenFallFlow{from{background-position:0 0,0 0}to{background-position:0 58px,0 28px}}
+@keyframes edenRipples{0%{transform:scale(.8);opacity:.18}55%{opacity:.65}100%{transform:scale(1.16);opacity:.15}}
+#app[data-layout="portrait"] #edenNature::after,#app[data-layout="portrait"] #edenNature i{display:none}
+#app[data-reduce="1"] #edenNature{display:none}
+#edenChoiceScene{position:absolute;inset:0;z-index:25;overflow:hidden;background:#17261d;pointer-events:none}
+#edenChoiceScene[hidden]{display:none!important}
+#edenChoiceScene .ec-landscape{position:absolute;inset:0;background:url(../bg/eden_eye_level.webp) center 40%/cover}
+#edenChoiceScene[data-action="breath"]{animation:edenChoiceInhale 1.9s ease both}
+#edenChoiceScene[data-action="breath"] .ec-landscape{animation:edenEyesUp 1.9s ease both;transform-origin:50% 27%}
+#edenChoiceScene[data-action="prayer"]{animation:edenChoiceInhale 1.5s ease both}
+#edenChoiceScene[data-action="prayer"] .ec-landscape{animation:edenEyesBow 1.5s ease both}
+#edenChoiceScene[data-action="scoop"]{animation:edenChoiceInhale 2.65s ease both}
+#edenChoiceScene[data-action="scoop"] .ec-landscape{background-image:url(../bg/eden_water_bank.webp);animation:edenKneel 2.65s ease both;background-position:50% 53%}
+#edenChoiceScene[data-action="scoop"] .ec-landscape::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(168deg,transparent 0 9px,rgba(211,253,255,.65) 12px,transparent 17px);background-size:120px 36px;mask-image:radial-gradient(ellipse 12% 19% at 78% 25%,#000 25%,transparent 90%);mix-blend-mode:screen;animation:edenFallFlow .75s linear infinite;opacity:.34}
+#edenChoiceScene .ec-hands,#edenChoiceScene .ec-current,#edenChoiceScene .ec-splash{display:none}
+#edenChoiceScene[data-action="scoop"] .ec-current{display:block;position:absolute;inset:0;background:repeating-radial-gradient(ellipse at 52% 60%,transparent 0 15px,rgba(228,255,250,.35) 18px,transparent 23px);mask-image:radial-gradient(ellipse 54% 36% at 52% 65%,#000 22%,transparent 86%);animation:edenRipples 1.6s ease-out infinite}
+#edenChoiceScene[data-action="scoop"] .ec-hands{display:block;position:absolute;left:50%;bottom:-8%;width:min(82vw,720px);height:auto;transform-origin:50% 100%;mask-image:linear-gradient(#000 86%,transparent 100%);animation:edenScoopHands 2.65s ease-in-out both}
+#edenChoiceScene[data-action="scoop"] .ec-splash{display:block;position:absolute;left:50%;bottom:16%;width:15%;height:14%;z-index:2;pointer-events:none}
+.ec-splash i{--drop-x:-26px;position:absolute;width:4px;height:11px;border-radius:60%;background:#d8f8ff;opacity:0;animation:edenDroplet .66s .92s ease-out both}
+.ec-splash i:nth-child(2){--drop-x:14px;left:26%;animation-delay:1.31s}
+.ec-splash i:nth-child(3){--drop-x:34px;left:50%;animation-delay:1.48s}
+#edenChoiceActionText{position:absolute;left:50%;bottom:clamp(18px,8vh,68px);width:max-content;max-width:calc(100% - 36px);transform:translateX(-50%);margin:0;padding:8px 13px;border-radius:12px;background:rgba(10,17,15,.84);color:#fff3d5;text-align:center;font-size:clamp(13px,2vw,17px);z-index:3}
+@keyframes edenChoiceInhale{0%{opacity:0}13%,86%{opacity:1}100%{opacity:0}}
+@keyframes edenEyesUp{0%{transform:scale(1.07) translateY(-1%)}61%{transform:scale(1.09) translateY(4%);filter:brightness(1.14)}100%{transform:scale(1.07) translateY(1%)}}
+@keyframes edenEyesBow{0%,100%{transform:scale(1.06)}50%{transform:scale(1.07) translateY(-3%);filter:brightness(.88)}}
+@keyframes edenKneel{0%{transform:scale(1.08) translateY(-3%);filter:blur(5px)}29%,100%{transform:scale(1.04);filter:none}}
+@keyframes edenScoopHands{0%{opacity:0;transform:translate(-50%,64%) scale(.98)}33%{opacity:1;transform:translate(-50%,25%) scale(.88)}43%{transform:translate(-50%,22%) scale(.88)}70%,100%{opacity:1;transform:translate(-50%,-12%) scale(1.11)}}
+@keyframes edenDroplet{0%{opacity:0;transform:translate(0,-14px)}34%{opacity:.95}100%{opacity:0;transform:translate(var(--drop-x),35px)}}
+#app[data-action-playing="1"] #btnExpand,#app[data-action-playing="1"] #spotPill{display:none!important}
+.result-caption,.ifs-outcome-label{font-size:12px;font-weight:750;letter-spacing:.035em;color:#f5d695;margin:0 0 5px}
+#app[data-layout="portrait"] #edenChoiceScene[data-action="scoop"] .ec-hands{width:min(105vw,680px);bottom:2%}
 
 /* scene cue: morning mist parting + soft sunbeams */
 #sceneFx{position:absolute;inset:0;z-index:9500;pointer-events:none;overflow:hidden;contain:strict}
@@ -753,7 +794,7 @@ img{-webkit-user-drag:none}
   background:radial-gradient(ellipse at 50% 62%,rgba(255,228,168,.8),rgba(255,206,130,.3) 46%,rgba(255,206,130,0) 72%)}
 #povBeat.open .pov-breath{animation:povBreath 2.6s ease-in-out .5s both}
 @keyframes povBreath{0%{opacity:0;scale:.7}22%{opacity:.9}45%{opacity:.55;scale:1.06}70%{opacity:.85;scale:1.12}100%{opacity:0;scale:1.2}}
-#povBeat.out{opacity:0;transform:scale(1.045);transition:opacity .6s ease 2.15s,transform 2.8s cubic-bezier(.22,1,.36,1)}
+#povBeat.out{opacity:0;transition:opacity 1.25s ease .55s}
 
 /* collapsed panel: compact 1-line current objective pill + golden target halo */
 #questPill{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;align-self:flex-start;max-width:100%;min-height:0;padding:5px 11px 5px 9px;border-radius:999px;border:1px solid rgba(255,224,163,.32);background:rgba(14,10,6,.72);backdrop-filter:blur(6px);color:#ffe7b8;font-family:var(--round);font-size:12.5px;line-height:1.25;letter-spacing:.01em;box-shadow:0 3px 10px rgba(0,0,0,.35)}
@@ -916,7 +957,7 @@ img{-webkit-user-drag:none}
   -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.9) 30%,rgba(0,0,0,0) 60%);mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.9) 30%,rgba(0,0,0,0) 60%)}
 #povBeat .pov-glow{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 62%,rgba(255,232,170,.42),rgba(255,206,130,.14) 42%,rgba(255,206,130,0) 70%)}
 #povBeat .pov-contact{position:absolute;left:50%;bottom:0;width:86%;height:38%;transform:translateX(-50%);z-index:2;pointer-events:none;background:radial-gradient(ellipse 50% 60% at 50% 92%,rgba(6,10,6,.52) 0%,rgba(6,10,6,.26) 46%,rgba(6,10,6,0) 76%)}
-#povBeat img.pov-hands{position:absolute;left:50%;top:auto;bottom:-2%;width:100%;height:auto;max-width:none;transform-origin:50% 100%;z-index:3;opacity:0;pointer-events:none;will-change:transform,opacity;
+#povBeat img.pov-hands{position:absolute;left:50%;top:auto;bottom:9%;width:86%;height:auto;max-width:none;transform-origin:50% 100%;z-index:3;mask-image:linear-gradient(#000 84%,rgba(0,0,0,.8) 91%,transparent 100%);opacity:0;pointer-events:none;will-change:transform,opacity;
   transform:translateX(-50%) translateY(30%) scale(.96);filter:drop-shadow(0 -4px 10px rgba(4,7,4,.35))}
 #povBeat .pov-mist{z-index:4}
 #povBeat .pov-lid{z-index:7}
@@ -936,6 +977,7 @@ img{-webkit-user-drag:none}
 #povBeat .pov-qa::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,8,6,0) 0%,rgba(6,8,6,.5) 40%,rgba(6,8,6,.9) 100%)}
 #povBeat.open .pov-qa{opacity:1;transform:none;pointer-events:auto;transition-delay:1.35s}
 #povBeat .pov-qa-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:4px;max-width:min(640px,100%);text-align:center}
+.p-first-action{margin:8px 0 0;color:var(--gold-hi);font-weight:700;font-size:.9em}
 #povBeat .pov-qa-kicker{margin:0;font-family:var(--round);font-size:clamp(11px,1.3vw,13px);letter-spacing:.2em;color:#ffd992;text-shadow:0 1px 6px rgba(0,0,0,.9)}
 #povBeat .pov-qa-say{margin:0;font-family:var(--serif);font-weight:700;font-size:clamp(19px,2.5vw,31px);line-height:1.4;color:#fff7e6;text-shadow:0 2px 16px rgba(0,0,0,.95),0 0 26px rgba(255,190,110,.16)}
 #povBeat .pov-qa-sub{margin:0 0 8px;font-size:clamp(12.5px,1.4vw,15px);line-height:1.5;color:#f1dfc0;text-shadow:0 1px 6px rgba(0,0,0,.9);word-break:keep-all}
@@ -945,29 +987,29 @@ img{-webkit-user-drag:none}
 @keyframes povQaPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,214,138,0)}50%{box-shadow:0 0 0 6px rgba(255,214,138,.22)}}
 /* 탭하는 순간 — 시점이 천천히 상승하며 발밑·손·문답이 물러나고 에덴 전경이 펼쳐짐 */
 /* 탭 → 사람이 시선을 천천히 올리듯(2.75초, 부드러운 감속): 발밑 풀밭이 아래로·작아지며 초점이 먼 곳으로 넘어가고(블러), 손도 함께 아래로 물러난다 */
-#povBeat.out .pov-ground-wrap{animation:povGroundOut 2.75s cubic-bezier(.3,.1,.3,1) both;
+#povBeat.out .pov-ground-wrap{animation:povGroundOut 1.9s cubic-bezier(.3,.1,.3,1) both;
   -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.55) 7%,rgba(0,0,0,1) 20%);mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.55) 7%,rgba(0,0,0,1) 20%)}
 /* 고개를 들면 발밑 풀밭이 화면 아래로 미끄러져 나간다 (제자리 페이드아웃이 아니라 아래로 충분히 이동) */
 @keyframes povGroundOut{0%{transform:scale(1.085) translateY(3%);opacity:1}55%{opacity:.86}100%{transform:scale(.9) translateY(66%);opacity:0}}
 /* 초점이 먼 풍경으로 넘어가는 느낌: 미리 블러된 같은 풀밭 레이어가 선명한 발밑 위로 천천히 덮인다 (필터 애니메이션 없이 opacity만) */
 #povBeat .pov-ground-wrap::after{content:"";position:absolute;inset:0;pointer-events:none;background:url(../bg/eden_pov_ground.webp) center/cover;filter:blur(8px) saturate(.95);opacity:0}
-#povBeat.out .pov-ground-wrap::after{animation:povFocusOut 1.9s ease both}
+#povBeat.out .pov-ground-wrap::after{animation:povFocusOut 1.45s ease both}
 @keyframes povFocusOut{0%{opacity:0}100%{opacity:1}}
 /* 양손은 제자리에서 사라지지 않고, 고개를 드는 속도(2.6s)에 맞춰 화면 아래 프레임 밖으로 내려가고 맨 끝에서만 부드럽게 숨김
    (내려가는 거리 --pov-hand-out 은 레이아웃별로: 가로는 62%, 세로는 손이 더 아래에 떠 있어 136%) */
 #povBeat{--pov-hand-out:62%}
 #app[data-layout="portrait"] #povBeat{--pov-hand-out:136%}
-#povBeat.out img.pov-hands{animation:povHandsOut 2.6s cubic-bezier(.33,0,.67,1) both}
+#povBeat.out img.pov-hands{animation:povHandsOut 1.8s cubic-bezier(.33,0,.67,1) both}
 @keyframes povHandsOut{0%{opacity:1;transform:translateX(-50%) translateY(10%) scale(.84)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(var(--pov-hand-out,62%)) scale(.82)}}
 #povBeat.out .pov-contact{opacity:0;transition:opacity 1.6s ease}
 #povBeat.out .pov-qa{opacity:0;transform:translateY(16px);transition:opacity .55s ease,transform .55s ease;pointer-events:none}
 #povBeat.out .pov-vig{opacity:.5;transition:opacity 2.2s ease}
 #povBeat.out .pov-glow{opacity:0;transition:opacity 1.8s ease}
 #povBeat.out .pov-mist{opacity:0;transition:opacity 1.2s ease}
-#world.pov-reveal > #diorama,#world.pov-reveal > #sceneAnim,#world.pov-reveal > #sceneVideo{animation:povBgSettle 2.8s cubic-bezier(.28,.24,.3,1) both}
+#world.pov-reveal > #diorama,#world.pov-reveal > #sceneAnim,#world.pov-reveal > #sceneVideo{animation:povBgSettle 1.9s cubic-bezier(.23,.62,.34,1) both}
 /* 첫 문답 → 고개 들기: 에덴 1인칭 배경이 위→아래로 부드럽게 패닝하며 자리 잡고, 근접 블러가 서서히 풀리며 1.18 → 1.0 미세 줌아웃 */
 /* (translateY=-9%·scale=1.18 처럼 -(s-1)/2 비율을 지켜야 아래·위 가장자리에 빈 틈이 생기지 않는다) */
-@keyframes povBgSettle{0%{opacity:.26;transform:translateY(-9%) scale(1.18);filter:blur(11px) brightness(1.06) saturate(.95)}55%{opacity:.92;filter:blur(2.5px) brightness(1.03) saturate(1)}100%{opacity:1;transform:none;filter:none}}
+@keyframes povBgSettle{0%{opacity:.65;transform:translateY(-5%) scale(1.10);filter:blur(4px)}60%{opacity:1;filter:blur(.6px)}100%{opacity:1;transform:none;filter:none}}
 #app[data-reduce="1"] #world.pov-reveal > #diorama,#app[data-reduce="1"] #world.pov-reveal > #sceneAnim,#app[data-reduce="1"] #world.pov-reveal > #sceneVideo{animation:none !important}
 /* 모션 줄이기에서도 손+문답은 보이고, 탭하면 즉시 에덴 전경으로 */
 #app[data-reduce="1"] #povBeat .pov-ground-wrap,#app[data-reduce="1"] #povBeat img.pov-hands,#app[data-reduce="1"] #povBeat .pov-qa,#app[data-reduce="1"] #povBeat .pov-glow,#app[data-reduce="1"] #povBeat .pov-lid{animation:none !important;transition:none !important}
@@ -1106,7 +1148,9 @@ img{-webkit-user-drag:none}
 #divine .dwrap{transition:opacity .3s ease}
 #app[data-card="1"] #divine .dwrap{opacity:0}
 /* 세로 화면(폰) 1인칭 기상: 손을 화면 폭에 맞춰 문답 패널 위에 낮게 */
-#app[data-layout="portrait"] #povBeat img.pov-hands{left:50%;bottom:19%;width:112%}
+#app[data-layout="portrait"] #povBeat img.pov-hands{left:50%;bottom:30%;width:66%}
+#app[data-layout="wide"] #povBeat img.pov-hands{width:58%;bottom:41%}
+#app[data-layout="wide"][data-compact="1"] #povBeat img.pov-hands{width:28%;bottom:58%}
 /* 폰 가로·회전(compact)에서 카드가 열려 있으면 상단 버튼줄은 카드 뒤로 숨긴다 (카드의 '▾ 접기'로 닫으면 다시 보임). 하단 대화 도크에서는 버튼줄을 그대로 둔다 */
 #app[data-compact="1"][data-card="1"][data-cardmode="sheet"] #hudBtns{display:none !important}
 /* 시작 화면·서막(시네마 모드)에서는 '이야기 카드' 버튼을 띄우지 않는다 */

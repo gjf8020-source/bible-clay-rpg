@@ -77,6 +77,16 @@
       </div>
     </div>
 
+    <img id="edenEye" src="bg/eden_eye_level.webp" alt="" draggable="false" decoding="async" hidden>
+    <div id="edenNature" aria-hidden="true"><i></i></div>
+    <div id="edenChoiceScene" hidden>
+      <div class="ec-landscape" aria-hidden="true"></div>
+      <div class="ec-current" aria-hidden="true"></div>
+      <div class="ec-splash" aria-hidden="true"><i></i><i></i><i></i></div>
+      <img class="ec-hands" src="bg/eden_scoop_hands.webp" alt="" draggable="false" decoding="async">
+      <p id="edenChoiceActionText" role="status"></p>
+    </div>
+
     <button id="btnExpand" type="button" aria-label="이야기 대화창 열기"><span class="lbl-wide">📖 이야기</span><span class="lbl-tall">📖 이야기</span></button>
 
     <!-- 2차 통합 패치: 10개 무대 Canvas 경량 연출(ambient_fx) · 무드 팔레트 · 50장 엔딩 새벽빛 · 장 마무리 말씀 · 핵심 명장면 다시 듣기 · 마음 남기기 여운 -->
@@ -142,8 +152,8 @@
         <div class="pov-qa-inner">
           <p class="pov-qa-kicker">아담의 첫 문답</p>
           <p class="pov-qa-say">“숨이… 내 안으로 들어왔다.”</p>
-          <p class="pov-qa-sub">방금 흙으로 빚어진 내 두 손을 내려다보며</p>
-          <button class="clay-btn clay-gold pov-qa-btn" type="button" id="btnPovAnswer" data-act="pov-answer">두 손을 천천히 내려다보기</button>
+          <p class="pov-qa-sub">손끝에 온기가 돌아옵니다.</p>
+          <button class="clay-btn clay-gold pov-qa-btn" type="button" id="btnPovAnswer" data-act="pov-answer">고개를 들어 동산 보기</button>
           <button class="pov-qa-replay" type="button" id="btnPovReplay" aria-label="아담의 첫 숨소리 다시 듣기"><span aria-hidden="true">🔊</span> 다시 듣기</button>
         </div>
       </div>
@@ -161,6 +171,7 @@
       <div class="ifs-badge"><span aria-hidden="true">⚡</span> 만약의 장면 <em>IF</em></div>
       <div class="ifs-caption">
         <p class="ifs-q" id="ifStageQ"></p>
+        <p class="ifs-outcome-label">만약의 결과</p>
         <p class="ifs-story" id="ifStageStory"></p>
         <p class="ifs-end" id="ifStageEnd" hidden></p>
         <div class="ifs-actions" id="ifStageActions"></div>

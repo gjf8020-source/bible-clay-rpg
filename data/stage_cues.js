@@ -9,10 +9,10 @@ window.CLAY_CUES = {
    "scene": "1-1 흙에서 눈뜨다 (창 2:7)",
    "protagonist": "아담",
    "camera_mode": "pov",
-   "bg_cue": "mist_clear",
-   "actor_action": "누운 채 눈을 뜨고 손가락을 천천히 움직인다",
+   "bg_cue": "day",
+   "actor_action": "두 손을 앞에 들어 보고, 고개를 들어 동산을 바라본다",
    "one_time_monologue": "숨이… 내 안으로 들어왔다.",
-   "objective_banner": "일어나 동산을 둘러보자",
+   "objective_banner": "첫 행동을 골라 보자",
    "no": 1
   },
   {
@@ -641,6 +641,236 @@ window.CLAY_CUES = {
    "one_time_monologue": "모두 내 것이라 하셨지만, 저 열매만은 손대지 말라 하셨다.",
    "objective_banner": "금지된 나무의 말씀을 마음에 새기자",
    "no": 58
+  },
+  {
+   "chapter": 1,
+   "scene": "1-7 무화과잎 옷과 저녁 바람",
+   "protagonist": "아담",
+   "camera_mode": "third",
+   "bg_cue": "wind",
+   "actor_action": "무화과잎을 손으로 모아 몸 앞에 덮는다",
+   "objective_banner": "두 사람이 숨을 곳을 찾는다",
+   "no": 59
+  },
+  {
+   "chapter": 1,
+   "scene": "1-8 저녁 바람 속의 부르심",
+   "protagonist": "아담",
+   "camera_mode": "wide",
+   "bg_cue": "sunset",
+   "actor_action": "나무 사이에 멈춰 고개를 숙인다",
+   "objective_banner": "부르시는 소리에 어떻게 답할지 고르자",
+   "no": 60
+  },
+  {
+   "chapter": 1,
+   "scene": "1-9 네가 어찌하여 그리하였느냐",
+   "protagonist": "아담",
+   "camera_mode": "third",
+   "bg_cue": "cloudy",
+   "actor_action": "움직임을 멈추고 고개를 숙인다",
+   "objective_banner": "두 사람이 한 일을 돌아보자",
+   "no": 61
+  },
+  {
+   "chapter": 2,
+   "scene": "2-5 셋의 탄생",
+   "protagonist": "아담",
+   "camera_mode": "wide",
+   "bg_cue": "dawn",
+   "actor_action": "아이를 향해 손을 내민다",
+   "objective_banner": "셋이 태어난 뒤 이어지는 이야기를 보자",
+   "no": 62
+  },
+  {
+   "chapter": 3,
+   "scene": "3-2 마을 사람들에게 말 전하기",
+   "protagonist": "노아",
+   "camera_mode": "third",
+   "bg_cue": "wind",
+   "actor_action": "마을 쪽으로 걷다가 손을 들어 사람들을 부른다",
+   "objective_banner": "사람들에게 어떻게 전할지 고르자",
+   "no": 63
+  },
+  {
+   "chapter": 3,
+   "scene": "3-5 포도원의 노아",
+   "protagonist": "셈",
+   "camera_mode": "third",
+   "bg_cue": "sunset",
+   "actor_action": "겉옷을 받아 들고 조심히 뒤로 걷는다",
+   "objective_banner": "노아의 장막 앞에서 어떻게 할지 고르자",
+   "no": 64
+  },
+  {
+   "chapter": 3,
+   "scene": "3-6 셈과 함과 야벳",
+   "protagonist": "노아의 후손",
+   "camera_mode": "wide",
+   "bg_cue": "wind",
+   "actor_action": "사람들이 서로 다른 방향으로 떠난다",
+   "objective_banner": "사람들이 흩어져 간 길을 살펴보자",
+   "no": 65
+  },
+  {
+   "chapter": 5,
+   "scene": "5-3 멜기세덱의 떡과 포도주",
+   "protagonist": "아브람",
+   "camera_mode": "third",
+   "bg_cue": "dawn",
+   "actor_action": "떡과 포도주를 건네는 사람 앞으로 걸어간다",
+   "objective_banner": "승리를 거둔 뒤 어떻게 답할지 고르자",
+   "no": 66
+  },
+  {
+   "chapter": 5,
+   "scene": "5-5 광야에서 하갈을 살피시다",
+   "protagonist": "하갈",
+   "camera_mode": "wide",
+   "bg_cue": "wind",
+   "actor_action": "물가에 멈춰 허리를 굽힌다",
+   "objective_banner": "광야에서 들은 말씀에 어떻게 답할지 고르자",
+   "no": 67
+  },
+  {
+   "chapter": 5,
+   "scene": "5-6 아브라함의 이름과 언약",
+   "protagonist": "아브라함",
+   "camera_mode": "third",
+   "bg_cue": "stars",
+   "actor_action": "손을 내리고 무릎을 꿇는다",
+   "objective_banner": "새 이름과 언약의 말씀을 듣자",
+   "no": 68
+  },
+  {
+   "chapter": 6,
+   "scene": "6-2 풍요 속의 부르짖음",
+   "protagonist": "롯",
+   "camera_mode": "wide",
+   "bg_cue": "smoke",
+   "actor_action": "성 안을 둘러보다 잠시 고개를 숙인다",
+   "objective_banner": "성 안에서 보이는 일을 살펴보자",
+   "no": 69
+  },
+  {
+   "chapter": 6,
+   "scene": "6-3 오십에서 열까지",
+   "protagonist": "아브라함",
+   "camera_mode": "third",
+   "bg_cue": "sunset",
+   "actor_action": "잠시 숨을 고르고 고개를 숙인다",
+   "objective_banner": "무엇을 청할지 고르자",
+   "no": 70
+  },
+  {
+   "chapter": 6,
+   "scene": "6-5 동굴의 롯과 두 딸",
+   "protagonist": "롯의 가족",
+   "camera_mode": "third",
+   "bg_cue": "night",
+   "actor_action": "동굴 안쪽으로 조심히 걷는다",
+   "objective_banner": "두 딸이 처한 상황을 살펴보자",
+   "no": 71
+  },
+  {
+   "chapter": 6,
+   "scene": "6-6 그랄의 아비멜렉 앞에서",
+   "protagonist": "아브라함",
+   "camera_mode": "third",
+   "bg_cue": "night",
+   "actor_action": "왕 앞에서 걸음을 멈추고 고개를 숙인다",
+   "objective_banner": "아비멜렉의 말을 듣고 답을 고르자",
+   "no": 72
+  },
+  {
+   "chapter": 7,
+   "scene": "7-6 그랄의 우물과 르호봇",
+   "protagonist": "이삭",
+   "camera_mode": "wide",
+   "bg_cue": "wind",
+   "actor_action": "우물가에서 멈춰 다음 길을 가리킨다",
+   "objective_banner": "우물 때문에 다툼이 생겼을 때 어떻게 할지 고르자",
+   "no": 73
+  },
+  {
+   "chapter": 8,
+   "scene": "8-2 벧엘의 약속",
+   "protagonist": "야곱",
+   "camera_mode": "pov",
+   "bg_cue": "stars",
+   "actor_action": "몸을 일으켜 돌을 받고 하늘을 올려다본다",
+   "objective_banner": "함께하시겠다는 말씀을 듣자",
+   "no": 74
+  },
+  {
+   "chapter": 8,
+   "scene": "8-5 길르앗의 돌무더기 언약",
+   "protagonist": "야곱",
+   "camera_mode": "wide",
+   "bg_cue": "sunset",
+   "actor_action": "라반 앞에서 돌을 내려놓고 돌아선다",
+   "objective_banner": "서로 넘지 않을 경계를 정하자",
+   "no": 75
+  },
+  {
+   "chapter": 9,
+   "scene": "9-2 동틀 녘의 새 이름",
+   "protagonist": "야곱",
+   "camera_mode": "third",
+   "bg_cue": "dawn",
+   "actor_action": "한쪽으로 몸을 기울여 버티다가 천천히 손을 놓는다",
+   "objective_banner": "씨름이 끝날 때 들은 이름을 기억하자",
+   "no": 76
+  },
+  {
+   "chapter": 9,
+   "scene": "9-4 세겜 성 아래",
+   "protagonist": "야곱의 집안",
+   "camera_mode": "wide",
+   "bg_cue": "cloudy",
+   "actor_action": "성을 바라보며 발걸음을 멈춘다",
+   "objective_banner": "세겜에서 가족이 맞닥뜨린 일을 살펴보자",
+   "no": 77
+  },
+  {
+   "chapter": 9,
+   "scene": "9-6 에서의 족보와 에돔",
+   "protagonist": "에서의 후손",
+   "camera_mode": "wide",
+   "bg_cue": "wind",
+   "actor_action": "일행이 산길을 따라 나아간다",
+   "objective_banner": "에서의 후손이 정착한 곳을 살펴보자",
+   "no": 78
+  },
+  {
+   "chapter": 9,
+   "scene": "9-8 유다와 다말",
+   "protagonist": "유다",
+   "camera_mode": "third",
+   "bg_cue": "cloudy",
+   "actor_action": "내민 물건을 받아 들고 고개를 숙인다",
+   "objective_banner": "증거를 본 유다가 어떻게 답할지 고르자",
+   "no": 79
+  },
+  {
+   "chapter": 10,
+   "scene": "10-2 풍년과 흉년의 곡식 창고",
+   "protagonist": "요셉",
+   "camera_mode": "wide",
+   "bg_cue": "wind",
+   "actor_action": "곡식 자루를 창고 쪽으로 옮기라고 가리킨다",
+   "objective_banner": "풍년의 곡식을 어떻게 관리할지 고르자",
+   "no": 80
+  },
+  {
+   "chapter": 11,
+   "scene": "11-3 막벨라 굴의 장례",
+   "protagonist": "요셉",
+   "camera_mode": "wide",
+   "bg_cue": "sunset",
+   "actor_action": "일행과 천천히 걸어가다 무덤 앞에서 고개를 숙인다",
+   "objective_banner": "야곱의 마지막 부탁을 기억하자",
+   "no": 81
   }
  ],
  "map": {
@@ -651,18 +881,25 @@ window.CLAY_CUES = {
    "4": 2,
    "5": 3,
    "6": 4,
+   "7": 58,
+   "8": 59,
+   "9": 60,
    "10": 5
   },
   "2": {
    "1": 6,
    "2": 7,
    "3": 8,
-   "4": 9
+   "4": 9,
+   "5": 61
   },
   "3": {
    "1": 10,
+   "2": 62,
    "3": 11,
-   "4": 13
+   "4": 13,
+   "5": 63,
+   "6": 64
   },
   "4": {
    "1": 15,
@@ -672,12 +909,19 @@ window.CLAY_CUES = {
   "5": {
    "1": 19,
    "2": 21,
+   "3": 65,
    "4": 22,
+   "5": 66,
+   "6": 67,
    "7": 24
   },
   "6": {
    "1": 25,
+   "2": 68,
+   "3": 69,
    "4": 27,
+   "5": 70,
+   "6": 71,
    "7": 29,
    "8": 30
   },
@@ -687,31 +931,37 @@ window.CLAY_CUES = {
    "3": 33,
    "4": 34,
    "5": 35,
+   "6": 72,
    "7": 36
   },
   "8": {
    "1": 37,
-   "2": 37,
+   "2": 73,
    "3": 38,
    "4": 40,
-   "5": 40
+   "5": 74
   },
   "9": {
    "1": 42,
-   "2": 42,
+   "2": 75,
    "3": 43,
+   "4": 76,
    "5": 44,
+   "6": 77,
    "7": 46,
+   "8": 78,
    "9": 48
   },
   "10": {
    "1": 50,
+   "2": 79,
    "3": 51,
    "4": 53
   },
   "11": {
    "1": 54,
    "2": 55,
+   "3": 80,
    "4": 56
   }
  }

@@ -17,7 +17,8 @@ window.CLAY_STAGE_DIRECTION = {
   "jacob_ladder": "jacob_ladder",
   "jabbok": "jabbok",
   "joseph": "joseph",
-  "goshen": "goshen"
+  "goshen": "goshen",
+  "abraham": "abraham"
  },
  "meta": {
   "version": 1,
@@ -157,7 +158,7 @@ window.CLAY_STAGE_DIRECTION = {
     "enter": {
      "x": 50,
      "y": 50,
-     "zoom": 1.0,
+     "zoom": 1,
      "ms": 900
     },
     "faith": {
@@ -305,7 +306,7 @@ window.CLAY_STAGE_DIRECTION = {
     "enter": {
      "x": 50,
      "y": 50,
-     "zoom": 1.0,
+     "zoom": 1,
      "ms": 900
     },
     "faith": {
@@ -453,7 +454,7 @@ window.CLAY_STAGE_DIRECTION = {
     "enter": {
      "x": 50,
      "y": 50,
-     "zoom": 1.0,
+     "zoom": 1,
      "ms": 1000
     },
     "faith": {
@@ -577,7 +578,7 @@ window.CLAY_STAGE_DIRECTION = {
     "enter": {
      "x": 50,
      "y": 50,
-     "zoom": 1.0,
+     "zoom": 1,
      "ms": 1000
     },
     "faith": {
@@ -725,7 +726,7 @@ window.CLAY_STAGE_DIRECTION = {
     "enter": {
      "x": 50,
      "y": 50,
-     "zoom": 1.0,
+     "zoom": 1,
      "ms": 900
     },
     "faith": {
@@ -873,7 +874,7 @@ window.CLAY_STAGE_DIRECTION = {
     "enter": {
      "x": 50,
      "y": 50,
-     "zoom": 1.0,
+     "zoom": 1,
      "ms": 1200
     },
     "faith": {
@@ -1021,7 +1022,7 @@ window.CLAY_STAGE_DIRECTION = {
     "enter": {
      "x": 50,
      "y": 50,
-     "zoom": 1.0,
+     "zoom": 1,
      "ms": 1200
     },
     "faith": {
@@ -1169,7 +1170,7 @@ window.CLAY_STAGE_DIRECTION = {
     "enter": {
      "x": 50,
      "y": 50,
-     "zoom": 1.0,
+     "zoom": 1,
      "ms": 1000
     },
     "faith": {
@@ -1317,7 +1318,7 @@ window.CLAY_STAGE_DIRECTION = {
     "enter": {
      "x": 50,
      "y": 50,
-     "zoom": 1.0,
+     "zoom": 1,
      "ms": 900
     },
     "faith": {
@@ -1465,7 +1466,7 @@ window.CLAY_STAGE_DIRECTION = {
     "enter": {
      "x": 50,
      "y": 50,
-     "zoom": 1.0,
+     "zoom": 1,
      "ms": 900
     },
     "faith": {
@@ -1525,6 +1526,126 @@ window.CLAY_STAGE_DIRECTION = {
       "dy": -1
      },
      "bubble": "내일 떠난다면?"
+    }
+   }
+  },
+  "abraham": {
+   "ambient_fx": [
+    {
+     "type": "dust",
+     "intensity": "low",
+     "count": 13,
+     "size_px": [
+      1,
+      3
+     ],
+     "speed_px_s": [
+      4,
+      10
+     ],
+     "alpha": [
+      0.1,
+      0.23
+     ],
+     "color": "#E2CCA3",
+     "region_pct": {
+      "x": 13,
+      "y": 39,
+      "w": 73,
+      "h": 44
+     }
+    }
+   ],
+   "mood_palette": {
+    "default": {
+     "temp_k": 5100,
+     "overlay": "#C7A574",
+     "alpha": 0.1,
+     "blend": "soft-light",
+     "vignette": 0.12
+    },
+    "tension": {
+     "temp_k": 7300,
+     "overlay": "#4A4549",
+     "alpha": 0.16,
+     "blend": "multiply",
+     "vignette": 0.24
+    },
+    "grace": {
+     "temp_k": 4400,
+     "overlay": "#E9CB8C",
+     "alpha": 0.14,
+     "blend": "soft-light",
+     "vignette": 0.08
+    },
+    "dawn": {
+     "temp_k": 5200,
+     "overlay": "#E9C0A3",
+     "alpha": 0.12,
+     "blend": "soft-light",
+     "vignette": 0.07
+    }
+   },
+   "camera_beats": {
+    "enter": {
+     "x": 50,
+     "y": 53,
+     "zoom": 1.03,
+     "ms": 950
+    },
+    "faith": {
+     "x": 50,
+     "y": 47,
+     "zoom": 1.1,
+     "ms": 850
+    },
+    "bold": {
+     "x": 55,
+     "y": 52,
+     "zoom": 1.13,
+     "ms": 700
+    },
+    "wise": {
+     "x": 47,
+     "y": 54,
+     "zoom": 1.09,
+     "ms": 850
+    },
+    "if": {
+     "x": 50,
+     "y": 54,
+     "zoom": 1.08,
+     "ms": 950
+    }
+   },
+   "actor_beats": {
+    "faith": {
+     "face": "up",
+     "step_pct": {
+      "dx": 0,
+      "dy": -1
+     }
+    },
+    "bold": {
+     "face": "right",
+     "step_pct": {
+      "dx": 2,
+      "dy": 0
+     }
+    },
+    "wise": {
+     "face": "left",
+     "step_pct": {
+      "dx": -1,
+      "dy": 0
+     }
+    },
+    "if": {
+     "face": "down",
+     "step_pct": {
+      "dx": 0,
+      "dy": 1
+     }
     }
    }
   }
