@@ -917,7 +917,9 @@ img{-webkit-user-drag:none}
 .quest-obj b{font-size:13.2px;color:#fff2d6;line-height:1.45}
 
 /* ---------- 목표 배너 · 1회 독백 · 연출 지시 ---------- */
-#objBanner{top:12%;padding:10px 19px 10px 12px;border-radius:18px;z-index:46;font-size:clamp(13px,1.7vw,16px);
+/* 5단계-D: 목표 배너는 HUD 서술줄·목표 알약 아래에서 시작한다 — JS syncHudNarrSpace 가 넣는 --hudBottom(px)
+   기본(가로·태블릿)은 화면 위 12% 와 HUD 아래 중 더 아래쪽, 세로·낮은 화면은 portrait·compact 규칙에서 따로 잡는다 */
+#objBanner{top:max(12%, calc(var(--hudBottom, 0px) + 8px));padding:10px 19px 10px 12px;border-radius:18px;z-index:46;font-size:clamp(13px,1.7vw,16px);
   background:linear-gradient(180deg,rgba(52,37,19,.97),rgba(18,12,7,.975));border:1px solid rgba(255,224,163,.55);
   box-shadow:0 14px 36px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,236,190,.18)}
 #objBanner.on{animation:obBanner 3.8s ease both}
@@ -926,7 +928,7 @@ img{-webkit-user-drag:none}
 #monologue .mn-k{font-family:var(--round);font-size:11.5px;letter-spacing:.06em;color:#bcd9f2}
 #monologue .mn-t{font-family:var(--serif);font-size:clamp(14px,1.9vw,18px);font-weight:700;color:#f3f8ff;line-height:1.5;word-break:keep-all}
 @keyframes monoIn{0%{opacity:0;transform:translate(-50%,8px)}6%{opacity:1;transform:translate(-50%,0)}86%{opacity:1}100%{opacity:0;transform:translate(-50%,-4px)}}
-#actionCue{position:absolute;left:50%;top:68px;transform:translateX(-50%);z-index:46;display:inline-flex;align-items:center;gap:7px;max-width:min(520px,calc(100% - 30px));padding:6px 13px 6px 8px;border-radius:999px;pointer-events:none;
+#actionCue{position:absolute;left:50%;top:max(68px, calc(var(--hudBottom, 0px) + 8px));transform:translateX(-50%);z-index:46;display:inline-flex;align-items:center;gap:7px;max-width:min(520px,calc(100% - 30px));padding:6px 13px 6px 8px;border-radius:999px;pointer-events:none;
   background:rgba(14,10,6,.82);border:1px dashed rgba(233,197,124,.48);color:#f4e6cb;font-size:12px;line-height:1.35;animation:actCueIn 4.8s ease both}
 #actionCue .ac-k{flex:none;padding:1px 8px;border-radius:999px;background:rgba(233,197,124,.92);color:#2b1a06;font-weight:800;font-size:10.5px;font-family:var(--round)}
 #actionCue .ac-t{min-width:0}
@@ -1142,12 +1144,14 @@ img{-webkit-user-drag:none}
 .cq-t{min-width:0;word-break:keep-all}
 /* 좁은 화면(폰 가로·세로)에서 무대 위 목표/연출/독백이 서로 겹치지 않게 */
 @media (max-height:470px){
-  #objBanner{top:86px;padding:8px 14px 8px 10px;font-size:13px}
+  #objBanner{top:max(86px, calc(var(--hudBottom, 0px) + 8px));padding:8px 14px 8px 10px;font-size:13px}
   #monologue{bottom:74px;padding:8px 14px 9px}
-  #actionCue{top:52px}}
+  #actionCue{top:max(52px, calc(var(--hudBottom, 0px) + 8px))}}
 @media (orientation:portrait){
-  #objBanner{top:calc(116px + env(safe-area-inset-top,0px));max-width:calc(100% - 20px)}
-  #actionCue{top:calc(178px + env(safe-area-inset-top,0px));bottom:auto;max-width:calc(100% - 20px)}
+  /* 5단계-D: 390×844 같은 세로 화면에서 목표 배너가 HUD 서술줄·목표 알약과 겹치지 않도록
+     --hudBottom(HUD 가장 아래 + 6px, JS 측정) 아래에서 시작한다 — 0px 겹침 */
+  #objBanner{top:calc(var(--hudBottom, 116px) + 8px);max-width:calc(100% - 20px)}
+  #actionCue{top:calc(var(--hudBottom, 116px) + 80px);bottom:auto;max-width:calc(100% - 20px)}
   #monologue{bottom:calc(148px + env(safe-area-inset-bottom,0px))}}
 
 /* 카드가 떠 있을 때 하늘의 음성(#divine)은 빛줄기만 남기고 문구는 카드 안 미니 배지로 (뒤에서 글자가 비치지 않게) */
@@ -1945,48 +1949,55 @@ img{-webkit-user-drag:none}
 #app[data-layout="portrait"] .cp-next-teaser{margin:6px 0 2px;padding:4px 10px;font-size:11px}
 
 /* ============================================================
-   Stage 5단계-C — 살아 있는 클레이 키프레임 무대(#kfStage)
+   Stage 5단계-D — 살아 있는 클레이 키프레임 무대(#kfStage) · 부드러운 모션
    · 장면마다 GPT 클레이 키프레임(scene_keyframes 79 · chapter_keyframes 50)을
      A/B 크로스페이드로 보여 주는 그림책 무대 (실시간 3D 스켈레탈 메시 엔진 아님)
-   · motion_manifest.json 의 idle 묘사를 옮긴 아주 잔잔한 Ken Burns 줌·드리프트
+   · 5단계-D: 애니메이션 이미지에는 filter 를 절대 걸지 않는다 — 무드·IF 분위기는
+     정적 톤 오버레이(#kfTint, background transition)로만 입힌다 (매 프레임 재래스터화 0)
+   · 움직임은 translate3d(%) 없이 중앙 기준 pure GPU scale(1.005→1.045) 16초
+     ease-in-out infinite alternate 만 쓴다 (모바일 GPU 의 서브픽셀 계단 현상·'툭 툭' 끊김 제거)
    · hotfix1: 타이틀·서막(흑암)·피규어 선택에서는 display:none !important 로 즉시 숨김
    ============================================================ */
 #kfStage{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden;background:transparent;opacity:0;transition:opacity .5s ease}
 #kfStage.on{opacity:1}
 #kfStage[hidden]{display:none!important}
-#kfStage .kf-img{position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover;object-position:50% 50%;opacity:0;transition:opacity .62s ease;will-change:opacity,transform;transform-origin:50% 50%;pointer-events:none;user-select:none;-webkit-user-select:none}
+#kfStage .kf-img{position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover;object-position:50% 50%;opacity:0;transition:opacity .75s cubic-bezier(.22,1,.36,1);will-change:opacity,transform;transform:translateZ(0);backface-visibility:hidden;-webkit-backface-visibility:hidden;transform-origin:50% 50%;pointer-events:none;user-select:none;-webkit-user-select:none}
 #kfStage .kf-img.on{opacity:1}
+/* 5단계-D: 정적 톤 오버레이 — filter 대신 이 레이어의 background 만 부드럽게 바뀐다 */
+#kfStage #kfTint{position:absolute;inset:0;z-index:4;pointer-events:none;background:transparent;transition:background .6s ease}
 /* hotfix1 유지 — 타이틀·서막(흑암)·피규어 선택에서는 페이드 잔상도 없이 즉시 숨김 */
 #app[data-screen="title"] #kfStage,#app[data-screen="prologue"] #kfStage,#app[data-screen="pick"] #kfStage,
 #app[data-screen="title"] #kfStage .kf-img,#app[data-screen="prologue"] #kfStage .kf-img,#app[data-screen="pick"] #kfStage .kf-img{display:none!important;opacity:0!important;transition:none!important;animation:none!important}
 /* 키프레임 무대가 장면을 그리는 동안에는 그 아래 걷던 피규어·말풍선·목표 링이 키프레임 위로 비치지 않는다 (퀘스트 알약·카드는 그대로) */
 #app[data-kf="1"] #actor,#app[data-kf="1"] #npcs,#app[data-kf="1"] #pins,#app[data-kf="1"] #harv,#app[data-kf="1"] #puffs,#app[data-kf="1"] #questHalo,#app[data-kf="1"] #world > .actor-bubble{display:none!important}
 #app[data-kf="1"] #edenNature{display:none!important}
-/* 잔잔한 그림책 움직임 — 모션 줄이기 · prefers-reduced-motion 에서는 완전히 멈춘다 */
-@keyframes kfZoomIn{from{transform:scale(1.02) translate3d(0,0,0)}to{transform:scale(1.075) translate3d(0,-0.8%,0)}}
-@keyframes kfZoomOut{from{transform:scale(1.075) translate3d(0,0.6%,0)}to{transform:scale(1.02) translate3d(0,0,0)}}
-@keyframes kfPanL{from{transform:scale(1.06) translate3d(1.5%,0,0)}to{transform:scale(1.06) translate3d(-1.5%,0,0)}}
-@keyframes kfPanR{from{transform:scale(1.06) translate3d(-1.5%,0,0)}to{transform:scale(1.06) translate3d(1.5%,0,0)}}
-@keyframes kfSway{from{transform:scale(1.04) translate3d(-0.7%,0.3%,0)}to{transform:scale(1.058) translate3d(0.7%,-0.3%,0)}}
-@keyframes kfDriftUp{from{transform:scale(1.05) translate3d(0,1.2%,0)}to{transform:scale(1.06) translate3d(0,-1.2%,0)}}
-/* 하나님의 말씀 자막(divine.word) · 장 마무리 말씀 · 결과 묵상(reflection) 동안에는 그림책 움직임을 멈춘다 */
+/* 5단계-D 잔잔한 그림책 움직임 — 중앙 기준 pure scale 만 (translate3d % 없음 · 컴포지터 전용)
+   프리셋 이름 6종은 motion_manifest idle 묘사 선택(kfPresetFor) 그대로 두고, 움직임만 부드러운 미세 줌으로 통일했다 */
+@keyframes kfZoomIn{from{transform:translateZ(0) scale(1.005)}to{transform:translateZ(0) scale(1.045)}}
+@keyframes kfZoomOut{from{transform:translateZ(0) scale(1.045)}to{transform:translateZ(0) scale(1.005)}}
+@keyframes kfPanL{from{transform:translateZ(0) scale(1.01)}to{transform:translateZ(0) scale(1.045)}}
+@keyframes kfPanR{from{transform:translateZ(0) scale(1.045)}to{transform:translateZ(0) scale(1.01)}}
+@keyframes kfSway{from{transform:translateZ(0) scale(1.005)}to{transform:translateZ(0) scale(1.04)}}
+@keyframes kfDriftUp{from{transform:translateZ(0) scale(1.012)}to{transform:translateZ(0) scale(1.05)}}
+/* 하나님의 말씀 자막(divine.word) · 장 마무리 말씀(chverse)처럼 말씀을 읽는 동안에만 잠시 멈춘다.
+   5단계-D: 결과 카드·묵상·고요한 쉼표(data-kfpause)에서는 멈추지 않는다 — 장면·결과가 바뀔 때마다 멈췄다 이어지면 '툭' 끊겨 보인다 */
 #app[data-godword="1"] #kfStage .kf-img,
-#app[data-chverse="1"] #kfStage .kf-img,
-#app[data-kfpause="1"] #kfStage .kf-img{animation-play-state:paused!important}
-/* 무드 톤 — 기존 #diorama 필터와 같은 결 */
-#app[data-mood="storm"] #kfStage .kf-img{filter:saturate(.86) brightness(.86) contrast(1.05)}
-#app[data-mood="tension"] #kfStage .kf-img{filter:saturate(.96) brightness(.94) contrast(1.04)}
-#app[data-mood="night"] #kfStage .kf-img{filter:saturate(1.02) brightness(.95)}
-#app[data-mood="dawn"] #kfStage .kf-img{filter:saturate(1.04) brightness(1.02)}
-#app[data-mood="awe"] #kfStage .kf-img{filter:saturate(1.05) brightness(1.04)}
-#app[data-mood="warm"] #kfStage .kf-img{filter:saturate(1.05) brightness(1.02) sepia(.05)}
-#app[data-mood="calm"] #kfStage .kf-img{filter:saturate(1.03) brightness(1.01)}
-/* 장면 위 IF 무대 분위기(은혜·경고·호기심) — 키프레임에도 같은 빛·색을 입힌다 */
-#stageWrap[data-if-mood="grace"] #kfStage .kf-img{filter:brightness(1.08) saturate(1.08) sepia(.06)}
-#stageWrap[data-if-mood="warn"] #kfStage .kf-img{filter:saturate(.52) brightness(.78) contrast(1.05) sepia(.18)}
-#stageWrap[data-if-mood="wonder"] #kfStage .kf-img{filter:contrast(1.08) saturate(1.12) brightness(.96) sepia(.1)}
+#app[data-chverse="1"] #kfStage .kf-img{animation-play-state:paused!important}
+/* 무드 톤 — 애니메이션 이미지에는 filter 없음, 정적 톤 오버레이(#kfTint)의 배경색만 바뀐다 */
+#app[data-mood="storm"] #kfStage #kfTint{background:linear-gradient(180deg,rgba(18,24,38,.30),rgba(8,12,22,.40))}
+#app[data-mood="tension"] #kfStage #kfTint{background:rgba(18,10,8,.20)}
+#app[data-mood="night"] #kfStage #kfTint{background:linear-gradient(180deg,rgba(10,16,40,.26),rgba(6,10,26,.34))}
+#app[data-mood="dawn"] #kfStage #kfTint{background:linear-gradient(180deg,rgba(255,214,150,.14),rgba(255,190,120,0) 62%)}
+#app[data-mood="awe"] #kfStage #kfTint{background:radial-gradient(ellipse at 50% 30%,rgba(255,240,200,.20),rgba(255,220,160,0) 68%)}
+#app[data-mood="warm"] #kfStage #kfTint{background:linear-gradient(180deg,rgba(255,198,130,.14),rgba(190,120,60,.08))}
+#app[data-mood="calm"] #kfStage #kfTint{background:rgba(245,232,205,.06)}
+/* 장면 위 IF 무대 분위기(은혜·경고·호기심) — 키프레임 위 톤 오버레이로 같은 빛·색을 입힌다 */
+#stageWrap[data-if-mood="grace"] #kfStage #kfTint{background:radial-gradient(ellipse at 50% 35%,rgba(255,240,200,.22),rgba(255,220,150,0) 72%)}
+#stageWrap[data-if-mood="warn"] #kfStage #kfTint{background:linear-gradient(180deg,rgba(26,14,8,.42),rgba(8,5,4,.52))}
+#stageWrap[data-if-mood="wonder"] #kfStage #kfTint{background:radial-gradient(ellipse at 50% 40%,rgba(190,220,255,.18),rgba(40,60,130,.22))}
 #app[data-reduce="1"] #kfStage .kf-img{animation:none!important;transition:none!important}
-#app[data-reduce="1"] #stageWrap[data-if-mood] #kfStage .kf-img{filter:none}
+#app[data-reduce="1"] #kfStage #kfTint{transition:none!important}
 @media (prefers-reduced-motion: reduce){
   #kfStage .kf-img{animation:none!important;transition:none!important}
+  #kfStage #kfTint{transition:none!important}
 }

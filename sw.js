@@ -4,7 +4,7 @@
    · .mp4/.mp3 및 Range 요청: 가로채지 않고 네트워크로 그대로 전달 (HTTP 206 유지)
    · 작은 셸/아이콘 파일만 버전 캐시에 보관, activate에서 이전 캐시 정리
    ============================================================ */
-const CACHE = 'bible-clay-v20261228-stage5c';
+const CACHE = 'bible-clay-v20261228-stage5d';
 const SHELL = ['./', './index.html', './manifest.json', './icon.png', './icon-192.png'];
 const SHELL_PATHS = ['/', '/index.html', '/manifest.json', '/icon.png', '/icon-192.png'];
 

@@ -102,7 +102,7 @@ const KFM = window.CLAY_MOTION_MANIFEST || null;
 const KF_REC = {};
 if (KFM && Array.isArray(KFM.scene_records)) KFM.scene_records.forEach(function (r) { if (r && r.scene_id) KF_REC[r.scene_id] = r; });
 const KF_VIEW_GEN = ['02', '04', '06', '11', '12', '19', '22', '28', '32', '41', '46'];   /* 장 index → 대표 창세기 장(폴백 키프레임 GEN_XX) */
-const KF_DUR = { kfZoomIn: 30, kfZoomOut: 32, kfPanL: 34, kfPanR: 34, kfSway: 24, kfDriftUp: 28 };
+const KF_DUR = { kfZoomIn: 16, kfZoomOut: 16, kfPanL: 16, kfPanR: 16, kfSway: 16, kfDriftUp: 16 };   /* 5단계-D: 6종 모두 16초 — 중앙 기준 pure scale(1.005↔1.045) ease-in-out infinite alternate */
 /* 장 마무리 말씀 · 핵심 명장면 더빙 10종 · 마음 남기기(기억·후회·기도) (data/chapter_closure.js) */
 const CLOSURE = window.CLAY_CLOSURE || { chapterVerses: {}, keyDubs: [], memoryTabs: [], memoryPoints: {} };
 const CHAPTER_VERSES = CLOSURE.chapterVerses || {};
@@ -321,6 +321,20 @@ function syncHudNarrSpace() {
   const h = vis ? Math.ceil(hudNarr.offsetHeight) + 3 : 0;
   const val = h + 'px';
   if (hud.style.getPropertyValue('--narrH') !== val) hud.style.setProperty('--narrH', val);
+  /* 5단계-D: 상단 목표 배너(#objBanner)·연출 지시(#actionCue)가 HUD 서술줄·목표 알약 아래에서 시작하도록
+     지금 보이는 HUD(줄·능력치·서술줄·목표 알약)의 가장 아래 좌표를 --hudBottom 으로 넘긴다 (겹침 0px) */
+  let bottom = 0;
+  if (G.phase !== 'title' && G.phase !== 'prologue' && G.phase !== 'pick') {
+    [hud.querySelector('.hud-row'), $('#hudStats'), hudNarr, questPill].forEach(function (el) {
+      if (!el || el.hidden || !el.getClientRects().length) return;
+      const r = el.getBoundingClientRect();
+      if (r.height > 0 && r.bottom > bottom) bottom = r.bottom;
+    });
+  }
+  const bval = bottom > 0 ? (Math.ceil(bottom) + 6) + 'px' : '';
+  if (app.style.getPropertyValue('--hudBottom') !== bval) {
+    if (bval) app.style.setProperty('--hudBottom', bval); else app.style.removeProperty('--hudBottom');
+  }
 }
 function syncHudSpace() {
   syncFloatsPos();
@@ -1088,7 +1102,7 @@ function finishChapterOutro(clicked) {
   clearTimeout(outro.tm);
   syncKfPause();
   const el = $('#chVerse');
-  if (el) { el.classList.remove('on'); el.classList.add('out'); outro.tm2 = setTimeout(function () { if (!outro.on) { el.hidden = true; el.classList.remove('out'); app.dataset.chverse = '0'; } }, 340); el.setAttribute('aria-hidden', 'true'); }
+  if (el) { el.classList.remove('on'); el.classList.add('out'); outro.tm2 = setTimeout(function () { if (!outro.on) { el.hidden = true; el.classList.remove('out'); app.dataset.chverse = '0'; syncKfPause(); } }, 340); el.setAttribute('aria-hidden', 'true'); }
   /* data-chverse는 페이드아웃(340ms)이 끝난 뒤에 끈다 — 말씀 자막이 사라지는 동안에도 캐릭터 이름표·말풍선이 절대 겹치지 않도록 */
   if (!el) app.dataset.chverse = '0';
   SD.lastOutro = { ch: outro.ch, clicked: !!clicked, auto: !clicked, ms: Math.round(performance.now() - outro.t0) };
@@ -3800,15 +3814,9 @@ function edenArtUrl(art) {
   return (app.dataset.layout === 'portrait') ? art.port : art.land;
 }
 function edenBgArtKey() {
-  if (G.phase === 'title' || G.phase === 'prologue' || G.phase === 'pick') return '';   /* hotfix1: 타이틀·오프닝(흑암)·피규어 선택에는 에덴 배경 없음 */
-  if (!(G.ch === 0 && edenPovMode())) return '';
-  if (G.phase === 'crisis') return '';
-  if (G.scene === 4 && evePending()) return '';             /* 하와 창조 영상이 끝난 뒤에만 여자 일러스트 */
-  if (G.scene === 5) {
-    if (edenCut && edenCut.art) return 'cut:' + edenCut.art;
-    if (G.phase === 'result' && G.pending === '0-5-0') return 'cut:hand_fruit';
-  }
-  if (G.scene >= 2 && G.scene <= 9 && EDEN_SCENE_ART[G.scene]) return 's' + G.scene;
+  /* 5단계-D: 구 Stage 4 에덴 일러스트(bg/eden_*.webp, 비-GPT 그림체)는 무대에 더 내보내지 않는다.
+     제1장 0-0~0-9 도 GPT 클레이 키프레임(img/kf/sc/*.webp)이 맡으므로, 선택 연출 컷(#edenCut)과
+     0-5-0 결과 중에도 그림체가 번쩍 바뀌지 않는다. (hotfix1 은 CSS display:none 로 그대로 유지) */
   return '';
 }
 function edenBgArtForKey(key) {
@@ -3818,10 +3826,7 @@ function edenBgArtForKey(key) {
 }
 function edenClearingOn() { return edenBgArtKey() !== ''; }
 function edenPreloadAssets() {
-  if (edenPreload) return; edenPreload = true;
-  ['bg/eden_tree_clearing.webp', 'bg/eden_tree_clearing_portrait.webp'].forEach(function (u) { const im = new Image(); im.src = u; });
-  Object.keys(EDEN_SCENE_ART).forEach(function (k) { if (+k >= 3) { [EDEN_SCENE_ART[k].land, EDEN_SCENE_ART[k].port].forEach(function (u) { const im = new Image(); im.src = u; }); } });
-  Object.keys(EDEN_CUT_ART).forEach(function (k) { [EDEN_CUT_ART[k].land, EDEN_CUT_ART[k].port].forEach(function (u) { const im = new Image(); im.src = u; }); });
+  edenPreload = true;   /* 5단계-D: 구 bg/eden_*.webp 일러스트는 더 쓰지 않으므로 미리 받지 않는다 */
 }
 function edenTriggerGaze() {
   const bg = $('#edenBg');
@@ -3889,14 +3894,16 @@ function syncEdenScene() {
 }
 
 /* ============================================================
-   5단계-C — 살아 있는 클레이 키프레임 무대 (#kfStage)
+   5단계-C — 살아 있는 클레이 키프레임 무대 (#kfStage)  ·  5단계-D 부드러운 모션·GPT 그림체 통일
    · GPT 클레이 키프레임(scene_keyframes 79 + chapter_keyframes 50)을
      장면마다 A/B 크로스페이드로 보여 주는 그림책 무대다.
      (실시간 3D 스켈레탈 메시 엔진이 아니다 — 정지 클레이 키프레임 + 움직이는 그림책 연출)
    · motion_manifest.json(window.CLAY_MOTION_MANIFEST)의 idle 묘사를 읽어
-     아주 잔잔한 CSS Ken Burns(줌·드리프트)를 고른다.
+     아주 잔잔한 CSS Ken Burns(중앙 기준 미세 줌)를 고른다.
    · hotfix1: 타이틀·서막(흑암)·피규어 선택에서는 즉시 숨기고(resetKfStage),
-     자유 탐험(걷는 디오라마)과 제1장 선택 연출 컷(#edenBg/#edenCut)에는 양보한다.
+     자유 탐험(걷는 디오라마)에는 양보한다.
+   · 5단계-D: 제1장 선택 연출 컷(#edenCut · 0-5-0 결과)에서도 구 #edenBg(bg/eden/*.webp)로
+     넘어가지 않고 GPT 0-5.webp 키프레임을 그대로 무대에 둔다 — 그림체가 바뀌는 순간 0
    ============================================================ */
 let kfCurUrl = '', kfCurId = '', kfCurKind = '', kfCurIdx = -1, kfPresetNow = '', kfFadeT = 0;
 const kfFail = {};
@@ -3905,10 +3912,9 @@ function kfChapterUrl(genCh) { return 'img/kf/ch/GEN_' + kfPad2(clamp(genCh | 0,
 function kfHardOff() { return G.phase === 'title' || G.phase === 'prologue' || G.phase === 'pick'; }
 function kfReduced() { try { if (G.prefs && G.prefs.reduce) return true; return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
 function kfYieldEdenCut() {
-  /* 제1장 선택 연출 컷(0-5 열매 따서 먹기→건넴 · 장면 일러스트 줌) 동안에는 기존 에덴 일체형 컷(#edenBg/#edenCut)이 앞에 선다 */
-  if ((G.ch | 0) !== 0) return false;
-  if (edenCut) return true;
-  if (G.phase === 'result' && G.pending === '0-5-0') return true;
+  /* 5단계-D: 양보하지 않는다 — 0-5-0 열매 선택(따서 먹기→건네기)과 결과 묵상 중에도
+     구 bg/eden/*.webp 일러스트를 번쩍 띄우지 않고 지금의 GPT 클레이 키프레임(img/kf/sc/0-5.webp) 위에
+     이야기 문장(#edenCut .ec-bar)만 입힌다. GPT 추가 컷 요청 목록: downloads/GPT_추가컷_요청목록.md */
   return false;
 }
 function kfTarget() {
@@ -3944,10 +3950,14 @@ function kfPresetFor(id) {
 }
 function kfPlayMotion(el, preset) {
   kfPresetNow = preset; el.dataset.kfMotion = preset;
+  const anim = preset + ' ' + (KF_DUR[preset] || 16) + 's ease-in-out infinite alternate both';
+  if (kfReduced()) { el.style.animation = 'none'; return; }
+  /* 5단계-D: void offsetWidth 강제 리플로 없이 — 새 레이어(이전 애니메이션 none)에는 바로 걸고,
+     이전에 돌던 레이어를 빠른 전환으로 다시 쓸 때만 한 프레임(레이어 opacity 0) 뒤에 새로 건다 */
+  const had = !!(el.style.animation && el.style.animation !== 'none');
   el.style.animation = 'none';
-  if (kfReduced()) { el.style.animation = ''; return; }
-  void el.offsetWidth;
-  el.style.animation = preset + ' ' + (KF_DUR[preset] || 30) + 's ease-in-out ' + (preset === 'kfSway' ? 'infinite alternate' : 'both');
+  if (had) requestAnimationFrame(function () { if (el.dataset.kfMotion === preset) el.style.animation = anim; });
+  else el.style.animation = anim;
 }
 function kfPreload(url) {
   if (!url || kfFail[url]) return;
@@ -3975,16 +3985,17 @@ function resetKfStage() {
   if (app.dataset.kfpause !== '0') app.dataset.kfpause = '0';
 }
 function syncKfPause() {
-  /* 하나님의 말씀 자막 · 장 마무리 말씀 · 결과 묵상 · 고요한 쉼표 동안에는 그림책 움직임을 멈춘다 */
-  const qp = $('#quietPause');
-  const paused = godWordBusy() || !!outro.on || G.phase === 'result' || !!(qp && !qp.hidden && qp.classList.contains('on'));
+  /* 하나님의 말씀 자막(divine.word) · 장 마무리 말씀(chverse)처럼 말씀을 읽는 동안에만 잠시 멈춘다.
+     5단계-D: 결과 카드(result)·묵상·고요한 쉼표(data-kfpause)에서는 멈추지 않는다 —
+     장면·결과가 바뀔 때마다 play-state 가 paused↔running 으로 튀면 모션이 '툭 툭' 끊겨 보인다 */
+  const paused = godWordBusy() || app.dataset.chverse === '1';
   const v = paused ? '1' : '0';
   if (app.dataset.kfpause !== v) app.dataset.kfpause = v;
 }
 function kfActivate(layer) {
   if (!layer) return;
   if (layer.hidden) layer.hidden = false;
-  if (!layer.classList.contains('on')) { void layer.offsetWidth; layer.classList.add('on'); }
+  if (!layer.classList.contains('on')) layer.classList.add('on');
   layer.dataset.on = '1';
   if (app.dataset.kf !== '1') app.dataset.kf = '1';
 }
@@ -4001,14 +4012,15 @@ function kfSwapTo(url, id, kind, fb) {
     if (cur) cur.style.zIndex = '1';
     nxt.style.zIndex = '2';
     nxt.dataset.kfId = id; nxt.dataset.kfKind = kind;
-    nxt.classList.remove('on'); void nxt.offsetWidth;
+    nxt.classList.remove('on');
     kfPlayMotion(nxt, preset);
     nxt.classList.add('on');
     kfActivate($('#kfStage'));
     clearTimeout(kfFadeT);
+    /* 5단계-D: 0.75s 크로스페이드가 끝날 때까지 나가는 이미지(cur)는 그 아래에 그대로 둔다 — 빈 화면·급전환 0 */
     kfFadeT = setTimeout(function () {
       if (cur && cur !== imgs[kfCurIdx] && kfCurIdx === nxtIdx) { cur.classList.remove('on'); cur.style.animation = 'none'; }
-    }, 700);
+    }, 780);
   };
   if (!kfFail[url] && nxt.getAttribute('src') === url && nxt.complete && nxt.naturalWidth) { apply(); return; }
   nxt.classList.remove('on');
@@ -4038,7 +4050,8 @@ function syncKfStage() {
     return;
   }
   layer.dataset.kfId = tg.id; layer.dataset.kfKind = tg.kind;
-  if (tg.url === kfCurUrl) { kfActivate(layer); return; }
+  /* 5단계-D: 같은 장면을 다시 그릴 때(같은 url·같은 id)는 레이어/애니메이션을 건드리지 않는다 — 툭 하고 처음으로 되감기지 않게 */
+  if (tg.url === kfCurUrl) { if (tg.id !== kfCurId) { kfCurId = tg.id; kfCurKind = tg.kind; } kfActivate(layer); return; }
   kfSwapTo(tg.url, tg.id, tg.kind, tg.fb);
   kfPreloadNext();
 }
@@ -4213,8 +4226,8 @@ function renderHUD() {
         (mt ? '<span class="hn-row mind" data-k="mind"><i>마음</i><b>' + esc(mt.word) + '</b> — ' + esc(mt.line) + '</span>' : '')
       : '';
   }
-  syncHudNarrSpace();
   renderQuestPill();
+  syncHudNarrSpace();   /* 5단계-D: 목표 알약 문구가 갱신된 뒤에 --narrH·--hudBottom 을 다시 잰다 */
   syncFloatsPos();
 }
 function renderPanel(keepScroll) {
@@ -5780,7 +5793,7 @@ function bind() {
   window.addEventListener('blur', () => keys.clear());
   window.addEventListener('resize', onViewportChange);
   if (window.ResizeObserver) {
-    try { const ro = new ResizeObserver(function () { if (dockMode()) scheduleDockLayout(); syncHudNarrSpace(); }); const pn = $('#panel'); if (pn) ro.observe(pn); if (hudNarr) ro.observe(hudNarr); } catch (e) {}
+    try { const ro = new ResizeObserver(function () { if (dockMode()) scheduleDockLayout(); syncHudNarrSpace(); }); const pn = $('#panel'); if (pn) ro.observe(pn); if (hudNarr) ro.observe(hudNarr); if (questPill) ro.observe(questPill); } catch (e) {}
   }
   window.addEventListener('orientationchange', onViewportChange);
   if (window.visualViewport && window.visualViewport.addEventListener) { try { window.visualViewport.addEventListener('resize', onViewportChange); } catch (e) {} }
@@ -5965,7 +5978,10 @@ window.__clay = {
   },
   kf: function () {
     const layer = $('#kfStage'), a = $('#kfA'), b = $('#kfB');
-    const act = (a && a.classList.contains('on')) ? a : ((b && b.classList.contains('on')) ? b : null);
+    /* 5단계-D: 크로스페이드 중에는 두 레이어가 잠시 함께 .on —— 위에 쌓인(z-index 높은) 새 레이어를 활성으로 본다 */
+    const ons = [a, b].filter(function (im) { return !!(im && im.classList.contains('on')); });
+    ons.sort(function (x, y) { return (+getComputedStyle(y).zIndex || 0) - (+getComputedStyle(x).zIndex || 0); });
+    const act = ons[0] || null;
     const cs = act ? getComputedStyle(act) : null;
     const lcs = layer ? getComputedStyle(layer) : null;
     return { has: !!layer, on: !!(layer && layer.classList.contains('on')), shown: !!(layer && layer.getClientRects().length && lcs && lcs.display !== 'none' && (+lcs.opacity > 0.05)),
@@ -5974,7 +5990,7 @@ window.__clay = {
       aOn: !!(a && a.classList.contains('on')), bOn: !!(b && b.classList.contains('on')),
       complete: !!(act && act.complete), natural: act ? (act.naturalWidth || 0) : 0, opacity: act ? Math.round((+getComputedStyle(act).opacity) * 100) / 100 : 0,
       layerOpacity: layer ? Math.round((+lcs.opacity) * 100) / 100 : 0, display: lcs ? lcs.display : '',
-      motion: act ? (act.dataset.kfMotion || '') : '', anim: (cs && cs.animationName) || '',
+      motion: act ? (act.dataset.kfMotion || '') : '', anim: (cs && cs.animationName) || '', filter: (cs && cs.filter) || '',
       playState: cs ? cs.animationPlayState : '', preset: kfPresetNow, curUrl: kfCurUrl, manifest: !!KFM, records: Object.keys(KF_REC).length, reduced: kfReduced() };
   },
   ifPilot: function () {
